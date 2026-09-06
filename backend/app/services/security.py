@@ -35,3 +35,15 @@ def acquire_write_lock(db: Session) -> None:
     bind = db.get_bind()
     if bind and bind.dialect.name == "sqlite" and not db.in_transaction():
         db.execute(text("BEGIN IMMEDIATE"))
+
+
+def _get_or_create_secret_key() -> bytes:
+    if settings.secret_key:
+        return settings.secret_key.encode("utf-8")
+    if SECRET_KEY_PATH.exists():
+        raw = SECRET_KEY_PATH.read_bytes().strip()
+        if len(raw) >= 32:
+            return raw
+    raw = secrets.token_hex(32).encode("utf-8")
+    SECRET_KEY_PATH.write_bytes(raw)
+    return raw
