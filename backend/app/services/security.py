@@ -47,3 +47,15 @@ def _get_or_create_secret_key() -> bytes:
     raw = secrets.token_hex(32).encode("utf-8")
     SECRET_KEY_PATH.write_bytes(raw)
     return raw
+
+
+def get_or_create_admin_passcode() -> str:
+    if settings.admin_passcode:
+        return settings.admin_passcode
+    if PASSCODE_PATH.exists():
+        code = PASSCODE_PATH.read_text(encoding="utf-8").strip()
+        if code:
+            return code
+    code = f"supply-{secrets.token_hex(4)}"
+    PASSCODE_PATH.write_text(code, encoding="utf-8")
+    return code
