@@ -1,0 +1,30 @@
+# Reference clones (kept local only)
+_refs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# SQLite & trained ML artifacts
+backend/data/*.db
+backend/data/*.db-*
+backend/data/.admin_passcode
+backend/data/.secret_key
+backend/data/copilot_config.json
+backend/models/*.joblib
+backend/models/*.pt
+backend/models/*.json
+*.zip
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+.vite/
+
+# Env / OS
+.env
+.DS_Store
+Thumbs.db
