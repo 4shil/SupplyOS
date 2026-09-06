@@ -78,3 +78,34 @@ def encrypt_secret(plaintext: str) -> str:
     tag = hmac.new(master, nonce + cipher, hashlib.sha256).digest()[:16]
     blob = base64.urlsafe_b64encode(nonce + tag + cipher).decode("ascii")
     return f"enc:v1:{blob}"
+
+
+def decrypt_secret(stored: str) -> str:
+    if not stored:
+        return ""
+    if not stored.startswith("enc:v1:"):
+        # Legacy plaintext read (will be re-encrypted on next save)
+        return stored
+    try:
+        raw = base64.urlsafe_b64decode(stored[7:].encode("ascii"))
+        nonce, tag, cipher = raw[:16], raw[16:32], raw[32:]
+        master = hashlib.sha256(_get_or_create_secret_key()).digest()
+        expected_tag = hmac.new(master, nonce + cipher, hashlib.sha256).digest()[:16]
+        if not hmac.compare_digest(tag, expected_tag):
+            return ""
+        keystream = bytearray()
+        counter = 0
+        while len(keystream) < len(cipher):
+            block = hashlib.sha256(master + nonce + counter.to_bytes(4, "big")).digest()
+            keystream.extend(block)
+            counter += 1
+        return bytes(a ^ b for a, b in zip(cipher, keystream[: len(cipher)])).decode("utf-8")
+    except Exception:
+        return ""
+
+
+def issue_auth_token(ttl_seconds: int = 86400 * 7) -> str:
+    exp = int(time.time()) + ttl_seconds
+    payload = base64.urlsafe_b64encode(json.dumps({"sub": "supplyos_admin", "exp": exp}).encode("utf-8")).decode("ascii")
+    sig = hmac.new(_get_or_create_secret_key(), payload.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
