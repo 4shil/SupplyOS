@@ -59,3 +59,22 @@ def get_or_create_admin_passcode() -> str:
     code = f"supply-{secrets.token_hex(4)}"
     PASSCODE_PATH.write_text(code, encoding="utf-8")
     return code
+
+
+def encrypt_secret(plaintext: str) -> str:
+    """Encrypt external API keys at rest using HMAC-authenticated SHA-256 CTR stream cipher."""
+    if not plaintext:
+        return ""
+    master = hashlib.sha256(_get_or_create_secret_key()).digest()
+    nonce = os.urandom(16)
+    pt_bytes = plaintext.encode("utf-8")
+    keystream = bytearray()
+    counter = 0
+    while len(keystream) < len(pt_bytes):
+        block = hashlib.sha256(master + nonce + counter.to_bytes(4, "big")).digest()
+        keystream.extend(block)
+        counter += 1
+    cipher = bytes(a ^ b for a, b in zip(pt_bytes, keystream[: len(pt_bytes)]))
+    tag = hmac.new(master, nonce + cipher, hashlib.sha256).digest()[:16]
+    blob = base64.urlsafe_b64encode(nonce + tag + cipher).decode("ascii")
+    return f"enc:v1:{blob}"
