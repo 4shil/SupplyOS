@@ -359,3 +359,18 @@ class RiskModelRun(Base):
     artifact_path = Column(String(260), nullable=True)
     warning_message = Column(Text, nullable=True)
     trained_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AnomalyModelRun(Base):
+    __tablename__ = "anomaly_model_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    model_type = Column(String(32), nullable=False, default="isolation_forest")
+    status = Column(String(24), nullable=False, default="trained")
+    samples_evaluated = Column(Integer, nullable=False, default=0)
+    anomalies_flagged = Column(Integer, nullable=False, default=0)
+    precision = Column(Float, nullable=True)
+    recall = Column(Float, nullable=True)
+    f1 = Column(Float, nullable=True)
+    artifact_path = Column(String(260), nullable=True)
+    trained_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
