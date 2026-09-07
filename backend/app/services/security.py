@@ -109,3 +109,15 @@ def issue_auth_token(ttl_seconds: int = 86400 * 7) -> str:
     payload = base64.urlsafe_b64encode(json.dumps({"sub": "supplyos_admin", "exp": exp}).encode("utf-8")).decode("ascii")
     sig = hmac.new(_get_or_create_secret_key(), payload.encode("ascii"), hashlib.sha256).hexdigest()
     return f"{payload}.{sig}"
+
+
+def verify_auth_token(token: str) -> bool:
+    try:
+        payload, sig = token.split(".", 1)
+        expected = hmac.new(_get_or_create_secret_key(), payload.encode("ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected):
+            return False
+        data = json.loads(base64.urlsafe_b64decode(payload.encode("ascii")).decode("utf-8"))
+        return int(data.get("exp", 0)) > int(time.time())
+    except Exception:
+        return False
