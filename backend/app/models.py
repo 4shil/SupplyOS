@@ -203,3 +203,32 @@ class Shipment(Base):
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     order = relationship("Order", back_populates="shipment")
+
+
+class ForecastModelRun(Base):
+    __tablename__ = "forecast_model_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    model_type = Column(String(32), nullable=False, default="prophet")
+    status = Column(String(24), nullable=False, default="trained")  # trained|insufficient_data|failed
+    train_rows = Column(Integer, nullable=False, default=0)
+    test_rows = Column(Integer, nullable=False, default=0)
+    train_start_date = Column(Date, nullable=True)
+    train_end_date = Column(Date, nullable=True)
+    test_start_date = Column(Date, nullable=True)
+    test_end_date = Column(Date, nullable=True)
+    mae = Column(Float, nullable=True)
+    rmse = Column(Float, nullable=True)
+    wape = Column(Float, nullable=True)
+    baseline_mae = Column(Float, nullable=True)
+    baseline_rmse = Column(Float, nullable=True)
+    baseline_wape = Column(Float, nullable=True)
+    trend_direction = Column(String(24), nullable=False, default="stable")
+    trend_slope = Column(Float, nullable=False, default=0.0)
+    artifact_path = Column(String(260), nullable=True)
+    warning_message = Column(Text, nullable=True)
+    trained_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+    product = relationship("Product", back_populates="forecast_runs")
+    points = relationship("ForecastPoint", back_populates="run", cascade="all, delete-orphan")
