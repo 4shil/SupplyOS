@@ -283,3 +283,22 @@ class BudgetPeriod(Base):
     currency = Column(String(8), nullable=False, default="INR")
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class FinancialTransaction(Base):
+    __tablename__ = "financial_transactions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tx_type = Column(String(32), nullable=False, index=True)  # purchase_expense | sales_revenue | operating_expense | committed_po
+    status = Column(String(24), nullable=False, default="completed", index=True)  # completed | committed | cancelled
+    amount = Column(Numeric(14, 2, asdecimal=False), nullable=False)
+    currency = Column(String(8), nullable=False, default="INR")
+    category = Column(String(48), nullable=False, default="inventory_purchase")
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="SET NULL"), nullable=True)
+    reference = Column(String(80), nullable=False, default="MANUAL")
+    description = Column(Text, nullable=False, default="")
+    tx_date = Column(Date, nullable=False, index=True)
+    is_demo = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
