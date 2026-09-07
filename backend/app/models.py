@@ -374,3 +374,19 @@ class AnomalyModelRun(Base):
     f1 = Column(Float, nullable=True)
     artifact_path = Column(String(260), nullable=True)
     trained_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AnomalyAlert(Base):
+    __tablename__ = "anomaly_alerts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    category = Column(String(40), nullable=False, index=True)  # movement_spike | demand_spike | price_anomaly | expense_anomaly | discrepancy
+    severity = Column(String(16), nullable=False, default="medium")  # high | medium | low
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
+    anomaly_score = Column(Float, nullable=False, default=0.0)
+    title = Column(String(180), nullable=False)
+    explanation = Column(Text, nullable=False)
+    status = Column(String(24), nullable=False, default="open", index=True)  # open | reviewed | dismissed
+    is_simulated = Column(Boolean, nullable=False, default=False)
+    detected_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
