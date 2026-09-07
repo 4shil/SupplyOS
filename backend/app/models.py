@@ -143,3 +143,29 @@ class DemandHistory(Base):
 
     product = relationship("Product", back_populates="demand_history")
     warehouse = relationship("Warehouse")
+
+
+class Order(Base):
+    __tablename__ = "orders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_number = Column(String(40), unique=True, nullable=False, index=True)
+    direction = Column(String(16), nullable=False, index=True)  # inbound | outbound
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id"), nullable=False, index=True)
+    supplier_id = Column(Integer, ForeignKey("suppliers.id"), nullable=True)
+    counterpart_name = Column(String(160), nullable=False)
+    destination_city = Column(String(80), nullable=False)
+    destination_country = Column(String(80), nullable=False, default="")
+    status = Column(String(24), nullable=False, default="pending", index=True)  # pending|confirmed|in_transit|delivered|cancelled
+    priority = Column(String(16), nullable=False, default="normal")
+    expected_date = Column(Date, nullable=False)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+    notes = Column(Text, nullable=False, default="")
+    is_demo = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+    warehouse = relationship("Warehouse", back_populates="orders")
+    supplier = relationship("Supplier")
+    items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+    shipment = relationship("Shipment", back_populates="order", uselist=False, cascade="all, delete-orphan")
