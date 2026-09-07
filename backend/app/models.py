@@ -57,3 +57,29 @@ class Supplier(Base):
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     products = relationship("Product", back_populates="supplier")
+
+
+class Product(Base):
+    __tablename__ = "products"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sku = Column(String(40), unique=True, nullable=False, index=True)
+    name = Column(String(160), nullable=False)
+    category = Column(String(40), nullable=False, index=True)
+    unit = Column(String(24), nullable=False, default="piece")
+    unit_weight_kg = Column(Float, nullable=False, default=1.5)
+    unit_cost = Column(Numeric(14, 2, asdecimal=False), nullable=False, default=25.0)
+    selling_price = Column(Numeric(14, 2, asdecimal=False), nullable=False, default=40.0)
+    min_order_qty = Column(Integer, nullable=False, default=10)
+    min_stock_threshold = Column(Integer, nullable=False, default=40)
+    safety_stock = Column(Integer, nullable=False, default=25)
+    supplier_id = Column(Integer, ForeignKey("suppliers.id"), nullable=True)
+    is_demo = Column(Boolean, nullable=False, default=False)
+    is_archived = Column(Boolean, nullable=False, default=False, index=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+    supplier = relationship("Supplier", back_populates="products")
+    inventory_records = relationship("InventoryRecord", back_populates="product", cascade="all, delete-orphan")
+    demand_history = relationship("DemandHistory", back_populates="product", cascade="all, delete-orphan")
+    forecast_runs = relationship("ForecastModelRun", back_populates="product", cascade="all, delete-orphan")
