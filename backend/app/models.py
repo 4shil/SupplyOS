@@ -341,3 +341,21 @@ class StockTransferRequest(Base):
     reason = Column(Text, nullable=False, default="")
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     completed_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class RiskModelRun(Base):
+    __tablename__ = "risk_model_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    model_type = Column(String(32), nullable=False, default="lightgbm")
+    status = Column(String(24), nullable=False, default="trained")  # trained | insufficient_data
+    train_rows = Column(Integer, nullable=False, default=0)
+    test_rows = Column(Integer, nullable=False, default=0)
+    precision = Column(Float, nullable=True)
+    recall = Column(Float, nullable=True)
+    f1 = Column(Float, nullable=True)
+    pr_auc = Column(Float, nullable=True)
+    feature_importances_json = Column(Text, nullable=False, default="{}")
+    artifact_path = Column(String(260), nullable=True)
+    warning_message = Column(Text, nullable=True)
+    trained_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
