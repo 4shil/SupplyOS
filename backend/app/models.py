@@ -232,3 +232,23 @@ class ForecastModelRun(Base):
 
     product = relationship("Product", back_populates="forecast_runs")
     points = relationship("ForecastPoint", back_populates="run", cascade="all, delete-orphan")
+
+
+class ForecastPoint(Base):
+    __tablename__ = "forecast_points"
+    __table_args__ = (
+        Index("idx_forecast_point_run_kind", "run_id", "kind"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    run_id = Column(Integer, ForeignKey("forecast_model_runs.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    date = Column(Date, nullable=False)
+    kind = Column(String(16), nullable=False)  # test_eval | forecast
+    actual = Column(Float, nullable=True)
+    yhat = Column(Float, nullable=False)
+    yhat_lower = Column(Float, nullable=False)
+    yhat_upper = Column(Float, nullable=False)
+    baseline_yhat = Column(Float, nullable=True)
+
+    run = relationship("ForecastModelRun", back_populates="points")
