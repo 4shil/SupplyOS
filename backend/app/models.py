@@ -252,3 +252,16 @@ class ForecastPoint(Base):
     baseline_yhat = Column(Float, nullable=True)
 
     run = relationship("ForecastModelRun", back_populates="points")
+
+
+class TrainingJob(Base):
+    __tablename__ = "training_jobs"
+
+    id = Column(String(40), primary_key=True)
+    status = Column(String(24), nullable=False, default="queued")
+    total_products = Column(Integer, nullable=False, default=0)
+    completed_products = Column(Integer, nullable=False, default=0)
+    failed_products = Column(Integer, nullable=False, default=0)
+    message = Column(Text, nullable=False, default="")
+    started_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
