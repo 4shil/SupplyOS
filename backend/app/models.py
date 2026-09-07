@@ -265,3 +265,21 @@ class TrainingJob(Base):
     message = Column(Text, nullable=False, default="")
     started_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     finished_at = Column(DateTime(timezone=True), nullable=True)
+
+
+# ---------------------------------------------------------------------------
+# SupplyOS 2.0 — SupplyFinance, SupplyBrain (Risk/Anomaly/Opt), SupplyFlow
+# ---------------------------------------------------------------------------
+
+class BudgetPeriod(Base):
+    __tablename__ = "budget_periods"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(80), nullable=False)
+    period_type = Column(String(24), nullable=False, default="monthly")  # monthly | custom
+    start_date = Column(Date, nullable=False)
+    end_date = Column(Date, nullable=False)
+    total_budget = Column(Numeric(14, 2, asdecimal=False), nullable=False, default=250000.0)
+    currency = Column(String(8), nullable=False, default="INR")
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
