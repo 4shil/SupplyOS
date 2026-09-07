@@ -106,3 +106,22 @@ class InventoryRecord(Base):
 
     warehouse = relationship("Warehouse", back_populates="inventory_records")
     product = relationship("Product", back_populates="inventory_records")
+
+
+class StockMovement(Base):
+    __tablename__ = "stock_movements"
+
+    id = Column(Integer, primary_key=True, index=True)
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    inventory_record_id = Column(Integer, ForeignKey("inventory_records.id", ondelete="SET NULL"), nullable=True)
+    movement_type = Column(String(32), nullable=False, index=True)
+    quantity_delta = Column(Integer, nullable=False)
+    quantity_after = Column(Integer, nullable=False)
+    reference = Column(String(80), nullable=False, default="MANUAL")
+    notes = Column(Text, nullable=False, default="")
+    is_demo = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+    warehouse = relationship("Warehouse")
+    product = relationship("Product")
