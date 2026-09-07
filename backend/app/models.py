@@ -326,3 +326,18 @@ class PurchaseOrderDraft(Base):
     warehouse = relationship("Warehouse")
     product = relationship("Product")
     supplier = relationship("Supplier")
+
+
+class StockTransferRequest(Base):
+    __tablename__ = "stock_transfer_requests"
+
+    id = Column(Integer, primary_key=True, index=True)
+    transfer_number = Column(String(40), unique=True, nullable=False, index=True)
+    from_warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False)
+    to_warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    quantity = Column(Integer, nullable=False)
+    status = Column(String(24), nullable=False, default="pending_approval", index=True)  # pending_approval | completed | rejected
+    reason = Column(Text, nullable=False, default="")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
