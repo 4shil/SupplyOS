@@ -182,3 +182,24 @@ class OrderItem(Base):
 
     order = relationship("Order", back_populates="items")
     product = relationship("Product")
+
+
+class Shipment(Base):
+    __tablename__ = "shipments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), unique=True, nullable=False)
+    shipment_number = Column(String(40), unique=True, nullable=False, index=True)
+    carrier = Column(String(80), nullable=False, default="SupplyOS Freight")
+    dock_number = Column(Integer, nullable=False, default=1)
+    truck_code = Column(String(32), nullable=False, default="TRK-101")
+    total_cargo_qty = Column(Integer, nullable=False, default=0)
+    total_weight_kg = Column(Float, nullable=False, default=0.0)
+    status = Column(String(24), nullable=False, default="scheduled")  # scheduled|loading|in_transit|delivered|delayed
+    destination = Column(String(120), nullable=False)
+    eta_date = Column(Date, nullable=False)
+    dispatched_at = Column(DateTime(timezone=True), nullable=True)
+    delivered_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    order = relationship("Order", back_populates="shipment")
