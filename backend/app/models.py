@@ -125,3 +125,21 @@ class StockMovement(Base):
 
     warehouse = relationship("Warehouse")
     product = relationship("Product")
+
+
+class DemandHistory(Base):
+    __tablename__ = "demand_history"
+    __table_args__ = (
+        Index("idx_demand_product_date", "product_id", "date"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    date = Column(Date, nullable=False, index=True)
+    quantity = Column(Integer, nullable=False)
+    source = Column(String(32), nullable=False, default="demo")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    product = relationship("Product", back_populates="demand_history")
+    warehouse = relationship("Warehouse")
