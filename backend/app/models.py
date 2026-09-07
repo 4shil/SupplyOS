@@ -302,3 +302,27 @@ class FinancialTransaction(Base):
     tx_date = Column(Date, nullable=False, index=True)
     is_demo = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class PurchaseOrderDraft(Base):
+    __tablename__ = "purchase_order_drafts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    draft_number = Column(String(40), unique=True, nullable=False, index=True)
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    supplier_id = Column(Integer, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True)
+    quantity = Column(Integer, nullable=False)
+    unit_cost = Column(Numeric(14, 2, asdecimal=False), nullable=False)
+    total_cost = Column(Numeric(14, 2, asdecimal=False), nullable=False)
+    status = Column(String(24), nullable=False, default="pending_approval", index=True)  # pending_approval | approved | rejected | executed
+    source = Column(String(32), nullable=False, default="optimizer")  # optimizer | workflow | manual | copilot
+    workflow_execution_id = Column(Integer, nullable=True)
+    reason = Column(Text, nullable=False, default="")
+    approved_order_id = Column(Integer, ForeignKey("orders.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    decided_at = Column(DateTime(timezone=True), nullable=True)
+
+    warehouse = relationship("Warehouse")
+    product = relationship("Product")
+    supplier = relationship("Supplier")
