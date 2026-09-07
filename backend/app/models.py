@@ -390,3 +390,22 @@ class AnomalyAlert(Base):
     status = Column(String(24), nullable=False, default="open", index=True)  # open | reviewed | dismissed
     is_simulated = Column(Boolean, nullable=False, default=False)
     detected_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+
+class Workflow(Base):
+    __tablename__ = "workflows"
+
+    id = Column(Integer, primary_key=True, index=True)
+    slug = Column(String(64), unique=True, nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    description = Column(Text, nullable=False, default="")
+    template_key = Column(String(64), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    schedule_cron = Column(String(64), nullable=True)
+    trigger_type = Column(String(32), nullable=False, default="manual")
+    nodes_json = Column(Text, nullable=False, default="[]")
+    edges_json = Column(Text, nullable=False, default="[]")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+    executions = relationship("WorkflowExecution", back_populates="workflow", cascade="all, delete-orphan")
