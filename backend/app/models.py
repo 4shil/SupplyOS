@@ -41,3 +41,19 @@ class Warehouse(Base):
 
     inventory_records = relationship("InventoryRecord", back_populates="warehouse", cascade="all, delete-orphan")
     orders = relationship("Order", back_populates="warehouse")
+
+
+class Supplier(Base):
+    __tablename__ = "suppliers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    code = Column(String(24), unique=True, nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    contact_email = Column(String(120), nullable=False, default="")
+    phone = Column(String(40), nullable=False, default="")
+    country = Column(String(80), nullable=False, default="")
+    lead_time_days = Column(Integer, nullable=False, default=7)
+    reliability_score = Column(Float, nullable=False, default=95.0)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    products = relationship("Product", back_populates="supplier")
