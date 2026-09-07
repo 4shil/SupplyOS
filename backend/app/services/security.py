@@ -121,3 +121,24 @@ def verify_auth_token(token: str) -> bool:
         return int(data.get("exp", 0)) > int(time.time())
     except Exception:
         return False
+
+
+def is_remote_request(request: Request) -> bool:
+    """
+    Detect non-loopback or reverse-proxied (e.g., Cloudflare Tunnel) HTTP requests.
+    Direct 127.0.0.1/localhost laptop sessions and Starlette TestClient bypass lock unless auth_required=True.
+    """
+    if settings.auth_required:
+        return True
+    fwd_headers = ("cf-connecting-ip", "x-forwarded-for", "x-forwarded-host", "x-real-ip")
+    for h in fwd_headers:
+        val = request.headers.get(h, "").strip().lower()
+        if val and val not in ("127.0.0.1", "::1", "localhost"):
+            return True
+    host_hdr = request.headers.get("host", "").split(":")[0].strip().lower()
+    if host_hdr and host_hdr not in ("127.0.0.1", "localhost", "testserver", "::1"):
+        return True
+    client_host = (request.client.host if request.client else "") or ""
+    if client_host and client_host not in ("127.0.0.1", "::1", "testclient", "localhost"):
+        return True
+    return False
