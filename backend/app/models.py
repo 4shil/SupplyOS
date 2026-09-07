@@ -83,3 +83,26 @@ class Product(Base):
     inventory_records = relationship("InventoryRecord", back_populates="product", cascade="all, delete-orphan")
     demand_history = relationship("DemandHistory", back_populates="product", cascade="all, delete-orphan")
     forecast_runs = relationship("ForecastModelRun", back_populates="product", cascade="all, delete-orphan")
+
+
+class InventoryRecord(Base):
+    __tablename__ = "inventory_records"
+    __table_args__ = (
+        UniqueConstraint("warehouse_id", "aisle", "rack", "level", "bin", name="uq_warehouse_slot"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=True, index=True)
+    aisle = Column(String(8), nullable=False)
+    rack = Column(Integer, nullable=False)
+    level = Column(Integer, nullable=False, default=1)
+    bin = Column(Integer, nullable=False, default=1)
+    quantity_on_hand = Column(Integer, nullable=False, default=0)
+    quantity_reserved = Column(Integer, nullable=False, default=0)
+    max_capacity = Column(Integer, nullable=False, default=500)
+    is_active = Column(Boolean, nullable=False, default=True)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+    warehouse = relationship("Warehouse", back_populates="inventory_records")
+    product = relationship("Product", back_populates="inventory_records")
