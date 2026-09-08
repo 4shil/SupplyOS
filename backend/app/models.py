@@ -520,3 +520,18 @@ class StockoutEvent(Base):
     unmet_units = Column(Integer, nullable=False, default=0)
     source = Column(String(32), nullable=False, default="observed")  # observed | simulated_backfill
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AutopilotConfig(Base):
+    __tablename__ = "autopilot_configs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    enabled = Column(Boolean, nullable=False, default=True)
+    objective = Column(String(32), nullable=False, default="balanced")  # prevent_stockouts | conserve_cash | balanced
+    max_cycle_budget = Column(Numeric(14, 2, asdecimal=False), nullable=False, default=75000.0)
+    interval_minutes = Column(Integer, nullable=False, default=15)
+    auto_stage_po = Column(Boolean, nullable=False, default=True)
+    auto_stage_transfers = Column(Boolean, nullable=False, default=True)
+    require_approval = Column(Boolean, nullable=False, default=True)
+    last_run_at = Column(DateTime(timezone=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
