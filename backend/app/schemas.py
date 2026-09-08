@@ -144,3 +144,24 @@ class StockMovementOut(BaseModel):
 class OrderItemInput(BaseModel):
     product_id: int
     quantity: int = Field(..., gt=0)
+
+
+class OrderCreate(BaseModel):
+    direction: Literal["inbound", "outbound"]
+    warehouse_id: int
+    supplier_id: Optional[int] = None
+    counterpart_name: str = Field(..., min_length=2, max_length=160)
+    destination_city: str = Field(..., min_length=2, max_length=80)
+    destination_country: str = Field(default="", max_length=80)
+    priority: Literal["normal", "urgent"] = "normal"
+    expected_date: date
+    carrier: str = Field(default="SupplyOS Freight", max_length=80)
+    dock_number: int = Field(default=1, ge=1, le=6)
+    truck_code: str = Field(default="TRK-101", max_length=32)
+    notes: str = Field(default="", max_length=500)
+    items: list[OrderItemInput] = Field(..., min_length=1)
+
+
+class OrderStatusUpdate(BaseModel):
+    status: Literal["pending", "confirmed", "in_transit", "delivered", "cancelled"]
+    shipment_status: Optional[Literal["scheduled", "loading", "in_transit", "delivered", "delayed"]] = None
