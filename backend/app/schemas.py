@@ -33,3 +33,24 @@ class WarehouseOut(BaseModel):
     utilization_pct: float = 0.0
 
     model_config = {"from_attributes": True}
+
+
+class ProductCreate(BaseModel):
+    sku: str = Field(..., min_length=2, max_length=40)
+    name: str = Field(..., min_length=2, max_length=160)
+    category: str = Field(..., min_length=2, max_length=40)
+    unit: str = Field(default="piece", max_length=24)
+    unit_weight_kg: float = Field(default=1.5, gt=0, le=10000)
+    unit_cost: float = Field(default=25.0, ge=0, le=10_000_000)
+    selling_price: float = Field(default=40.0, ge=0, le=10_000_000)
+    min_order_qty: int = Field(default=10, ge=1, le=100000)
+    min_stock_threshold: int = Field(default=40, ge=0, le=1000000)
+    safety_stock: int = Field(default=25, ge=0, le=1000000)
+    supplier_id: Optional[int] = None
+    warehouse_id: Optional[int] = None
+    aisle: str = Field(default="A", min_length=1, max_length=8)
+    rack: int = Field(default=1, ge=1, le=6)
+    level: int = Field(default=1, ge=1, le=4)
+    bin: int = Field(default=1, ge=1, le=6)
+    initial_quantity: int = Field(default=0, ge=0)
+    max_capacity: int = Field(default=500, gt=0)
