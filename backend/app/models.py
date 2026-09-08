@@ -427,3 +427,20 @@ class WorkflowExecution(Base):
 
     workflow = relationship("Workflow", back_populates="executions")
     node_logs = relationship("WorkflowNodeLog", back_populates="execution", cascade="all, delete-orphan")
+
+
+class WorkflowNodeLog(Base):
+    __tablename__ = "workflow_node_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    execution_id = Column(Integer, ForeignKey("workflow_executions.id", ondelete="CASCADE"), nullable=False, index=True)
+    node_id = Column(String(64), nullable=False)
+    node_label = Column(String(120), nullable=False)
+    node_category = Column(String(32), nullable=False)
+    status = Column(String(24), nullable=False)  # completed | skipped | waiting_approval | failed
+    output_summary = Column(Text, nullable=False, default="")
+    output_json = Column(Text, nullable=False, default="{}")
+    duration_ms = Column(Integer, nullable=False, default=0)
+    executed_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    execution = relationship("WorkflowExecution", back_populates="node_logs")
