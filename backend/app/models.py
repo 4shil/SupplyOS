@@ -409,3 +409,21 @@ class Workflow(Base):
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
     executions = relationship("WorkflowExecution", back_populates="workflow", cascade="all, delete-orphan")
+
+
+class WorkflowExecution(Base):
+    __tablename__ = "workflow_executions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    workflow_id = Column(Integer, ForeignKey("workflows.id", ondelete="CASCADE"), nullable=False, index=True)
+    trigger_source = Column(String(40), nullable=False, default="manual")
+    idempotency_key = Column(String(80), nullable=True, index=True)
+    status = Column(String(24), nullable=False, default="running", index=True)  # running | waiting_approval | completed | failed | cancelled
+    summary = Column(Text, nullable=False, default="")
+    context_json = Column(Text, nullable=False, default="{}")
+    error_message = Column(Text, nullable=True)
+    started_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+
+    workflow = relationship("Workflow", back_populates="executions")
+    node_logs = relationship("WorkflowNodeLog", back_populates="execution", cascade="all, delete-orphan")
