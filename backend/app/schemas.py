@@ -212,3 +212,13 @@ class OrderOut(BaseModel):
     created_at: datetime
     items: list[OrderItemOut]
     shipment: Optional[ShipmentOut]
+
+
+class ForecastPointOut(BaseModel):
+    date: date
+    kind: str
+    actual: Optional[float]
+    yhat: float
+    yhat_lower: float
+    yhat_upper: float
+    baseline_yhat: Optional[float]
