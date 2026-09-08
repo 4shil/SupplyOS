@@ -122,3 +122,25 @@ class InventoryItemOut(BaseModel):
     status_color: Literal["green", "yellow", "red", "blue", "grey"]
     status_label: str
     updated_at: datetime
+
+
+class StockMovementOut(BaseModel):
+    id: int
+    warehouse_id: int
+    warehouse_name: str
+    product_id: int
+    sku: str
+    product_name: str
+    movement_type: str
+    quantity_delta: int
+    quantity_after: int
+    reference: str
+    notes: str
+    is_demo: bool
+    is_archived: bool = False
+    created_at: datetime
+
+
+class OrderItemInput(BaseModel):
+    product_id: int
+    quantity: int = Field(..., gt=0)
