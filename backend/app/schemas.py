@@ -248,3 +248,47 @@ class ProductForecastOut(BaseModel):
     baseline_30d_total: float
     warning_message: Optional[str]
     points: list[ForecastPointOut]
+
+
+class StockRiskOut(BaseModel):
+    product_id: int
+    sku: str
+    product_name: str
+    category: str
+    warehouse_id: int
+    warehouse_name: str
+    current_available: int
+    incoming_qty: int
+    min_stock_threshold: int
+    safety_stock: int
+    supplier_lead_time_days: int
+    avg_daily_forecast: float
+    forecast_7d_demand: float
+    forecast_30d_demand: float
+    coverage_days: Optional[float]
+    expected_stockout_date: Optional[date]
+    severity: Literal["critical", "high", "medium", "healthy", "excess", "inactive"]
+    rack_color: Literal["green", "yellow", "red", "blue", "grey"]
+    calculation_basis: str
+    recommended_reorder_qty: int
+    recommendation_reason: str
+
+
+class CopilotConfigIn(BaseModel):
+    api_endpoint: str = Field(..., min_length=4, max_length=300)
+    api_key: Optional[str] = Field(default=None, max_length=300)
+    model: str = Field(..., min_length=1, max_length=100)
+
+
+class CopilotConfigOut(BaseModel):
+    api_endpoint: str
+    model: str
+    has_api_key: bool
+    masked_key: str
+
+
+class CopilotQueryIn(BaseModel):
+    question: str = Field(..., min_length=2, max_length=2000)
+    warehouse_id: Optional[int] = None
+    page_context: Optional[str] = None
+    history: list[dict] = Field(default_factory=list)
