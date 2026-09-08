@@ -54,3 +54,16 @@ class ProductCreate(BaseModel):
     bin: int = Field(default=1, ge=1, le=6)
     initial_quantity: int = Field(default=0, ge=0)
     max_capacity: int = Field(default=500, gt=0)
+
+
+class ProductUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=160)
+    category: Optional[str] = Field(default=None, min_length=2, max_length=40)
+    unit: Optional[str] = Field(default=None, max_length=24)
+    unit_weight_kg: Optional[float] = Field(default=None, gt=0, le=10000)
+    unit_cost: Optional[float] = Field(default=None, ge=0, le=10_000_000)
+    selling_price: Optional[float] = Field(default=None, ge=0, le=10_000_000)
+    min_order_qty: Optional[int] = Field(default=None, ge=1, le=100000)
+    min_stock_threshold: Optional[int] = Field(default=None, ge=0, le=1000000)
+    safety_stock: Optional[int] = Field(default=None, ge=0, le=1000000)
+    supplier_id: Optional[int] = None
