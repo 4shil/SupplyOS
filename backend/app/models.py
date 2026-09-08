@@ -496,3 +496,15 @@ class InventorySnapshot(Base):
     stockout_occurred = Column(Boolean, nullable=False, default=False)
     source = Column(String(32), nullable=False, default="observed")  # observed | simulated_backfill
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class SupplierLeadTimeRecord(Base):
+    __tablename__ = "supplier_lead_time_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    supplier_id = Column(Integer, ForeignKey("suppliers.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
+    expected_days = Column(Integer, nullable=False, default=7)
+    actual_days = Column(Integer, nullable=False, default=7)
+    source = Column(String(32), nullable=False, default="observed")  # observed | simulated_backfill
+    recorded_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
