@@ -292,3 +292,13 @@ class CopilotQueryIn(BaseModel):
     warehouse_id: Optional[int] = None
     page_context: Optional[str] = None
     history: list[dict] = Field(default_factory=list)
+
+
+class CopilotQueryOut(BaseModel):
+    answer: str
+    mode: Literal["external_llm", "local_grounded_fallback"]
+    model_used: str
+    context_summary: dict
+    proposed_action: Optional[dict] = None
+    cards: list[dict] = Field(default_factory=list)
+    navigate_to: Optional[str] = None
