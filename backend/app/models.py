@@ -535,3 +535,20 @@ class AutopilotConfig(Base):
     require_approval = Column(Boolean, nullable=False, default=True)
     last_run_at = Column(DateTime(timezone=True), nullable=True)
     updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class AutopilotDecision(Base):
+    __tablename__ = "autopilot_decisions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    decision_type = Column(String(40), nullable=False)  # replenishment_plan | stock_transfer | anomaly_alert | budget_warning
+    title = Column(String(180), nullable=False)
+    explanation = Column(Text, nullable=False)
+    expected_consequence = Column(Text, nullable=False, default="")
+    model_provenance = Column(String(120), nullable=False, default="Prophet + LightGBM + SciPy MILP")
+    confidence_pct = Column(Float, nullable=False, default=75.0)
+    estimated_cost = Column(Numeric(14, 2, asdecimal=False), nullable=False, default=0.0)
+    status = Column(String(24), nullable=False, default="prepared", index=True)  # prepared | approved | rejected | dismissed
+    approval_request_id = Column(Integer, ForeignKey("approval_requests.id", ondelete="SET NULL"), nullable=True)
+    payload_json = Column(Text, nullable=False, default="{}")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
