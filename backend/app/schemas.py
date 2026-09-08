@@ -67,3 +67,23 @@ class ProductUpdate(BaseModel):
     min_stock_threshold: Optional[int] = Field(default=None, ge=0, le=1000000)
     safety_stock: Optional[int] = Field(default=None, ge=0, le=1000000)
     supplier_id: Optional[int] = None
+
+
+class StockAdjustmentRequest(BaseModel):
+    warehouse_id: int
+    aisle: Optional[str] = None
+    rack: Optional[int] = None
+    level: Optional[int] = None
+    bin: Optional[int] = None
+    delta: int = Field(..., description="Positive to add stock, negative to remove stock")
+    reference: str = Field(default="MANUAL", max_length=80)
+    notes: str = Field(default="", max_length=500)
+
+
+class LocationAssignRequest(BaseModel):
+    warehouse_id: int
+    aisle: str = Field(..., min_length=1, max_length=8)
+    rack: int = Field(..., ge=1, le=6)
+    level: int = Field(..., ge=1, le=4)
+    bin: int = Field(..., ge=1, le=6)
+    max_capacity: int = Field(default=500, gt=0)
