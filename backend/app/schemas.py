@@ -222,3 +222,29 @@ class ForecastPointOut(BaseModel):
     yhat_lower: float
     yhat_upper: float
     baseline_yhat: Optional[float]
+
+
+class ProductForecastOut(BaseModel):
+    product_id: int
+    sku: str
+    product_name: str
+    category: str
+    model_status: str
+    model_type: str
+    trained_at: Optional[datetime]
+    train_rows: int
+    test_rows: int
+    mae: Optional[float]
+    rmse: Optional[float]
+    wape: Optional[float]
+    baseline_mae: Optional[float]
+    baseline_rmse: Optional[float]
+    baseline_wape: Optional[float]
+    trend_direction: str
+    trend_slope: float
+    forecast_7d_total: float
+    forecast_30d_total: float
+    baseline_7d_total: float
+    baseline_30d_total: float
+    warning_message: Optional[str]
+    points: list[ForecastPointOut]
