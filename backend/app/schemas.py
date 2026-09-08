@@ -87,3 +87,38 @@ class LocationAssignRequest(BaseModel):
     level: int = Field(..., ge=1, le=4)
     bin: int = Field(..., ge=1, le=6)
     max_capacity: int = Field(default=500, gt=0)
+
+
+class InventoryItemOut(BaseModel):
+    id: int
+    warehouse_id: int
+    warehouse_code: str
+    warehouse_name: str
+    product_id: Optional[int]
+    sku: Optional[str]
+    product_name: Optional[str]
+    category: Optional[str]
+    unit: Optional[str]
+    unit_weight_kg: Optional[float]
+    unit_cost: Optional[float] = None
+    selling_price: Optional[float] = None
+    min_order_qty: Optional[int] = None
+    min_stock_threshold: Optional[int]
+    safety_stock: Optional[int]
+    supplier_id: Optional[int]
+    supplier_name: Optional[str]
+    supplier_lead_time_days: Optional[int]
+    aisle: str
+    rack: int
+    level: int
+    bin: int
+    quantity_on_hand: int
+    quantity_reserved: int
+    available_quantity: int
+    max_capacity: int
+    is_active: bool
+    is_demo: bool
+    is_archived: bool = False
+    status_color: Literal["green", "yellow", "red", "blue", "grey"]
+    status_label: str
+    updated_at: datetime
