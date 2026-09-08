@@ -508,3 +508,15 @@ class SupplierLeadTimeRecord(Base):
     actual_days = Column(Integer, nullable=False, default=7)
     source = Column(String(32), nullable=False, default="observed")  # observed | simulated_backfill
     recorded_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class StockoutEvent(Base):
+    __tablename__ = "stockout_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_date = Column(Date, nullable=False, index=True)
+    unmet_units = Column(Integer, nullable=False, default=0)
+    source = Column(String(32), nullable=False, default="observed")  # observed | simulated_backfill
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
