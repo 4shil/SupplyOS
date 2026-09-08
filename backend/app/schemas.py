@@ -175,3 +175,18 @@ class OrderItemOut(BaseModel):
     quantity: int
     unit_weight_kg: float
     total_weight_kg: float
+
+
+class ShipmentOut(BaseModel):
+    id: int
+    shipment_number: str
+    carrier: str
+    dock_number: int
+    truck_code: str
+    total_cargo_qty: int
+    total_weight_kg: float
+    status: str
+    destination: str
+    eta_date: date
+    dispatched_at: Optional[datetime]
+    delivered_at: Optional[datetime]
