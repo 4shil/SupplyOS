@@ -190,3 +190,25 @@ class ShipmentOut(BaseModel):
     eta_date: date
     dispatched_at: Optional[datetime]
     delivered_at: Optional[datetime]
+
+
+class OrderOut(BaseModel):
+    id: int
+    order_number: str
+    direction: str
+    warehouse_id: int
+    warehouse_name: str
+    supplier_id: Optional[int]
+    counterpart_name: str
+    destination_city: str
+    destination_country: str
+    status: str
+    priority: str
+    expected_date: date
+    completed_at: Optional[datetime]
+    notes: str
+    is_demo: bool
+    is_archived: bool = False
+    created_at: datetime
+    items: list[OrderItemOut]
+    shipment: Optional[ShipmentOut]
