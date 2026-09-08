@@ -473,3 +473,26 @@ class AuditLog(Base):
     summary = Column(Text, nullable=False)
     details_json = Column(Text, nullable=False, default="{}")
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+
+
+# ---------------------------------------------------------------------------
+# SupplyOS 3.0 — Historical Inventory Snapshots, Lead-Time Logs & Autopilot
+# ---------------------------------------------------------------------------
+
+class InventorySnapshot(Base):
+    __tablename__ = "inventory_snapshots"
+    __table_args__ = (
+        Index("idx_inv_snap_prod_date", "product_id", "snapshot_date"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    snapshot_date = Column(Date, nullable=False, index=True)
+    quantity_on_hand = Column(Integer, nullable=False, default=0)
+    quantity_reserved = Column(Integer, nullable=False, default=0)
+    incoming_qty = Column(Integer, nullable=False, default=0)
+    daily_demand = Column(Integer, nullable=False, default=0)
+    stockout_occurred = Column(Boolean, nullable=False, default=False)
+    source = Column(String(32), nullable=False, default="observed")  # observed | simulated_backfill
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
