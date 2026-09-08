@@ -165,3 +165,13 @@ class OrderCreate(BaseModel):
 class OrderStatusUpdate(BaseModel):
     status: Literal["pending", "confirmed", "in_transit", "delivered", "cancelled"]
     shipment_status: Optional[Literal["scheduled", "loading", "in_transit", "delivered", "delayed"]] = None
+
+
+class OrderItemOut(BaseModel):
+    id: int
+    product_id: int
+    sku: str
+    product_name: str
+    quantity: int
+    unit_weight_kg: float
+    total_weight_kg: float
