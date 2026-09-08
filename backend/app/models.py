@@ -444,3 +444,19 @@ class WorkflowNodeLog(Base):
     executed_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     execution = relationship("WorkflowExecution", back_populates="node_logs")
+
+
+class ApprovalRequest(Base):
+    __tablename__ = "approval_requests"
+
+    id = Column(Integer, primary_key=True, index=True)
+    approval_type = Column(String(32), nullable=False)  # purchase_order | stock_transfer | budget_adjustment
+    title = Column(String(180), nullable=False)
+    description = Column(Text, nullable=False)
+    status = Column(String(24), nullable=False, default="pending", index=True)  # pending | approved | rejected
+    workflow_execution_id = Column(Integer, ForeignKey("workflow_executions.id", ondelete="SET NULL"), nullable=True)
+    reference_id = Column(Integer, nullable=True)
+    estimated_cost = Column(Numeric(14, 2, asdecimal=False), nullable=False, default=0.0)
+    payload_json = Column(Text, nullable=False, default="{}")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    decided_at = Column(DateTime(timezone=True), nullable=True)
