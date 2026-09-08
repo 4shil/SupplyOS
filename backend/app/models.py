@@ -460,3 +460,16 @@ class ApprovalRequest(Base):
     payload_json = Column(Text, nullable=False, default="{}")
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     decided_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    actor = Column(String(48), nullable=False, default="system")  # user | supplybrain | supplyflow | copilot
+    action = Column(String(80), nullable=False, index=True)
+    entity_type = Column(String(48), nullable=False, default="")
+    entity_id = Column(String(48), nullable=False, default="")
+    summary = Column(Text, nullable=False)
+    details_json = Column(Text, nullable=False, default="{}")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
