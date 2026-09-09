@@ -153,3 +153,22 @@ def create_product_with_location(db: Session, payload: ProductCreate) -> Product
         )
         db.add(inv)
         db.flush()
+
+    if payload.initial_quantity > 0:
+        db.add(
+            StockMovement(
+                warehouse_id=wh_id,
+                product_id=product.id,
+                inventory_record_id=inv.id,
+                movement_type="inbound",
+                quantity_delta=payload.initial_quantity,
+                quantity_after=payload.initial_quantity,
+                reference="INITIAL-STOCK",
+                notes="Initial stock created with product",
+                is_demo=False,
+            )
+        )
+
+    db.commit()
+    db.refresh(product)
+    return product
