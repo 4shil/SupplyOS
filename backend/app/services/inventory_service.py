@@ -227,3 +227,33 @@ def delete_product(db: Session, product_id: int) -> dict:
     db.delete(product)
     db.commit()
     return {"deleted": True, "archived": False, "product_id": product_id}
+
+
+def adjust_stock(db: Session, product_id: int, req: StockAdjustmentRequest) -> InventoryRecord:
+    acquire_write_lock(db)
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product or product.is_archived:
+        raise ValueError(f"Active product {product_id} not found")
+
+    inv = (
+        db.query(InventoryRecord)
+        .filter(InventoryRecord.product_id == product_id, InventoryRecord.warehouse_id == req.warehouse_id)
+        .first()
+    )
+    if not inv:
+        if req.delta < 0:
+            raise ValueError("Cannot remove stock from a warehouse where this product is not stored")
+        inv = InventoryRecord(
+            warehouse_id=req.warehouse_id,
+            product_id=product_id,
+            aisle=(req.aisle or "D").upper(),
+            rack=req.rack or 4,
+            level=req.level or 1,
+            bin=req.bin or 1,
+            quantity_on_hand=0,
+            quantity_reserved=0,
+            max_capacity=500,
+            is_active=True,
+        )
+        db.add(inv)
+        db.flush()
