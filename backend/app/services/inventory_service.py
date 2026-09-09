@@ -79,3 +79,35 @@ def list_inventory_enriched(db: Session, warehouse_id: Optional[int] = None) -> 
             }
         )
     return out
+
+
+def create_product_with_location(db: Session, payload: ProductCreate) -> Product:
+    if db.query(Product).filter(Product.sku == payload.sku.strip()).first():
+        raise ValueError(f"SKU '{payload.sku}' already exists")
+
+    wh_id = payload.warehouse_id
+    if wh_id is None:
+        wh = db.query(Warehouse).order_by(Warehouse.id.asc()).first()
+        if not wh:
+            raise ValueError("No warehouse exists")
+        wh_id = wh.id
+    else:
+        wh = db.query(Warehouse).filter(Warehouse.id == wh_id).first()
+        if not wh:
+            raise ValueError(f"Warehouse {wh_id} not found")
+
+    if payload.supplier_id is not None:
+        if not db.query(Supplier).filter(Supplier.id == payload.supplier_id).first():
+            raise ValueError(f"Supplier {payload.supplier_id} not found")
+
+    existing_slot = (
+        db.query(InventoryRecord)
+        .filter(
+            InventoryRecord.warehouse_id == wh_id,
+            InventoryRecord.aisle == payload.aisle.upper(),
+            InventoryRecord.rack == payload.rack,
+            InventoryRecord.level == payload.level,
+            InventoryRecord.bin == payload.bin,
+        )
+        .first()
+    )
