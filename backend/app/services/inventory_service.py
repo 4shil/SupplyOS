@@ -406,3 +406,119 @@ def export_inventory_csv(db: Session) -> str:
             ]
         )
     return buf.getvalue()
+
+
+def import_inventory_csv(db: Session, csv_text: str) -> dict:
+    reader = csv.DictReader(io.StringIO(csv_text))
+    if not reader.fieldnames:
+        raise ValueError("Empty CSV file")
+    required = {"sku", "name", "category", "quantity_on_hand"}
+    missing = required - set(f.strip() for f in reader.fieldnames)
+    if missing:
+        raise ValueError(f"Missing required CSV columns: {', '.join(sorted(missing))}")
+
+    warehouses = {w.code.upper(): w for w in db.query(Warehouse).all()}
+    default_wh = next(iter(warehouses.values()), None)
+    if not default_wh:
+        raise ValueError("No warehouses initialized in database")
+
+    suppliers = {s.name.lower(): s for s in db.query(Supplier).all()}
+    created = 0
+    updated = 0
+
+    for idx, row in enumerate(reader, start=1):
+        sku = (row.get("sku") or "").strip().upper()
+        if not sku:
+            continue
+        qty = int(float(row.get("quantity_on_hand") or 0))
+        wh_code = (row.get("warehouse_code") or "").strip().upper()
+        wh = warehouses.get(wh_code, default_wh)
+        sup_name = (row.get("supplier_name") or "").strip().lower()
+        sup = suppliers.get(sup_name)
+
+        prod = db.query(Product).filter(Product.sku == sku).first()
+        if prod:
+            prod.name = (row.get("name") or prod.name).strip()
+            prod.category = (row.get("category") or prod.category).strip().lower()
+            prod.min_stock_threshold = int(float(row.get("min_stock_threshold") or prod.min_stock_threshold))
+            prod.safety_stock = int(float(row.get("safety_stock") or prod.safety_stock))
+            inv = db.query(InventoryRecord).filter(InventoryRecord.product_id == prod.id, InventoryRecord.warehouse_id == wh.id).first()
+            if inv:
+                delta = qty - inv.quantity_on_hand
+                inv.quantity_on_hand = qty
+                if delta != 0:
+                    db.add(
+                        StockMovement(
+                            warehouse_id=wh.id,
+                            product_id=prod.id,
+                            inventory_record_id=inv.id,
+                            movement_type="inbound" if delta > 0 else "outbound",
+                            quantity_delta=delta,
+                            quantity_after=qty,
+                            reference="CSV-IMPORT",
+                            notes="Updated via CSV import",
+                        )
+                    )
+            updated += 1
+        else:
+            aisle = (row.get("aisle") or "D").strip().upper()[:4]
+            rack = int(row.get("rack") or ((idx % 4) + 1))
+            level = int(row.get("level") or 1)
+            bin_num = int(row.get("bin") or ((idx % 4) + 1))
+            # Find next free bin if slot is taken
+            while (
+                db.query(InventoryRecord)
+                .filter_by(warehouse_id=wh.id, aisle=aisle, rack=rack, level=level, bin=bin_num)
+                .first()
+            ):
+                bin_num += 1
+                if bin_num > 6:
+                    bin_num = 1
+                    level = (level % 3) + 1
+                    if level == 1:
+                        rack = (rack % 4) + 1
+                        if rack == 1:
+                            aisle = chr(min(ord("D"), ord(aisle) + 1))
+            prod = Product(
+                sku=sku,
+                name=(row.get("name") or sku).strip(),
+                category=(row.get("category") or "consumer").strip().lower(),
+                unit=(row.get("unit") or "piece").strip(),
+                unit_weight_kg=float(row.get("unit_weight_kg") or 1.5),
+                unit_cost=float(row.get("unit_cost") or 25.0),
+                min_stock_threshold=int(float(row.get("min_stock_threshold") or 40)),
+                safety_stock=int(float(row.get("safety_stock") or 25)),
+                supplier_id=sup.id if sup else None,
+                is_demo=False,
+            )
+            db.add(prod)
+            db.flush()
+            inv = InventoryRecord(
+                warehouse_id=wh.id,
+                product_id=prod.id,
+                aisle=aisle,
+                rack=rack,
+                level=level,
+                bin=bin_num,
+                quantity_on_hand=qty,
+                max_capacity=500,
+                is_active=True,
+            )
+            db.add(inv)
+            db.flush()
+            db.add(
+                StockMovement(
+                    warehouse_id=wh.id,
+                    product_id=prod.id,
+                    inventory_record_id=inv.id,
+                    movement_type="inbound",
+                    quantity_delta=qty,
+                    quantity_after=qty,
+                    reference="CSV-IMPORT",
+                    notes="Created via CSV import",
+                )
+            )
+            created += 1
+
+    db.commit()
+    return {"created": created, "updated": updated}
