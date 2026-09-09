@@ -216,3 +216,160 @@ def seed_demo_database(db: Session, force_reset: bool = False) -> dict:
 
     aisles = ["A", "B", "C", "D"]
     slot_counters = {w.id: 0 for w in warehouses}
+    snapshot_rows: list[InventorySnapshot] = []
+    stockout_rows: list[StockoutEvent] = []
+    lead_time_rows: list[SupplierLeadTimeRecord] = []
+
+    for idx, (sku, name, cat, unit, weight, cost, lead_hint) in enumerate(CATALOG_ITEMS):
+        sup = suppliers[idx % len(suppliers)]
+        base_daily = float(rng.integers(5, 22))
+        trend_type = idx % 5  # Mix increasing, stable, decreasing, seasonal
+        min_thresh = int(round(base_daily * (sup.lead_time_days + 4)))
+        safety = int(round(base_daily * 3.5))
+
+        prod = Product(
+            sku=sku,
+            name=name,
+            category=cat,
+            unit=unit,
+            unit_weight_kg=weight,
+            unit_cost=cost,
+            selling_price=round(cost * float(rng.uniform(1.38, 1.65)), 2),
+            min_order_qty=int(rng.choice([10, 15, 20, 25])),
+            min_stock_threshold=min_thresh,
+            safety_stock=safety,
+            supplier_id=sup.id,
+            is_demo=True,
+        )
+        db.add(prod)
+        db.flush()
+        products.append(prod)
+
+        wh = warehouses[idx % len(warehouses)]
+        slot_idx = slot_counters[wh.id]
+        slot_counters[wh.id] += 1
+
+        aisle = aisles[(slot_idx // 9) % 4]
+        rack = ((slot_idx // 3) % 3) + 1  # Racks 1-3 populated; Rack 4 reserved for demo empty/grey + user additions
+        level = (slot_idx % 3) + 1
+        bin_num = 1
+
+        # Deliberately engineer stockout, approaching shortage, healthy, and excess scenarios
+        if idx in (0, 6, 13, 24, 35, 44):
+            # Critical stockout / ultra-low stock (< 3 days)
+            qty = int(max(4, round(base_daily * 1.8)))
+            reserved = min(qty, int(rng.integers(0, 4)))
+        elif idx in (2, 8, 15, 21, 29, 38, 46):
+            # Approaching shortage (5 - 10 days)
+            qty = int(round(base_daily * 7.5))
+            reserved = int(rng.integers(2, 8))
+        elif idx in (4, 11, 18, 27, 33, 41, 48):
+            # Excess inventory (> 85% rack capacity)
+            qty = int(rng.integers(435, 485))
+            reserved = int(rng.integers(0, 10))
+        else:
+            # Healthy stock (20 - 40 days coverage)
+            qty = int(round(base_daily * float(rng.uniform(22, 38))))
+            qty = min(380, max(min_thresh + 40, qty))
+            reserved = int(rng.integers(0, 12))
+
+        rec = InventoryRecord(
+            warehouse_id=wh.id,
+            product_id=prod.id,
+            aisle=aisle,
+            rack=rack,
+            level=level,
+            bin=bin_num,
+            quantity_on_hand=qty,
+            quantity_reserved=min(qty, reserved),
+            max_capacity=500,
+            is_active=True,
+        )
+        inv_records.append(rec)
+
+        # Generate 365 days of realistic seasonal demand history
+        phase = float(rng.uniform(0, 2 * np.pi))
+        for d_offset in range(365, 0, -1):
+            d = today - timedelta(days=d_offset)
+            day_idx = 365 - d_offset
+            # Yearly seasonality (Q4 surge + mid-year modulation)
+            yearly = 1.0 + 0.25 * np.sin(2 * np.pi * (day_idx / 365.0) + phase)
+            # Weekly seasonality (Mon-Fri busier, Sat-Sun quieter)
+            dow = d.weekday()
+            weekly = 1.15 if dow < 5 else 0.65
+            # Trend component
+            if trend_type in (0, 1):
+                trend = 1.0 + 0.35 * (day_idx / 365.0)  # increasing
+            elif trend_type == 2:
+                trend = 1.0 - 0.18 * (day_idx / 365.0)  # mild decrease
+            else:
+                trend = 1.0 + 0.04 * (day_idx / 365.0)  # stable
+
+            mean_q = max(1.0, base_daily * yearly * weekly * trend)
+            q_val = int(max(0, rng.poisson(mean_q)))
+            demand_rows.append(
+                DemandHistory(
+                    warehouse_id=wh.id,
+                    product_id=prod.id,
+                    date=d,
+                    quantity=q_val,
+                    source="demo",
+                )
+            )
+
+        # Simulate realistic 180-day historical inventory & supplier lead-time trajectory
+        # Explicitly tagged source="simulated_backfill" (distinct from observed operational writes)
+        prod_demands = demand_rows[-180:]
+        sim_stock = int(round(base_daily * float(rng.uniform(12, 26))))
+        pending_arrivals: list[tuple[int, int]] = []  # (arrival_step_idx, order_qty)
+        for step_idx, d_row in enumerate(prod_demands):
+            arrived_today = sum(q for arr_s, q in pending_arrivals if arr_s == step_idx)
+            if arrived_today > 0:
+                sim_stock += arrived_today
+            pending_arrivals = [(arr_s, q) for arr_s, q in pending_arrivals if arr_s > step_idx]
+
+            in_transit_qty = sum(q for _, q in pending_arrivals)
+            fulfilled = min(sim_stock, d_row.quantity)
+            unmet = max(0, d_row.quantity - sim_stock)
+            sim_stock = max(0, sim_stock - fulfilled)
+            stockout_flag = sim_stock == 0 or unmet > 0
+
+            snapshot_rows.append(
+                InventorySnapshot(
+                    warehouse_id=wh.id,
+                    product_id=prod.id,
+                    snapshot_date=d_row.date,
+                    quantity_on_hand=sim_stock,
+                    quantity_reserved=0,
+                    incoming_qty=in_transit_qty,
+                    daily_demand=d_row.quantity,
+                    stockout_occurred=stockout_flag,
+                    source="simulated_backfill",
+                )
+            )
+            if unmet > 0:
+                stockout_rows.append(
+                    StockoutEvent(
+                        warehouse_id=wh.id,
+                        product_id=prod.id,
+                        event_date=d_row.date,
+                        unmet_units=unmet,
+                        source="simulated_backfill",
+                    )
+                )
+
+            # Place periodic stochastic replenishment order when net inventory falls below reorder point
+            if (sim_stock + in_transit_qty) <= min_thresh and not pending_arrivals:
+                delay_delta = int(rng.integers(-1, 4))
+                actual_lt = max(2, sup.lead_time_days + delay_delta)
+                order_qty = max(prod.min_order_qty, int(round(base_daily * (sup.lead_time_days + 12))))
+                pending_arrivals.append((step_idx + actual_lt, order_qty))
+                lead_time_rows.append(
+                    SupplierLeadTimeRecord(
+                        supplier_id=sup.id,
+                        product_id=prod.id,
+                        expected_days=sup.lead_time_days,
+                        actual_days=actual_lt,
+                        source="simulated_backfill",
+                    )
+                )
