@@ -395,3 +395,39 @@ def seed_demo_database(db: Session, force_reset: bool = False) -> dict:
     db.add_all(inv_records)
     db.flush()
     db.bulk_save_objects(demand_rows)
+    db.bulk_save_objects(snapshot_rows)
+    db.bulk_save_objects(stockout_rows)
+    db.bulk_save_objects(lead_time_rows)
+
+    # Seed default Autopilot configuration
+    db.add(
+        AutopilotConfig(
+            enabled=True,
+            objective="balanced",
+            max_cycle_budget=75000.0,
+            interval_minutes=15,
+            auto_stage_po=True,
+            auto_stage_transfers=True,
+            require_approval=True,
+        )
+    )
+
+    # Seed realistic recent StockMovements
+    for idx, prod in enumerate(products[:24]):
+        rec = next(r for r in inv_records if r.product_id == prod.id)
+        m_type = "inbound" if idx % 2 == 0 else "outbound"
+        delta = int(rng.integers(15, 60)) if m_type == "inbound" else -int(rng.integers(8, 30))
+        movement_rows.append(
+            StockMovement(
+                warehouse_id=rec.warehouse_id,
+                product_id=prod.id,
+                inventory_record_id=rec.id,
+                movement_type=m_type,
+                quantity_delta=delta,
+                quantity_after=max(0, rec.quantity_on_hand),
+                reference=f"DEMO-{1000 + idx}",
+                notes="Demo operational stock movement",
+                is_demo=True,
+                created_at=now - timedelta(hours=int(rng.integers(2, 120))),
+            )
+        )
