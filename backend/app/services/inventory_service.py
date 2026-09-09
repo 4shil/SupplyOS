@@ -383,3 +383,26 @@ def export_inventory_csv(db: Session) -> str:
             "supplier_name",
         ]
     )
+    for r in rows:
+        if not r["sku"]:
+            continue
+        writer.writerow(
+            [
+                r["sku"],
+                r["product_name"],
+                r["category"],
+                r["unit"],
+                r["unit_weight_kg"],
+                r["warehouse_code"],
+                r["aisle"],
+                r["rack"],
+                r["level"],
+                r["bin"],
+                r["quantity_on_hand"],
+                r["quantity_reserved"],
+                r["min_stock_threshold"],
+                r["safety_stock"],
+                r["supplier_name"] or "",
+            ]
+        )
+    return buf.getvalue()
