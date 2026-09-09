@@ -550,3 +550,34 @@ def seed_demo_database(db: Session, force_reset: bool = False) -> dict:
                     is_demo=True,
                 )
             )
+    # Add committed POs for open inbound demo orders
+    fin_txs.append(
+        FinancialTransaction(
+            tx_type="committed_po",
+            status="committed",
+            amount=36500.0,
+            currency="INR",
+            category="inventory_purchase",
+            warehouse_id=warehouses[0].id,
+            reference="ORD-2026-101",
+            description="Committed inbound replenishment orders in transit",
+            tx_date=today,
+            is_demo=True,
+        )
+    )
+    # Inject one abnormal stock movement spike on product[9] for Isolation Forest detection
+    rec_spike = next(r for r in inv_records if r.product_id == products[9].id)
+    db.add(
+        StockMovement(
+            warehouse_id=rec_spike.warehouse_id,
+            product_id=products[9].id,
+            inventory_record_id=rec_spike.id,
+            movement_type="adjustment_remove",
+            quantity_delta=-145,
+            quantity_after=max(0, rec_spike.quantity_on_hand),
+            reference="AUDIT-SPIKE-01",
+            notes="Large unscheduled bulk write-off requiring review",
+            is_demo=True,
+            created_at=now - timedelta(hours=14),
+        )
+    )
