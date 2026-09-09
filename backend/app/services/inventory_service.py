@@ -279,3 +279,40 @@ def adjust_stock(db: Session, product_id: int, req: StockAdjustmentRequest) -> I
             is_demo=False,
         )
     )
+    from datetime import date as _date
+    if next_qty == 0 and req.delta < 0:
+        db.add(
+            StockoutEvent(
+                warehouse_id=req.warehouse_id,
+                product_id=product_id,
+                event_date=_date.today(),
+                unmet_units=abs(req.delta),
+                source="observed",
+            )
+        )
+    snap = db.query(InventorySnapshot).filter_by(warehouse_id=req.warehouse_id, product_id=product_id, snapshot_date=_date.today()).first()
+    if snap:
+        snap.quantity_on_hand = next_qty
+        snap.stockout_occurred = snap.stockout_occurred or (next_qty <= 0)
+    else:
+        db.add(
+            InventorySnapshot(
+                warehouse_id=req.warehouse_id,
+                product_id=product_id,
+                snapshot_date=_date.today(),
+                quantity_on_hand=next_qty,
+                quantity_reserved=inv.quantity_reserved,
+                incoming_qty=0,
+                daily_demand=max(0, -req.delta) if req.delta < 0 else 0,
+                stockout_occurred=(next_qty <= 0),
+                source="observed",
+            )
+        )
+    db.commit()
+    db.refresh(inv)
+    try:
+        from app.services.scheduler_service import dispatch_event_workflows
+        dispatch_event_workflows(db, "stock_changed", event_tag=product.sku)
+    except Exception:
+        pass
+    return inv
