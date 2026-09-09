@@ -373,3 +373,25 @@ def seed_demo_database(db: Session, force_reset: bool = False) -> dict:
                         source="simulated_backfill",
                     )
                 )
+
+    # Add intentional empty/inactive rack slots (Rack 4 in each warehouse) so Grey racks appear in 3D view
+    for wh in warehouses:
+        for aisle in ("A", "B"):
+            inv_records.append(
+                InventoryRecord(
+                    warehouse_id=wh.id,
+                    product_id=None,
+                    aisle=aisle,
+                    rack=4,
+                    level=1,
+                    bin=1,
+                    quantity_on_hand=0,
+                    quantity_reserved=0,
+                    max_capacity=500,
+                    is_active=False,
+                )
+            )
+
+    db.add_all(inv_records)
+    db.flush()
+    db.bulk_save_objects(demand_rows)
