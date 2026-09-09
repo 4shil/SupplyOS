@@ -26,3 +26,56 @@ from app.services.security import acquire_write_lock, to_float_money
 
 def list_inventory_enriched(db: Session, warehouse_id: Optional[int] = None) -> list[dict]:
     risks = evaluate_inventory_risks(db, warehouse_id=warehouse_id)
+    risk_by_rec = {r["inventory_record_id"]: r for r in risks}
+
+    query = db.query(InventoryRecord)
+    if warehouse_id is not None:
+        query = query.filter(InventoryRecord.warehouse_id == warehouse_id)
+    records = query.order_by(InventoryRecord.warehouse_id, InventoryRecord.aisle, InventoryRecord.rack, InventoryRecord.level).all()
+
+    out = []
+    for rec in records:
+        prod = rec.product
+        if prod and prod.is_archived:
+            continue
+        risk = risk_by_rec.get(rec.id)
+        wh = rec.warehouse
+        supplier = prod.supplier if prod else None
+        available = max(0, rec.quantity_on_hand - rec.quantity_reserved)
+        out.append(
+            {
+                "id": rec.id,
+                "warehouse_id": rec.warehouse_id,
+                "warehouse_code": wh.code,
+                "warehouse_name": wh.name,
+                "product_id": rec.product_id,
+                "sku": prod.sku if prod else None,
+                "product_name": prod.name if prod else None,
+                "category": prod.category if prod else None,
+                "unit": prod.unit if prod else None,
+                "unit_weight_kg": prod.unit_weight_kg if prod else None,
+                "unit_cost": to_float_money(prod.unit_cost) if prod else None,
+                "selling_price": to_float_money(prod.selling_price) if prod else None,
+                "min_order_qty": prod.min_order_qty if prod else None,
+                "min_stock_threshold": prod.min_stock_threshold if prod else None,
+                "safety_stock": prod.safety_stock if prod else None,
+                "supplier_id": prod.supplier_id if prod else None,
+                "supplier_name": supplier.name if supplier else None,
+                "supplier_lead_time_days": supplier.lead_time_days if supplier else None,
+                "aisle": rec.aisle,
+                "rack": rec.rack,
+                "level": rec.level,
+                "bin": rec.bin,
+                "quantity_on_hand": rec.quantity_on_hand,
+                "quantity_reserved": rec.quantity_reserved,
+                "available_quantity": available,
+                "max_capacity": rec.max_capacity,
+                "is_active": rec.is_active,
+                "is_demo": prod.is_demo if prod else False,
+                "is_archived": prod.is_archived if prod else False,
+                "status_color": risk["rack_color"] if risk else "grey",
+                "status_label": risk["status_label"] if risk else "Empty / Inactive",
+                "updated_at": rec.updated_at,
+            }
+        )
+    return out
