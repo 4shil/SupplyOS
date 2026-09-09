@@ -188,3 +188,42 @@ def update_product(db: Session, product_id: int, payload: ProductUpdate) -> Prod
     db.commit()
     db.refresh(product)
     return product
+
+
+def delete_product(db: Session, product_id: int) -> dict:
+    """
+    Safely archive products referenced by orders, financial transactions, or PO drafts
+    so historical audit & accounting records remain intact. Unreferenced products delete cleanly.
+    """
+    acquire_write_lock(db)
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise ValueError(f"Product {product_id} not found")
+
+    has_history = (
+        db.query(OrderItem).filter(OrderItem.product_id == product_id).first() is not None
+        or db.query(FinancialTransaction).filter(FinancialTransaction.product_id == product_id).first() is not None
+        or db.query(PurchaseOrderDraft).filter(PurchaseOrderDraft.product_id == product_id).first() is not None
+        or db.query(StockTransferRequest).filter(StockTransferRequest.product_id == product_id).first() is not None
+    )
+    if has_history:
+        product.is_archived = True
+        product.updated_at = utcnow()
+        for inv in db.query(InventoryRecord).filter(InventoryRecord.product_id == product_id).all():
+            inv.is_active = False
+            inv.updated_at = utcnow()
+        db.add(
+            AuditLog(
+                actor="user",
+                action="product_archived",
+                entity_type="product",
+                entity_id=str(product.id),
+                summary=f"Archived product {product.sku} ({product.name}) while preserving financial & order records",
+            )
+        )
+        db.commit()
+        return {"deleted": False, "archived": True, "product_id": product_id}
+
+    db.delete(product)
+    db.commit()
+    return {"deleted": True, "archived": False, "product_id": product_id}
