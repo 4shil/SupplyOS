@@ -194,3 +194,25 @@ def seed_demo_database(db: Session, force_reset: bool = False) -> dict:
             dock_count=6,
         ),
     ]
+    db.add_all(warehouses)
+    db.flush()
+
+    suppliers = [
+        Supplier(code="SUP-APAC", name="Apex Precision Controls", contact_email="orders@apexprecision.example", phone="+65-6412-8801", country="Singapore", lead_time_days=5, reliability_score=96.4),
+        Supplier(code="SUP-MUM", name="Deccan Industrial Packaging", contact_email="dispatch@deccanpack.example", phone="+91-22-4910-2200", country="India", lead_time_days=4, reliability_score=94.2),
+        Supplier(code="SUP-MY", name="Klang Valley Robotics & Hardware", contact_email="supply@klangrobotics.example", phone="+60-3-5519-4400", country="Malaysia", lead_time_days=6, reliability_score=95.0),
+        Supplier(code="SUP-TYO", name="Kansai Sensor Systems", contact_email="export@kansaisensor.example", phone="+81-6-6201-9930", country="Japan", lead_time_days=10, reliability_score=98.1),
+        Supplier(code="SUP-DEU", name="Rhein Thermal Engineering", contact_email="logistics@rheinthermal.example", phone="+49-211-8840-120", country="Germany", lead_time_days=12, reliability_score=97.3),
+        Supplier(code="SUP-SHZ", name="Pearl River Electronics", contact_email="trade@pearlriverelec.example", phone="+86-755-8290-3310", country="China", lead_time_days=8, reliability_score=91.8),
+    ]
+    db.add_all(suppliers)
+    db.flush()
+
+    # Create 50 products & assign to 3 warehouses across Aisles A-D, Racks 1-4, Levels 1-3
+    products: list[Product] = []
+    inv_records: list[InventoryRecord] = []
+    demand_rows: list[DemandHistory] = []
+    movement_rows: list[StockMovement] = []
+
+    aisles = ["A", "B", "C", "D"]
+    slot_counters = {w.id: 0 for w in warehouses}
