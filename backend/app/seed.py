@@ -146,3 +146,51 @@ def seed_demo_database(db: Session, force_reset: bool = False) -> dict:
       - 365 days of seasonal daily demand per product
       - Stock movements, inbound/outbound orders, and shipments
     """
+    if force_reset:
+        clear_all_tables(db, keep_workflows=False)
+
+    if db.query(Warehouse).count() > 0:
+        return {"seeded": False, "message": "Database already populated."}
+
+    rng = np.random.default_rng(42)
+    today = date.today()
+    now = datetime.now(timezone.utc)
+
+    warehouses = [
+        Warehouse(
+            code="WH-SGP",
+            name="Singapore Hub",
+            city="Singapore",
+            country="Singapore",
+            address="18 Jurong Logistics Hub, Singapore 629121",
+            capacity_units=12000,
+            storage_cost_per_unit=0.65,
+            latitude=1.3187,
+            longitude=103.7042,
+            dock_count=6,
+        ),
+        Warehouse(
+            code="WH-MUM",
+            name="Mumbai West Distribution Centre",
+            city="Mumbai",
+            country="India",
+            address="Plot 42, Bhiwandi Logistics Park, Maharashtra 421302",
+            capacity_units=14000,
+            storage_cost_per_unit=0.42,
+            latitude=19.2813,
+            longitude=73.0483,
+            dock_count=6,
+        ),
+        Warehouse(
+            code="WH-SHA",
+            name="Shah Alam Regional Hub",
+            city="Shah Alam",
+            country="Malaysia",
+            address="Persiaran Jubli Perak, Seksyen 22, 40300 Shah Alam",
+            capacity_units=11000,
+            storage_cost_per_unit=0.48,
+            latitude=3.0733,
+            longitude=101.5185,
+            dock_count=6,
+        ),
+    ]
