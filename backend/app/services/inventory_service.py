@@ -358,3 +358,28 @@ def assign_rack_location(db: Session, product_id: int, req: LocationAssignReques
     except Exception:
         pass
     return inv
+
+
+def export_inventory_csv(db: Session) -> str:
+    rows = list_inventory_enriched(db)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "sku",
+            "name",
+            "category",
+            "unit",
+            "unit_weight_kg",
+            "warehouse_code",
+            "aisle",
+            "rack",
+            "level",
+            "bin",
+            "quantity_on_hand",
+            "quantity_reserved",
+            "min_stock_threshold",
+            "safety_stock",
+            "supplier_name",
+        ]
+    )
