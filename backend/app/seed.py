@@ -581,3 +581,23 @@ def seed_demo_database(db: Session, force_reset: bool = False) -> dict:
             created_at=now - timedelta(hours=14),
         )
     )
+    db.add_all(fin_txs)
+    db.add(
+        AuditLog(
+            actor="system",
+            action="demo_initialized",
+            entity_type="system",
+            summary="Initialized SupplyOS 2.0 demo dataset (3 warehouses, 50 SKUs, SupplyFinance ledger, 6 SupplyFlow templates)",
+        )
+    )
+
+    db.commit()
+    ensure_prebuilt_workflows(db)
+    return {
+        "seeded": True,
+        "warehouses": len(warehouses),
+        "suppliers": len(suppliers),
+        "products": len(products),
+        "demand_records": len(demand_rows),
+        "orders": len(demo_orders),
+    }
