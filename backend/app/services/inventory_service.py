@@ -257,3 +257,25 @@ def adjust_stock(db: Session, product_id: int, req: StockAdjustmentRequest) -> I
         )
         db.add(inv)
         db.flush()
+
+    next_qty = inv.quantity_on_hand + req.delta
+    if next_qty < 0:
+        raise ValueError(f"Insufficient stock: current {inv.quantity_on_hand}, requested delta {req.delta}")
+
+    inv.quantity_on_hand = next_qty
+    inv.is_active = True
+    inv.updated_at = utcnow()
+
+    db.add(
+        StockMovement(
+            warehouse_id=req.warehouse_id,
+            product_id=product_id,
+            inventory_record_id=inv.id,
+            movement_type="adjustment_add" if req.delta >= 0 else "adjustment_remove",
+            quantity_delta=req.delta,
+            quantity_after=next_qty,
+            reference=req.reference,
+            notes=req.notes,
+            is_demo=False,
+        )
+    )
