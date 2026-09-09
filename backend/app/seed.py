@@ -431,3 +431,64 @@ def seed_demo_database(db: Session, force_reset: bool = False) -> dict:
                 created_at=now - timedelta(hours=int(rng.integers(2, 120))),
             )
         )
+    db.bulk_save_objects(movement_rows)
+
+    # Seed 12 realistic inbound & outbound orders + shipments across the 3 warehouses
+    demo_orders = [
+        ("inbound", warehouses[0], suppliers[0], "Apex Precision Controls", "Singapore", "Singapore", "in_transit", "urgent", 2, "loading", 1, "TRK-SGP-01", [products[0], products[3]]),
+        ("outbound", warehouses[0], None, "Jurong MedTech Assembly", "Singapore", "Singapore", "confirmed", "normal", 1, "loading", 2, "TRK-SGP-02", [products[9], products[12]]),
+        ("inbound", warehouses[0], suppliers[3], "Kansai Sensor Systems", "Osaka", "Japan", "confirmed", "normal", 5, "scheduled", 3, "TRK-SGP-03", [products[6]]),
+        ("outbound", warehouses[0], None, "Changi Cold Logistics", "Singapore", "Singapore", "delivered", "normal", -2, "delivered", 4, "TRK-SGP-04", [products[45]]),
+        ("inbound", warehouses[1], suppliers[1], "Deccan Industrial Packaging", "Pune", "India", "in_transit", "urgent", 1, "in_transit", 1, "TRK-MUM-01", [products[13], products[40]]),
+        ("outbound", warehouses[1], None, "Western Freight Terminal", "Mumbai", "India", "confirmed", "normal", 2, "loading", 2, "TRK-MUM-02", [products[1], products[16]]),
+        ("outbound", warehouses[1], None, "Ahmedabad Pharma Hub", "Ahmedabad", "India", "in_transit", "urgent", 1, "in_transit", 3, "TRK-MUM-03", [products[46]]),
+        ("inbound", warehouses[1], suppliers[4], "Rhein Thermal Engineering", "Dusseldorf", "Germany", "pending", "normal", 7, "scheduled", 4, "TRK-MUM-04", [products[25]]),
+        ("inbound", warehouses[2], suppliers[2], "Klang Valley Robotics", "Klang", "Malaysia", "in_transit", "urgent", 2, "in_transit", 1, "TRK-SHA-01", [products[2], products[24]]),
+        ("outbound", warehouses[2], None, "Penang Semiconductor Fab", "Penang", "Malaysia", "confirmed", "normal", 1, "loading", 2, "TRK-SHA-02", [products[5], products[17]]),
+        ("outbound", warehouses[2], None, "Johor Port Distribution", "Johor Bahru", "Malaysia", "delivered", "normal", -1, "delivered", 3, "TRK-SHA-03", [products[14]]),
+        ("inbound", warehouses[2], suppliers[5], "Pearl River Electronics", "Shenzhen", "China", "confirmed", "normal", 4, "scheduled", 4, "TRK-SHA-04", [products[35]]),
+    ]
+
+    for i, (direction, wh, sup, counterpart, city, country, o_status, prio, day_off, s_status, dock_no, truck, prods) in enumerate(demo_orders, start=1):
+        ord_obj = Order(
+            order_number=f"ORD-2026-{100 + i}",
+            direction=direction,
+            warehouse_id=wh.id,
+            supplier_id=sup.id if sup else None,
+            counterpart_name=counterpart,
+            destination_city=city,
+            destination_country=country,
+            status=o_status,
+            priority=prio,
+            expected_date=today + timedelta(days=day_off),
+            completed_at=(now - timedelta(days=abs(day_off))) if o_status == "delivered" else None,
+            notes="Demonstration order record",
+            is_demo=True,
+        )
+        db.add(ord_obj)
+        db.flush()
+
+        tot_q = 0
+        tot_w = 0.0
+        for p in prods:
+            q = 35 if direction == "inbound" else 18
+            db.add(OrderItem(order_id=ord_obj.id, product_id=p.id, quantity=q, unit_weight_kg=p.unit_weight_kg))
+            tot_q += q
+            tot_w += q * p.unit_weight_kg
+
+        db.add(
+            Shipment(
+                order_id=ord_obj.id,
+                shipment_number=f"SHP-2026-{200 + i}",
+                carrier="SupplyOS Freight",
+                dock_number=dock_no,
+                truck_code=truck,
+                total_cargo_qty=tot_q,
+                total_weight_kg=round(tot_w, 2),
+                status=s_status,
+                destination=f"{city}, {country}",
+                eta_date=today + timedelta(days=day_off),
+                dispatched_at=now - timedelta(hours=6) if s_status in ("in_transit", "delivered") else None,
+                delivered_at=now - timedelta(days=1) if s_status == "delivered" else None,
+            )
+        )
