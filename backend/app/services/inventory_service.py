@@ -172,3 +172,19 @@ def create_product_with_location(db: Session, payload: ProductCreate) -> Product
     db.commit()
     db.refresh(product)
     return product
+
+
+def update_product(db: Session, product_id: int, payload: ProductUpdate) -> Product:
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise ValueError(f"Product {product_id} not found")
+    data = payload.model_dump(exclude_unset=True)
+    if "supplier_id" in data and data["supplier_id"] is not None:
+        if not db.query(Supplier).filter(Supplier.id == data["supplier_id"]).first():
+            raise ValueError(f"Supplier {data['supplier_id']} not found")
+    for k, v in data.items():
+        setattr(product, k, v)
+    product.updated_at = utcnow()
+    db.commit()
+    db.refresh(product)
+    return product
