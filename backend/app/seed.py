@@ -492,3 +492,61 @@ def seed_demo_database(db: Session, force_reset: bool = False) -> dict:
                 delivered_at=now - timedelta(days=1) if s_status == "delivered" else None,
             )
         )
+
+    # Seed SupplyFinance active monthly budget & realistic financial ledger
+    month_start = today.replace(day=1)
+    month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    db.add(
+        BudgetPeriod(
+            name=f"{today.strftime('%B %Y')} Purchasing Budget",
+            period_type="monthly",
+            start_date=month_start,
+            end_date=month_end,
+            total_budget=260000.0,
+            currency="INR",
+            is_active=True,
+        )
+    )
+
+    fin_txs = []
+    # Completed inbound purchase expenses + sales revenue + 2 deliberate anomalies (price & movement spikes)
+    for idx, prod in enumerate(products[:16]):
+        tx_d = today - timedelta(days=int(rng.integers(1, 20)))
+        if tx_d < month_start:
+            tx_d = month_start
+        if idx % 2 == 0:
+            qty = int(rng.integers(25, 55))
+            # Inject an unusually high supplier price batch on idx == 4 for Isolation Forest detection
+            mult = 1.95 if idx == 4 else 1.0
+            fin_txs.append(
+                FinancialTransaction(
+                    tx_type="purchase_expense",
+                    status="completed",
+                    amount=round(qty * prod.unit_cost * mult, 2),
+                    currency="INR",
+                    category="inventory_purchase",
+                    warehouse_id=warehouses[idx % len(warehouses)].id,
+                    product_id=prod.id,
+                    reference=f"PO-HIST-{300 + idx}",
+                    description=f"Restock batch for {prod.sku} ({qty} units)",
+                    tx_date=tx_d,
+                    is_demo=True,
+                )
+            )
+        else:
+            qty = int(rng.integers(20, 45))
+            fin_txs.append(
+                FinancialTransaction(
+                    tx_type="sales_revenue",
+                    status="completed",
+                    amount=round(qty * prod.selling_price, 2),
+                    currency="INR",
+                    category="product_sales",
+                    warehouse_id=warehouses[idx % len(warehouses)].id,
+                    product_id=prod.id,
+                    reference=f"INV-SALE-{400 + idx}",
+                    description=f"Customer sales batch for {prod.sku} ({qty} units)",
+                    tx_date=tx_d,
+                    is_demo=True,
+                )
+            )
