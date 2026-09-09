@@ -316,3 +316,45 @@ def adjust_stock(db: Session, product_id: int, req: StockAdjustmentRequest) -> I
     except Exception:
         pass
     return inv
+
+
+def assign_rack_location(db: Session, product_id: int, req: LocationAssignRequest) -> InventoryRecord:
+    inv = (
+        db.query(InventoryRecord)
+        .filter(InventoryRecord.product_id == product_id)
+        .first()
+    )
+    if not inv:
+        raise ValueError(f"No inventory record found for product {product_id}")
+
+    conflict = (
+        db.query(InventoryRecord)
+        .filter(
+            InventoryRecord.id != inv.id,
+            InventoryRecord.warehouse_id == req.warehouse_id,
+            InventoryRecord.aisle == req.aisle.upper(),
+            InventoryRecord.rack == req.rack,
+            InventoryRecord.level == req.level,
+            InventoryRecord.bin == req.bin,
+            InventoryRecord.product_id.isnot(None),
+        )
+        .first()
+    )
+    if conflict:
+        raise ValueError(f"Target rack slot {req.aisle.upper()}{req.rack}-L{req.level}B{req.bin} is occupied")
+
+    inv.warehouse_id = req.warehouse_id
+    inv.aisle = req.aisle.upper()
+    inv.rack = req.rack
+    inv.level = req.level
+    inv.bin = req.bin
+    inv.max_capacity = req.max_capacity
+    inv.updated_at = utcnow()
+    db.commit()
+    db.refresh(inv)
+    try:
+        from app.services.scheduler_service import dispatch_event_workflows
+        dispatch_event_workflows(db, "stock_changed", event_tag=product.sku)
+    except Exception:
+        pass
+    return inv
