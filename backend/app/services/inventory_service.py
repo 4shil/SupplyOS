@@ -111,3 +111,45 @@ def create_product_with_location(db: Session, payload: ProductCreate) -> Product
         )
         .first()
     )
+    if existing_slot and existing_slot.product_id is not None:
+        raise ValueError(f"Location {payload.aisle}{payload.rack}-L{payload.level}B{payload.bin} is already occupied")
+
+    product = Product(
+        sku=payload.sku.strip().upper(),
+        name=payload.name.strip(),
+        category=payload.category.strip().lower(),
+        unit=payload.unit.strip(),
+        unit_weight_kg=payload.unit_weight_kg,
+        unit_cost=payload.unit_cost,
+        selling_price=payload.selling_price,
+        min_order_qty=payload.min_order_qty,
+        min_stock_threshold=payload.min_stock_threshold,
+        safety_stock=payload.safety_stock,
+        supplier_id=payload.supplier_id,
+        is_demo=False,
+    )
+    db.add(product)
+    db.flush()
+
+    if existing_slot:
+        existing_slot.product_id = product.id
+        existing_slot.quantity_on_hand = payload.initial_quantity
+        existing_slot.max_capacity = payload.max_capacity
+        existing_slot.is_active = True
+        existing_slot.updated_at = utcnow()
+        inv = existing_slot
+    else:
+        inv = InventoryRecord(
+            warehouse_id=wh_id,
+            product_id=product.id,
+            aisle=payload.aisle.upper(),
+            rack=payload.rack,
+            level=payload.level,
+            bin=payload.bin,
+            quantity_on_hand=payload.initial_quantity,
+            quantity_reserved=0,
+            max_capacity=payload.max_capacity,
+            is_active=True,
+        )
+        db.add(inv)
+        db.flush()
