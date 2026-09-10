@@ -124,3 +124,34 @@ def create_order_with_shipment(db: Session, payload: OrderCreate, *, enforce_bud
                 tx_date=date.today(),
             )
         )
+
+    shipment = Shipment(
+        order_id=order.id,
+        shipment_number=f"SHP-{uuid.uuid4().hex[:6].upper()}",
+        carrier=payload.carrier.strip(),
+        dock_number=payload.dock_number,
+        truck_code=payload.truck_code.strip().upper(),
+        total_cargo_qty=total_qty,
+        total_weight_kg=round(total_weight, 2),
+        status="scheduled",
+        destination=f"{payload.destination_city}, {payload.destination_country}".strip(", "),
+        eta_date=payload.expected_date,
+    )
+    db.add(shipment)
+    db.add(
+        AuditLog(
+            actor="user",
+            action=f"order_{order.status}",
+            entity_type="order",
+            entity_id=str(order.id),
+            summary=f"Order {order.order_number} ({order.direction}) moved to {order.status}",
+        )
+    )
+    db.commit()
+    db.refresh(order)
+    try:
+        from app.services.scheduler_service import dispatch_event_workflows
+        dispatch_event_workflows(db, "new_order", event_tag=order.order_number)
+    except Exception:
+        pass
+    return order
