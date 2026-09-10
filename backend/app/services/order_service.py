@@ -25,3 +25,43 @@ from app.services.security import acquire_write_lock, to_float_money, to_money
 
 def create_order_with_shipment(db: Session, payload: OrderCreate, *, enforce_budget: bool = True) -> Order:
     acquire_write_lock(db)
+    wh = db.query(Warehouse).filter(Warehouse.id == payload.warehouse_id).first()
+    if not wh:
+        raise ValueError(f"Warehouse {payload.warehouse_id} not found")
+
+    total_qty = 0
+    total_weight = 0.0
+    total_purchase_cost = Decimal("0.00")
+    line_records: list[tuple[Product, int]] = []
+
+    for item_in in payload.items:
+        prod = db.query(Product).filter(Product.id == item_in.product_id).first()
+        if not prod or prod.is_archived:
+            raise ValueError(f"Active product {item_in.product_id} not found")
+
+        if payload.direction == "outbound":
+            inv = (
+                db.query(InventoryRecord)
+                .filter(InventoryRecord.warehouse_id == payload.warehouse_id, InventoryRecord.product_id == prod.id)
+                .first()
+            )
+            available = (inv.quantity_on_hand - inv.quantity_reserved) if inv else 0
+            if available < item_in.quantity:
+                db.add(
+                    StockoutEvent(
+                        warehouse_id=payload.warehouse_id,
+                        product_id=prod.id,
+                        event_date=date.today(),
+                        unmet_units=max(0, item_in.quantity - max(0, available)),
+                        source="observed",
+                    )
+                )
+                db.commit()
+                raise ValueError(
+                    f"Insufficient available stock for {prod.sku} at {wh.code} (available: {available}, requested: {item_in.quantity})"
+                )
+
+        total_qty += item_in.quantity
+        total_weight += item_in.quantity * prod.unit_weight_kg
+        total_purchase_cost += Decimal(int(item_in.quantity)) * to_money(prod.unit_cost)
+        line_records.append((prod, item_in.quantity))
