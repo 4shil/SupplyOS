@@ -46,3 +46,50 @@ def get_active_budget(db: Session) -> Optional[BudgetPeriod]:
         db.commit()
         db.refresh(budget)
     return budget
+
+
+def set_budget(
+    db: Session,
+    *,
+    name: str,
+    total_budget: float,
+    period_type: str = "monthly",
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+) -> BudgetPeriod:
+    if total_budget <= 0:
+        raise ValueError("Budget must be greater than zero")
+    if total_budget > settings.max_budget_amount:
+        raise ValueError(f"Budget cannot exceed INR {settings.max_budget_amount:,.2f}")
+    today = date.today()
+    s_date = start_date or today.replace(day=1)
+    e_date = end_date or ((s_date + timedelta(days=32)).replace(day=1) - timedelta(days=1))
+
+    acquire_write_lock(db)
+    db.query(BudgetPeriod).filter(BudgetPeriod.is_active == True).update({"is_active": False})
+    budget = BudgetPeriod(
+        name=name.strip(),
+        period_type=period_type,
+        start_date=s_date,
+        end_date=e_date,
+        total_budget=to_float_money(total_budget),
+        currency="INR",
+        is_active=True,
+    )
+    db.add(budget)
+    db.add(
+        AuditLog(
+            actor="user",
+            action="budget_updated",
+            entity_type="budget_period",
+            summary=f"Set active purchasing budget '{budget.name}' to INR {budget.total_budget:,.2f}",
+        )
+    )
+    db.commit()
+    db.refresh(budget)
+    try:
+        from app.services.scheduler_service import dispatch_event_workflows
+        dispatch_event_workflows(db, "budget_updated", event_tag=budget.name)
+    except Exception:
+        pass
+    return budget
