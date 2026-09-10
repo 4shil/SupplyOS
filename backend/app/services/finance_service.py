@@ -265,3 +265,38 @@ def get_financial_overview(db: Session, warehouse_id: Optional[int] = None) -> d
             "pending_drafts_value": to_float_money(pending_drafts_total),
         },
     }
+
+
+def record_transaction(
+    db: Session,
+    *,
+    tx_type: str,
+    amount: float,
+    category: str,
+    description: str,
+    warehouse_id: Optional[int] = None,
+    product_id: Optional[int] = None,
+    order_id: Optional[int] = None,
+    reference: str = "MANUAL",
+    status: str = "completed",
+    tx_date: Optional[date] = None,
+) -> FinancialTransaction:
+    if amount <= 0:
+        raise ValueError("Transaction amount must be positive")
+    tx = FinancialTransaction(
+        tx_type=tx_type,
+        status=status,
+        amount=round(float(amount), 2),
+        currency="INR",
+        category=category,
+        warehouse_id=warehouse_id,
+        product_id=product_id,
+        order_id=order_id,
+        reference=reference,
+        description=description,
+        tx_date=tx_date or date.today(),
+    )
+    db.add(tx)
+    db.commit()
+    db.refresh(tx)
+    return tx
