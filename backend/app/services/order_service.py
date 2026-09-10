@@ -202,3 +202,161 @@ def update_order_status(db: Session, order_id: int, req: OrderStatusUpdate) -> O
             FinancialTransaction.order_id == order.id,
             FinancialTransaction.status == "committed",
         ).update({"status": "cancelled"})
+
+    if req.status == "delivered" and prev_status != "delivered":
+        now = utcnow()
+        order.completed_at = now
+        if shipment:
+            shipment.status = "delivered"
+            shipment.delivered_at = now
+            if not shipment.dispatched_at:
+                shipment.dispatched_at = now
+
+        # Convert committed PO into completed expense or record sales revenue
+        if order.direction == "inbound":
+            committed = (
+                db.query(FinancialTransaction)
+                .filter(FinancialTransaction.order_id == order.id, FinancialTransaction.tx_type == "committed_po")
+                .all()
+            )
+            if committed:
+                for tx in committed:
+                    tx.tx_type = "purchase_expense"
+                    tx.status = "completed"
+                    tx.tx_date = date.today()
+            else:
+                total_cost = sum(it.quantity * it.product.unit_cost for it in order.items)
+                if total_cost > 0:
+                    db.add(
+                        FinancialTransaction(
+                            tx_type="purchase_expense",
+                            status="completed",
+                            amount=round(total_cost, 2),
+                            currency="INR",
+                            category="inventory_purchase",
+                            warehouse_id=order.warehouse_id,
+                            order_id=order.id,
+                            reference=order.order_number,
+                            description=f"Completed inbound restock {order.order_number}",
+                            tx_date=date.today(),
+                        )
+                    )
+        else:
+            for it in order.items:
+                rev = to_float_money(Decimal(int(it.quantity)) * to_money(it.product.selling_price))
+                if rev > 0:
+                    db.add(
+                        FinancialTransaction(
+                            tx_type="sales_revenue",
+                            status="completed",
+                            amount=rev,
+                            currency="INR",
+                            category="product_sales",
+                            warehouse_id=order.warehouse_id,
+                            product_id=it.product_id,
+                            order_id=order.id,
+                            reference=order.order_number,
+                            description=f"Sales revenue for {it.product.sku} x{it.quantity}",
+                            tx_date=date.today(),
+                        )
+                    )
+
+        # Record observed supplier lead-time when inbound order completes
+        if order.direction == "inbound" and order.supplier_id:
+            actual_lt = max(1, (now.date() - order.created_at.date()).days) if order.created_at else 5
+            exp_lt = order.supplier.lead_time_days if order.supplier else 7
+            for item in order.items:
+                db.add(
+                    SupplierLeadTimeRecord(
+                        supplier_id=order.supplier_id,
+                        product_id=item.product_id,
+                        expected_days=exp_lt,
+                        actual_days=actual_lt,
+                        source="observed",
+                    )
+                )
+
+        for item in order.items:
+            inv = (
+                db.query(InventoryRecord)
+                .filter(InventoryRecord.warehouse_id == order.warehouse_id, InventoryRecord.product_id == item.product_id)
+                .first()
+            )
+            if order.direction == "inbound":
+                if not inv:
+                    inv = InventoryRecord(
+                        warehouse_id=order.warehouse_id,
+                        product_id=item.product_id,
+                        aisle="D",
+                        rack=4,
+                        level=1,
+                        bin=1,
+                        quantity_on_hand=0,
+                        quantity_reserved=0,
+                        max_capacity=500,
+                        is_active=True,
+                    )
+                    db.add(inv)
+                    db.flush()
+                inv.quantity_on_hand += item.quantity
+                inv.is_active = True
+                inv.updated_at = now
+                db.add(
+                    StockMovement(
+                        warehouse_id=order.warehouse_id,
+                        product_id=item.product_id,
+                        inventory_record_id=inv.id,
+                        movement_type="inbound",
+                        quantity_delta=item.quantity,
+                        quantity_after=inv.quantity_on_hand,
+                        reference=order.order_number,
+                        notes=f"Inbound shipment {shipment.shipment_number if shipment else ''} delivered",
+                    )
+                )
+            else:
+                if not inv or inv.quantity_on_hand < item.quantity:
+                    raise ValueError(f"Insufficient physical stock for product {item.product_id} to complete outbound delivery")
+                inv.quantity_on_hand -= item.quantity
+                inv.quantity_reserved = max(0, inv.quantity_reserved - item.quantity)
+                inv.updated_at = now
+                db.add(
+                    StockMovement(
+                        warehouse_id=order.warehouse_id,
+                        product_id=item.product_id,
+                        inventory_record_id=inv.id,
+                        movement_type="outbound",
+                        quantity_delta=-item.quantity,
+                        quantity_after=inv.quantity_on_hand,
+                        reference=order.order_number,
+                        notes=f"Outbound shipment {shipment.shipment_number if shipment else ''} delivered",
+                    )
+                )
+                if inv.quantity_on_hand == 0:
+                    db.add(
+                        StockoutEvent(
+                            warehouse_id=order.warehouse_id,
+                            product_id=item.product_id,
+                            event_date=date.today(),
+                            unmet_units=0,
+                            source="observed",
+                        )
+                    )
+            snap = db.query(InventorySnapshot).filter_by(warehouse_id=order.warehouse_id, product_id=item.product_id, snapshot_date=date.today()).first()
+            if snap:
+                snap.quantity_on_hand = inv.quantity_on_hand
+                snap.quantity_reserved = inv.quantity_reserved
+                snap.stockout_occurred = snap.stockout_occurred or (inv.quantity_on_hand == 0)
+            else:
+                db.add(
+                    InventorySnapshot(
+                        warehouse_id=order.warehouse_id,
+                        product_id=item.product_id,
+                        snapshot_date=date.today(),
+                        quantity_on_hand=inv.quantity_on_hand,
+                        quantity_reserved=inv.quantity_reserved,
+                        incoming_qty=0,
+                        daily_demand=item.quantity if order.direction == "outbound" else 0,
+                        stockout_occurred=(inv.quantity_on_hand == 0),
+                        source="observed",
+                    )
+                )
