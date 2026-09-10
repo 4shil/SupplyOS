@@ -360,3 +360,21 @@ def update_order_status(db: Session, order_id: int, req: OrderStatusUpdate) -> O
                         source="observed",
                     )
                 )
+
+    db.add(
+        AuditLog(
+            actor="user",
+            action=f"order_{order.status}",
+            entity_type="order",
+            entity_id=str(order.id),
+            summary=f"Order {order.order_number} ({order.direction}) moved to {order.status}",
+        )
+    )
+    db.commit()
+    db.refresh(order)
+    try:
+        from app.services.scheduler_service import dispatch_event_workflows
+        dispatch_event_workflows(db, "new_order", event_tag=order.order_number)
+    except Exception:
+        pass
+    return order
