@@ -177,3 +177,28 @@ def update_order_status(db: Session, order_id: int, req: OrderStatusUpdate) -> O
     order.status = req.status
     order.updated_at = utcnow()
     shipment = order.shipment
+
+    if req.shipment_status and shipment:
+        shipment.status = req.shipment_status
+
+    if req.status == "in_transit" and shipment:
+        shipment.status = req.shipment_status or "in_transit"
+        if not shipment.dispatched_at:
+            shipment.dispatched_at = utcnow()
+
+    if req.status == "cancelled":
+        if order.direction == "outbound":
+            for item in order.items:
+                inv = (
+                    db.query(InventoryRecord)
+                    .filter(InventoryRecord.warehouse_id == order.warehouse_id, InventoryRecord.product_id == item.product_id)
+                    .first()
+                )
+                if inv:
+                    inv.quantity_reserved = max(0, inv.quantity_reserved - item.quantity)
+        if shipment:
+            shipment.status = "delayed"
+        db.query(FinancialTransaction).filter(
+            FinancialTransaction.order_id == order.id,
+            FinancialTransaction.status == "committed",
+        ).update({"status": "cancelled"})
