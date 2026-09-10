@@ -300,3 +300,13 @@ def record_transaction(
     db.commit()
     db.refresh(tx)
     return tx
+
+
+def export_transactions_csv(db: Session) -> str:
+    rows = db.query(FinancialTransaction).order_by(FinancialTransaction.tx_date.desc(), FinancialTransaction.id.desc()).all()
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["date", "tx_type", "status", "amount", "currency", "category", "reference", "description"])
+    for r in rows:
+        w.writerow([str(r.tx_date), r.tx_type, r.status, r.amount, r.currency, r.category, r.reference, r.description])
+    return buf.getvalue()
