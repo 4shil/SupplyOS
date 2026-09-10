@@ -25,3 +25,25 @@ def auth_status(request: Request):
             token = auth_hdr[7:].strip()
     authenticated = (not remote) or (bool(token) and verify_auth_token(token))
     return {"auth_required": remote, "authenticated": authenticated}
+
+
+@router.post("/login")
+def login(payload: LoginRequest, response: Response):
+    expected = get_or_create_admin_passcode()
+    if payload.passcode.strip() != expected:
+        raise HTTPException(status_code=401, detail="Invalid access passcode")
+    tok = issue_auth_token()
+    response.set_cookie(
+        key="supplyos_session",
+        value=tok,
+        httponly=True,
+        samesite="lax",
+        max_age=86400 * 7,
+    )
+    return {"authenticated": True, "token": tok}
+
+
+@router.post("/logout")
+def logout(response: Response):
+    response.delete_cookie("supplyos_session")
+    return {"authenticated": False}
