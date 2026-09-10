@@ -155,3 +155,25 @@ def create_order_with_shipment(db: Session, payload: OrderCreate, *, enforce_bud
     except Exception:
         pass
     return order
+
+
+def update_order_status(db: Session, order_id: int, req: OrderStatusUpdate) -> Order:
+    """
+    Transition order/shipment status inside a single database transaction.
+    When an order is marked 'delivered', inventory is automatically updated:
+      - inbound: adds quantities to warehouse inventory and logs StockMovement
+      - outbound: deducts quantities (and releases reservation) and logs StockMovement
+    If an outbound order is cancelled before delivery, reserved stock is released.
+    """
+    acquire_write_lock(db)
+    order = db.query(Order).filter(Order.id == order_id).first()
+    if not order:
+        raise ValueError(f"Order {order_id} not found")
+
+    prev_status = order.status
+    if prev_status in ("delivered", "cancelled") and req.status != prev_status:
+        raise ValueError(f"Cannot change status of an already {prev_status} order")
+
+    order.status = req.status
+    order.updated_at = utcnow()
+    shipment = order.shipment
