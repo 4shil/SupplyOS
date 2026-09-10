@@ -160,3 +160,35 @@ def get_financial_overview(db: Session, warehouse_id: Optional[int] = None) -> d
 
     # Inventory cost valuation & predictive financial metrics connected to SupplyBrain
     risks = evaluate_inventory_risks(db, warehouse_id=warehouse_id)
+    inv_records = db.query(InventoryRecord).filter(InventoryRecord.product_id.isnot(None), InventoryRecord.is_active == True)
+    if warehouse_id is not None:
+        inv_records = inv_records.filter(InventoryRecord.warehouse_id == warehouse_id)
+    inv_list = inv_records.all()
+
+    inventory_valuation = Decimal("0.00")
+    potential_retail_value = Decimal("0.00")
+    for rec in inv_list:
+        if rec.product and not rec.product.is_archived:
+            qty_dec = Decimal(int(rec.quantity_on_hand))
+            inventory_valuation += qty_dec * to_money(rec.product.unit_cost)
+            potential_retail_value += qty_dec * to_money(rec.product.selling_price)
+
+    # Expected 30-day purchasing expense, overstock capital exposure, and stockout revenue risk
+    expected_30d_purchase_cost = Decimal("0.00")
+    overstock_capital_exposure = Decimal("0.00")
+    stockout_revenue_at_risk = Decimal("0.00")
+
+    for r in risks:
+        prod = prod_map.get(r["product_id"])
+        if not prod or prod.is_archived:
+            continue
+        expected_30d_purchase_cost += Decimal(int(r["recommended_reorder_qty"])) * to_money(prod.unit_cost)
+        if r["rack_color"] == "blue":
+            excess_units = max(0, r["current_available"] - prod.min_stock_threshold * 2)
+            overstock_capital_exposure += Decimal(excess_units) * to_money(prod.unit_cost)
+        if r["rack_color"] in ("red", "yellow"):
+            cov = r["coverage_days"] if r["coverage_days"] is not None else 0.0
+            gap_days = max(0.0, r["supplier_lead_time_days"] - cov)
+            lost_units = Decimal(str(round(gap_days * r["avg_daily_forecast"], 2)))
+            margin = max(Decimal("0.00"), to_money(prod.selling_price) - to_money(prod.unit_cost))
+            stockout_revenue_at_risk += lost_units * margin
