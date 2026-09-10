@@ -65,3 +65,26 @@ def create_order_with_shipment(db: Session, payload: OrderCreate, *, enforce_bud
         total_weight += item_in.quantity * prod.unit_weight_kg
         total_purchase_cost += Decimal(int(item_in.quantity)) * to_money(prod.unit_cost)
         line_records.append((prod, item_in.quantity))
+
+    if payload.direction == "inbound" and enforce_budget and total_purchase_cost > Decimal("0.00"):
+        avail_budget = get_available_budget_decimal(db)
+        if total_purchase_cost > avail_budget + Decimal("0.01"):
+            raise ValueError(
+                f"Inbound purchase total (₹{to_float_money(total_purchase_cost):,.2f}) exceeds active available budget (₹{to_float_money(avail_budget):,.2f}). Increase budget or reduce order quantity."
+            )
+
+    order_num = f"ORD-{uuid.uuid4().hex[:6].upper()}"
+    order = Order(
+        order_number=order_num,
+        direction=payload.direction,
+        warehouse_id=payload.warehouse_id,
+        supplier_id=payload.supplier_id,
+        counterpart_name=payload.counterpart_name.strip(),
+        destination_city=payload.destination_city.strip(),
+        destination_country=payload.destination_country.strip(),
+        status="pending",
+        priority=payload.priority,
+        expected_date=payload.expected_date,
+        notes=payload.notes.strip(),
+        is_demo=False,
+    )
