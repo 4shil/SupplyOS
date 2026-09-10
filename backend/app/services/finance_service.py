@@ -1,0 +1,48 @@
+import csv
+import io
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Optional
+
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models import (
+    AuditLog,
+    BudgetPeriod,
+    FinancialTransaction,
+    InventoryRecord,
+    Order,
+    Product,
+    PurchaseOrderDraft,
+    utcnow,
+)
+from app.services.risk_engine import evaluate_inventory_risks
+from app.services.security import acquire_write_lock, to_float_money, to_money
+
+
+def get_active_budget(db: Session) -> Optional[BudgetPeriod]:
+    budget = (
+        db.query(BudgetPeriod)
+        .filter(BudgetPeriod.is_active == True)
+        .order_by(BudgetPeriod.id.desc())
+        .first()
+    )
+    if not budget:
+        today = date.today()
+        start = today.replace(day=1)
+        end = (start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        budget = BudgetPeriod(
+            name=f"{today.strftime('%B %Y')} Purchasing Budget",
+            period_type="monthly",
+            start_date=start,
+            end_date=end,
+            total_budget=250000.0,
+            currency="INR",
+            is_active=True,
+        )
+        db.add(budget)
+        db.commit()
+        db.refresh(budget)
+    return budget
