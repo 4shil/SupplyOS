@@ -88,3 +88,39 @@ def create_order_with_shipment(db: Session, payload: OrderCreate, *, enforce_bud
         notes=payload.notes.strip(),
         is_demo=False,
     )
+    db.add(order)
+    db.flush()
+
+    for prod, qty in line_records:
+        if payload.direction == "outbound":
+            inv = (
+                db.query(InventoryRecord)
+                .filter(InventoryRecord.warehouse_id == payload.warehouse_id, InventoryRecord.product_id == prod.id)
+                .first()
+            )
+            inv.quantity_reserved += qty
+
+        db.add(
+            OrderItem(
+                order_id=order.id,
+                product_id=prod.id,
+                quantity=qty,
+                unit_weight_kg=prod.unit_weight_kg,
+            )
+        )
+
+    if payload.direction == "inbound" and total_purchase_cost > Decimal("0.00"):
+        db.add(
+            FinancialTransaction(
+                tx_type="committed_po",
+                status="committed",
+                amount=to_float_money(total_purchase_cost),
+                currency="INR",
+                category="inventory_purchase",
+                warehouse_id=payload.warehouse_id,
+                order_id=order.id,
+                reference=order.order_number,
+                description=f"Committed inbound purchase order {order.order_number} ({payload.counterpart_name})",
+                tx_date=date.today(),
+            )
+        )
