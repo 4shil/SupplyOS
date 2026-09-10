@@ -114,3 +114,26 @@ def get_available_budget_decimal(db: Session, warehouse_id: Optional[int] = None
         Decimal("0.00"),
     )
     return max(Decimal("0.00"), to_money(budget.total_budget) - spent - committed)
+
+
+def get_financial_overview(db: Session, warehouse_id: Optional[int] = None) -> dict:
+    budget = get_active_budget(db)
+    s_date = budget.start_date
+    e_date = budget.end_date
+
+    tx_q = db.query(FinancialTransaction).filter(
+        FinancialTransaction.tx_date >= s_date,
+        FinancialTransaction.tx_date <= e_date,
+    )
+    if warehouse_id is not None:
+        tx_q = tx_q.filter(FinancialTransaction.warehouse_id == warehouse_id)
+    period_txs = tx_q.all()
+
+    completed_purchases = sum(
+        (to_money(t.amount) for t in period_txs if t.tx_type in ("purchase_expense", "operating_expense") and t.status == "completed"),
+        Decimal("0.00"),
+    )
+    committed_purchases = sum(
+        (to_money(t.amount) for t in period_txs if t.tx_type == "committed_po" and t.status == "committed"),
+        Decimal("0.00"),
+    )
