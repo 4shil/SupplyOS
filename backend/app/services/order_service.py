@@ -378,3 +378,54 @@ def update_order_status(db: Session, order_id: int, req: OrderStatusUpdate) -> O
     except Exception:
         pass
     return order
+
+
+def serialize_order(order: Order) -> dict:
+    return {
+        "id": order.id,
+        "order_number": order.order_number,
+        "direction": order.direction,
+        "warehouse_id": order.warehouse_id,
+        "warehouse_name": order.warehouse.name if order.warehouse else "",
+        "supplier_id": order.supplier_id,
+        "counterpart_name": order.counterpart_name,
+        "destination_city": order.destination_city,
+        "destination_country": order.destination_country,
+        "status": order.status,
+        "priority": order.priority,
+        "expected_date": order.expected_date,
+        "completed_at": order.completed_at,
+        "notes": order.notes,
+        "is_demo": order.is_demo,
+        "created_at": order.created_at,
+        "items": [
+            {
+                "id": it.id,
+                "product_id": it.product_id,
+                "sku": it.product.sku,
+                "product_name": it.product.name,
+                "quantity": it.quantity,
+                "unit_weight_kg": it.unit_weight_kg,
+                "total_weight_kg": round(it.quantity * it.unit_weight_kg, 2),
+            }
+            for it in order.items
+        ],
+        "shipment": (
+            {
+                "id": order.shipment.id,
+                "shipment_number": order.shipment.shipment_number,
+                "carrier": order.shipment.carrier,
+                "dock_number": order.shipment.dock_number,
+                "truck_code": order.shipment.truck_code,
+                "total_cargo_qty": order.shipment.total_cargo_qty,
+                "total_weight_kg": order.shipment.total_weight_kg,
+                "status": order.shipment.status,
+                "destination": order.shipment.destination,
+                "eta_date": order.shipment.eta_date,
+                "dispatched_at": order.shipment.dispatched_at,
+                "delivered_at": order.shipment.delivered_at,
+            }
+            if order.shipment
+            else None
+        ),
+    }
