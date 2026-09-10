@@ -310,3 +310,35 @@ def export_transactions_csv(db: Session) -> str:
     for r in rows:
         w.writerow([str(r.tx_date), r.tx_type, r.status, r.amount, r.currency, r.category, r.reference, r.description])
     return buf.getvalue()
+
+
+def import_transactions_csv(db: Session, csv_text: str) -> dict:
+    reader = csv.DictReader(io.StringIO(csv_text))
+    if not reader.fieldnames:
+        raise ValueError("Empty CSV file")
+    required = {"date", "tx_type", "amount"}
+    missing = required - set(f.strip() for f in reader.fieldnames)
+    if missing:
+        raise ValueError(f"Missing CSV columns: {', '.join(sorted(missing))}")
+
+    added = 0
+    for row in reader:
+        amt = float(row.get("amount") or 0)
+        if amt <= 0:
+            continue
+        dt = date.fromisoformat((row.get("date") or "").strip())
+        db.add(
+            FinancialTransaction(
+                tx_type=(row.get("tx_type") or "operating_expense").strip(),
+                status=(row.get("status") or "completed").strip(),
+                amount=round(amt, 2),
+                currency=(row.get("currency") or "INR").strip(),
+                category=(row.get("category") or "imported").strip(),
+                reference=(row.get("reference") or "CSV-IMPORT").strip(),
+                description=(row.get("description") or "").strip(),
+                tx_date=dt,
+            )
+        )
+        added += 1
+    db.commit()
+    return {"imported": added}
