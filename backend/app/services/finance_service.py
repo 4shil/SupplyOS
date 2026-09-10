@@ -192,3 +192,29 @@ def get_financial_overview(db: Session, warehouse_id: Optional[int] = None) -> d
             lost_units = Decimal(str(round(gap_days * r["avg_daily_forecast"], 2)))
             margin = max(Decimal("0.00"), to_money(prod.selling_price) - to_money(prod.unit_cost))
             stockout_revenue_at_risk += lost_units * margin
+
+    budget_shortfall = to_float_money(max(Decimal("0.00"), expected_30d_purchase_cost - to_money(available_budget)))
+
+    # Safe budget exhaustion prediction bounded well inside datetime.date.max
+    days_elapsed = max(1, (date.today() - s_date).days + 1)
+    daily_spend_rate = float(completed_purchases + committed_purchases) / days_elapsed
+    if daily_spend_rate > 1e-6 and available_budget > 0:
+        raw_days = available_budget / daily_spend_rate
+        max_safe_days = min(3650, max(1, (date.max - date.today()).days - 1))
+        if raw_days > max_safe_days:
+            days_until_exhaustion = float(max_safe_days)
+            exhaustion_date = f">{max_safe_days}d"
+        else:
+            days_until_exhaustion = round(raw_days, 1)
+            exhaustion_date = str(date.today() + timedelta(days=int(round(raw_days))))
+    else:
+        days_until_exhaustion = None
+        exhaustion_date = None
+
+    pending_drafts_count = db.query(PurchaseOrderDraft).filter(PurchaseOrderDraft.status == "pending_approval").count()
+    pending_drafts_total = float(
+        db.query(func.sum(PurchaseOrderDraft.total_cost))
+        .filter(PurchaseOrderDraft.status == "pending_approval")
+        .scalar()
+        or 0.0
+    )
