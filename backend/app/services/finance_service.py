@@ -137,3 +137,26 @@ def get_financial_overview(db: Session, warehouse_id: Optional[int] = None) -> d
         (to_money(t.amount) for t in period_txs if t.tx_type == "committed_po" and t.status == "committed"),
         Decimal("0.00"),
     )
+    sales_revenue = sum(
+        (to_money(t.amount) for t in period_txs if t.tx_type == "sales_revenue" and t.status == "completed"),
+        Decimal("0.00"),
+    )
+
+    # Realized gross profit from completed sales revenue minus matched unit cost (fallback 65% COGS ratio if manual)
+    total_cogs = Decimal("0.00")
+    prod_map = {p.id: p for p in db.query(Product).all()}
+    for t in period_txs:
+        if t.tx_type == "sales_revenue" and t.status == "completed":
+            amt_dec = to_money(t.amount)
+            prod = prod_map.get(t.product_id) if t.product_id else None
+            if prod and prod.selling_price > 0:
+                total_cogs += amt_dec * (to_money(prod.unit_cost) / to_money(prod.selling_price))
+            else:
+                total_cogs += amt_dec * Decimal("0.65")
+    gross_profit = to_float_money(sales_revenue - total_cogs)
+
+    budget_total_dec = to_money(budget.total_budget)
+    available_budget = to_float_money(max(Decimal("0.00"), budget_total_dec - completed_purchases - committed_purchases))
+
+    # Inventory cost valuation & predictive financial metrics connected to SupplyBrain
+    risks = evaluate_inventory_risks(db, warehouse_id=warehouse_id)
