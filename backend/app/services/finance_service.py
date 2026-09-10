@@ -342,3 +342,33 @@ def import_transactions_csv(db: Session, csv_text: str) -> dict:
         added += 1
     db.commit()
     return {"imported": added}
+
+
+def get_profitability_report(db: Session) -> list[dict]:
+    products = db.query(Product).filter(Product.is_archived == False).order_by(Product.sku.asc()).all()
+    inv_map: dict[int, int] = {}
+    for rec in db.query(InventoryRecord).filter(InventoryRecord.product_id.isnot(None), InventoryRecord.is_active == True).all():
+        inv_map[rec.product_id] = inv_map.get(rec.product_id, 0) + rec.quantity_on_hand
+
+    rows = []
+    for p in products:
+        qty = inv_map.get(p.id, 0)
+        u_cost = to_money(p.unit_cost)
+        u_sell = to_money(p.selling_price)
+        margin = to_float_money(u_sell - u_cost)
+        margin_pct = round((margin / max(0.01, float(u_sell))) * 100.0, 1)
+        rows.append({
+            "product_id": p.id,
+            "sku": p.sku,
+            "name": p.name,
+            "category": p.category,
+            "unit_cost": float(u_cost),
+            "selling_price": float(u_sell),
+            "unit_margin": margin,
+            "margin_pct": margin_pct,
+            "stock_units": qty,
+            "stock_cost_value": to_float_money(Decimal(qty) * u_cost),
+            "stock_retail_value": to_float_money(Decimal(qty) * u_sell),
+        })
+    rows.sort(key=lambda r: r["stock_cost_value"], reverse=True)
+    return rows
