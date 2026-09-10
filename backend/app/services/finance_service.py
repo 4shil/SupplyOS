@@ -218,3 +218,50 @@ def get_financial_overview(db: Session, warehouse_id: Optional[int] = None) -> d
         .scalar()
         or 0.0
     )
+
+    # Cashflow time-series by transaction date for interactive Finance charts
+    by_day: dict[str, dict] = {}
+    for t in sorted(period_txs, key=lambda x: x.tx_date):
+        dkey = str(t.tx_date)
+        row = by_day.setdefault(dkey, {"date": dkey, "actual_spend": 0.0, "committed": 0.0, "revenue": 0.0})
+        amt = float(to_money(t.amount))
+        if t.tx_type in ("purchase_expense", "operating_expense") and t.status == "completed":
+            row["actual_spend"] = round(row["actual_spend"] + amt, 2)
+        elif t.tx_type == "committed_po" and t.status == "committed":
+            row["committed"] = round(row["committed"] + amt, 2)
+        elif t.tx_type == "sales_revenue" and t.status == "completed":
+            row["revenue"] = round(row["revenue"] + amt, 2)
+
+    return {
+        "currency": budget.currency,
+        "cashflow_series": list(by_day.values()),
+        "budget": {
+            "id": budget.id,
+            "name": budget.name,
+            "period_type": budget.period_type,
+            "start_date": str(s_date),
+            "end_date": str(e_date),
+            "total_budget": to_float_money(budget_total_dec),
+            "completed_expenditure": to_float_money(completed_purchases),
+            "committed_expenditure": to_float_money(committed_purchases),
+            "available_budget": available_budget,
+            "utilization_pct": round(float(completed_purchases + committed_purchases) / max(1.0, float(budget_total_dec)) * 100.0, 1),
+        },
+        "performance": {
+            "sales_revenue": to_float_money(sales_revenue),
+            "gross_profit": gross_profit,
+            "inventory_valuation": to_float_money(inventory_valuation),
+            "potential_retail_value": to_float_money(potential_retail_value),
+        },
+        "predictive": {
+            "expected_30d_purchase_cost": to_float_money(expected_30d_purchase_cost),
+            "budget_shortfall": budget_shortfall,
+            "is_budget_insufficient": budget_shortfall > 0,
+            "overstock_capital_exposure": to_float_money(overstock_capital_exposure),
+            "stockout_margin_at_risk": to_float_money(stockout_revenue_at_risk),
+            "days_until_budget_exhaustion": days_until_exhaustion,
+            "predicted_exhaustion_date": exhaustion_date,
+            "pending_drafts_count": pending_drafts_count,
+            "pending_drafts_value": to_float_money(pending_drafts_total),
+        },
+    }
