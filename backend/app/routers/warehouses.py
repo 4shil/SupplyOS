@@ -186,3 +186,15 @@ def get_warehouse_scene_data(db: Session = Depends(get_db)):
         })
 
     return {"sites": scene_sites}
+
+
+@router.get("/{warehouse_id}/racks/{aisle}/{rack}")
+def get_rack_detail(warehouse_id: int, aisle: str, rack: int, db: Session = Depends(get_db)):
+    scene = get_warehouse_scene_data(db)
+    site = next((s for s in scene["sites"] if s["id"] == warehouse_id), None)
+    if not site:
+        raise HTTPException(status_code=404, detail="Warehouse not found")
+    rack_obj = next((r for r in site["racks"] if r["aisle"].upper() == aisle.upper() and r["rack"] == rack), None)
+    if not rack_obj:
+        raise HTTPException(status_code=404, detail="Rack not found")
+    return {"warehouse": {"id": site["id"], "code": site["code"], "name": site["name"]}, "rack": rack_obj}
