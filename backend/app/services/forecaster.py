@@ -261,3 +261,46 @@ def create_training_job(db: Session, product_ids: list[int]) -> TrainingJob:
     db.commit()
     db.refresh(job)
     return job
+
+
+def run_training_job_background(job_id: str, product_ids: list[int]) -> None:
+    """Background worker that trains Prophet models sequentially on CPU without blocking the API."""
+    db = SessionLocal()
+    try:
+        job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+        if not job:
+            return
+        job.status = "running"
+        job.message = f"Training {len(product_ids)} Prophet forecasting model(s)..."
+        db.commit()
+
+        completed = 0
+        failed = 0
+        for pid in product_ids:
+            run = train_product_model(db, pid)
+            completed += 1
+            if run.status == "failed":
+                failed += 1
+            job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+            if job:
+                job.completed_products = completed
+                job.failed_products = failed
+                job.message = f"Processed {completed}/{len(product_ids)} products."
+                db.commit()
+
+        job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+        if job:
+            job.status = "completed"
+            job.finished_at = utcnow()
+            job.message = f"Completed {completed} product(s) ({failed} failed)."
+            db.commit()
+    except Exception as exc:
+        logger.exception("Background training job %s failed", job_id)
+        job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+        if job:
+            job.status = "failed"
+            job.finished_at = utcnow()
+            job.message = f"Job failed: {exc}"
+            db.commit()
+    finally:
+        db.close()
