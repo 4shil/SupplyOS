@@ -44,3 +44,27 @@ def update_order_status_endpoint(order_id: int, req: OrderStatusUpdate, db: Sess
         return serialize_order(order)
     except ValueError as exc:
         raise HTTPException(status_code=404 if "not found" in str(exc).lower() else 400, detail=str(exc))
+
+
+@router.get("/report")
+def get_orders_report(warehouse_id: Optional[int] = Query(default=None), db: Session = Depends(get_db)):
+    q = db.query(Order)
+    if warehouse_id is not None:
+        q = q.filter(Order.warehouse_id == warehouse_id)
+    orders = q.all()
+
+    total_cargo_qty = sum(o.shipment.total_cargo_qty for o in orders if o.shipment)
+    total_weight_kg = round(sum(o.shipment.total_weight_kg for o in orders if o.shipment), 2)
+    by_status: dict[str, int] = {}
+    by_direction: dict[str, int] = {"inbound": 0, "outbound": 0}
+    for o in orders:
+        by_status[o.status] = by_status.get(o.status, 0) + 1
+        by_direction[o.direction] = by_direction.get(o.direction, 0) + 1
+
+    return {
+        "total_orders": len(orders),
+        "total_cargo_qty": total_cargo_qty,
+        "total_weight_kg": total_weight_kg,
+        "by_status": by_status,
+        "by_direction": by_direction,
+    }
