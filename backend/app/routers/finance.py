@@ -41,3 +41,19 @@ class TransactionInput(BaseModel):
 @router.get("/overview")
 def finance_overview(warehouse_id: Optional[int] = Query(default=None), db: Session = Depends(get_db)):
     return get_financial_overview(db, warehouse_id=warehouse_id)
+
+
+@router.post("/budget")
+def update_active_budget(payload: BudgetInput, db: Session = Depends(get_db)):
+    try:
+        b = set_budget(
+            db,
+            name=payload.name,
+            total_budget=payload.total_budget,
+            period_type=payload.period_type,
+            start_date=payload.start_date,
+            end_date=payload.end_date,
+        )
+        return {"id": b.id, "name": b.name, "total_budget": b.total_budget, "currency": b.currency}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
