@@ -56,3 +56,35 @@ def _fit_prophet(df: pd.DataFrame) -> Prophet:
         model.add_seasonality(name="yearly", period=365.25, fourier_order=2)
     model.fit(df[["ds", "y"]])
     return model
+
+
+def train_product_model(db: Session, product_id: int) -> ForecastModelRun:
+    """
+    Train Prophet and moving-average baseline for a single product using
+    chronological train-test splitting (no data leakage), evaluate MAE/RMSE/WAPE,
+    persist the full-history Prophet artifact locally, and store cached forecast points.
+    """
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise ValueError(f"Product {product_id} not found")
+
+    rows = (
+        db.query(DemandHistory.date, DemandHistory.quantity)
+        .filter(DemandHistory.product_id == product_id)
+        .order_by(DemandHistory.date.asc())
+        .all()
+    )
+
+    if not rows:
+        run = ForecastModelRun(
+            product_id=product_id,
+            model_type="prophet",
+            status="insufficient_data",
+            train_rows=0,
+            test_rows=0,
+            warning_message="No historical demand records found for this product. Import demand CSV or seed demo data first.",
+        )
+        db.add(run)
+        db.commit()
+        db.refresh(run)
+        return run
