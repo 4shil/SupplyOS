@@ -39,3 +39,25 @@ def list_warehouses(db: Session = Depends(get_db)):
             "utilization_pct": round(used / max(1, w.capacity_units) * 100.0, 1),
         })
     return out
+
+
+@router.get("/scene")
+def get_warehouse_scene_data(db: Session = Depends(get_db)):
+    """
+    Unified 3D scene payload directly backed by SQLite warehouses, inventory racks,
+    active shipments, docks, and cached ML stockout risk / restock recommendations.
+    """
+    warehouses = db.query(Warehouse).order_by(Warehouse.id.asc()).all()
+    all_risks = predict_stockout_probabilities(db, evaluate_inventory_risks(db))
+    risk_by_rec_id = {r["inventory_record_id"]: r for r in all_risks}
+
+    cutoff_30 = date.today() - timedelta(days=30)
+    hist_totals = dict(
+        db.query(DemandHistory.product_id, func.sum(DemandHistory.quantity))
+        .filter(DemandHistory.date >= cutoff_30)
+        .group_by(DemandHistory.product_id)
+        .all()
+    )
+
+    color_priority = {"red": 4, "yellow": 3, "blue": 2, "green": 1, "grey": 0}
+    scene_sites = []
