@@ -57,3 +57,28 @@ def update_active_budget(payload: BudgetInput, db: Session = Depends(get_db)):
         return {"id": b.id, "name": b.name, "total_budget": b.total_budget, "currency": b.currency}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/transactions")
+def list_transactions(
+    tx_type: Optional[str] = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+):
+    q = db.query(FinancialTransaction).order_by(FinancialTransaction.tx_date.desc(), FinancialTransaction.id.desc())
+    if tx_type and tx_type != "all":
+        q = q.filter(FinancialTransaction.tx_type == tx_type)
+    return [
+        {
+            "id": t.id,
+            "tx_type": t.tx_type,
+            "status": t.status,
+            "amount": t.amount,
+            "currency": t.currency,
+            "category": t.category,
+            "reference": t.reference,
+            "description": t.description,
+            "tx_date": str(t.tx_date),
+        }
+        for t in q.limit(limit).all()
+    ]
