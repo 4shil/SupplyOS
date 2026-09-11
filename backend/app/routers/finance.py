@@ -25,3 +25,19 @@ class BudgetInput(BaseModel):
     period_type: Literal["monthly", "custom"] = "monthly"
     start_date: Optional[date] = None
     end_date: Optional[date] = None
+
+
+class TransactionInput(BaseModel):
+    tx_type: Literal["purchase_expense", "sales_revenue", "operating_expense", "committed_po"]
+    amount: float = Field(..., gt=0, le=100_000_000.0)
+    category: str = Field(default="operations", max_length=48)
+    description: str = Field(default="", max_length=300)
+    warehouse_id: Optional[int] = None
+    product_id: Optional[int] = None
+    reference: str = Field(default="MANUAL", max_length=80)
+    tx_date: Optional[date] = None
+
+
+@router.get("/overview")
+def finance_overview(warehouse_id: Optional[int] = Query(default=None), db: Session = Depends(get_db)):
+    return get_financial_overview(db, warehouse_id=warehouse_id)
