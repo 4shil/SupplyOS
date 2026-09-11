@@ -39,3 +39,20 @@ def _moving_average_forecast(train_df: pd.DataFrame, horizon_dates: pd.DatetimeI
         val = 0.6 * float(recent) + 0.4 * float(dow_val)
         preds.append(max(0.0, val))
     return np.array(preds, dtype=float)
+
+
+def _fit_prophet(df: pd.DataFrame) -> Prophet:
+    span_days = (df["ds"].max() - df["ds"].min()).days if len(df) > 1 else 0
+    model = Prophet(
+        seasonality_mode="additive",
+        yearly_seasonality=span_days >= 730,
+        weekly_seasonality=span_days >= 14,
+        daily_seasonality=False,
+        interval_width=0.80,
+        changepoint_prior_scale=0.05,
+    )
+    if 300 <= span_days < 730:
+        # Low-order annual harmonic avoids Fourier boundary overfitting on 12-month series
+        model.add_seasonality(name="yearly", period=365.25, fourier_order=2)
+    model.fit(df[["ds", "y"]])
+    return model
