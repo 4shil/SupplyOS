@@ -101,3 +101,35 @@ def assign_location_endpoint(product_id: int, req: LocationAssignRequest, db: Se
         }
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/movements")
+def get_movements(
+    warehouse_id: Optional[int] = Query(default=None),
+    product_id: Optional[int] = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+):
+    q = db.query(StockMovement).order_by(StockMovement.created_at.desc())
+    if warehouse_id is not None:
+        q = q.filter(StockMovement.warehouse_id == warehouse_id)
+    if product_id is not None:
+        q = q.filter(StockMovement.product_id == product_id)
+    return [
+        {
+            "id": m.id,
+            "warehouse_id": m.warehouse_id,
+            "warehouse_name": m.warehouse.name,
+            "product_id": m.product_id,
+            "sku": m.product.sku,
+            "product_name": m.product.name,
+            "movement_type": m.movement_type,
+            "quantity_delta": m.quantity_delta,
+            "quantity_after": m.quantity_after,
+            "reference": m.reference,
+            "notes": m.notes,
+            "is_demo": m.is_demo,
+            "created_at": m.created_at,
+        }
+        for m in q.limit(limit).all()
+    ]
