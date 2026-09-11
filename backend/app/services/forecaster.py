@@ -88,3 +88,26 @@ def train_product_model(db: Session, product_id: int) -> ForecastModelRun:
         db.commit()
         db.refresh(run)
         return run
+
+    raw_df = pd.DataFrame([{"ds": pd.Timestamp(r[0]), "y": float(r[1])} for r in rows])
+    # Aggregate by date across warehouses if product appears in multiple rows per day
+    df = raw_df.groupby("ds", as_index=False)["y"].sum().sort_values("ds").reset_index(drop=True)
+
+    if len(df) < settings.min_training_days:
+        run = ForecastModelRun(
+            product_id=product_id,
+            model_type="prophet",
+            status="insufficient_data",
+            train_rows=len(df),
+            test_rows=0,
+            train_start_date=df["ds"].min().date(),
+            train_end_date=df["ds"].max().date(),
+            warning_message=(
+                f"Only {len(df)} days of historical demand available; at least {settings.min_training_days} days "
+                "are required for reliable chronological Prophet training and evaluation."
+            ),
+        )
+        db.add(run)
+        db.commit()
+        db.refresh(run)
+        return run
