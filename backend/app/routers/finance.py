@@ -106,3 +106,50 @@ def create_transaction(payload: TransactionInput, db: Session = Depends(get_db))
 @router.get("/profitability")
 def product_profitability(db: Session = Depends(get_db)):
     return get_profitability_report(db)
+
+
+@router.get("/po-drafts")
+def list_po_drafts(status: Optional[str] = Query(default=None), db: Session = Depends(get_db)):
+    q = db.query(PurchaseOrderDraft).order_by(PurchaseOrderDraft.created_at.desc())
+    if status and status != "all":
+        q = q.filter(PurchaseOrderDraft.status == status)
+    return [
+        {
+            "id": d.id,
+            "draft_number": d.draft_number,
+            "warehouse_id": d.warehouse_id,
+            "warehouse_name": d.warehouse.name if d.warehouse else "",
+            "product_id": d.product_id,
+            "sku": d.product.sku if d.product else "",
+            "product_name": d.product.name if d.product else "",
+            "supplier_id": d.supplier_id,
+            "supplier_name": d.supplier.name if d.supplier else "Default Supplier",
+            "quantity": d.quantity,
+            "unit_cost": d.unit_cost,
+            "total_cost": d.total_cost,
+            "status": d.status,
+            "source": d.source,
+            "reason": d.reason,
+            "approved_order_id": d.approved_order_id,
+            "created_at": d.created_at,
+        }
+        for d in q.all()
+    ]
+
+
+@router.get("/export.csv")
+def export_finance_csv(db: Session = Depends(get_db)):
+    return Response(
+        content=export_transactions_csv(db),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=supplyos_finance_ledger.csv"},
+    )
+
+
+@router.post("/import.csv")
+async def import_finance_csv(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    raw = await file.read()
+    try:
+        return import_transactions_csv(db, raw.decode("utf-8-sig"))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
