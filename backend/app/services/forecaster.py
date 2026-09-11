@@ -111,3 +111,138 @@ def train_product_model(db: Session, product_id: int) -> ForecastModelRun:
         db.commit()
         db.refresh(run)
         return run
+
+    # Chronological split: hold out last ~20% (clamped 7..30 days)
+    test_size = min(30, max(7, len(df) // 5))
+    train_df = df.iloc[:-test_size].copy()
+    test_df = df.iloc[-test_size:].copy()
+
+    try:
+        # 1. Fit on training split only & evaluate on chronological test split
+        eval_model = _fit_prophet(train_df)
+        test_future = test_df[["ds"]].copy()
+        eval_pred_df = eval_model.predict(test_future)
+
+        y_true = test_df["y"].to_numpy(dtype=float)
+        y_pred = np.clip(eval_pred_df["yhat"].to_numpy(dtype=float), 0.0, None)
+        y_lower = np.clip(eval_pred_df["yhat_lower"].to_numpy(dtype=float), 0.0, None)
+        y_upper = np.clip(eval_pred_df["yhat_upper"].to_numpy(dtype=float), 0.0, None)
+
+        baseline_test_pred = _moving_average_forecast(train_df, pd.DatetimeIndex(test_df["ds"]))
+
+        mae = float(mean_absolute_error(y_true, y_pred))
+        rmse = float(np.sqrt(mean_squared_error(y_true, y_pred)))
+        wape = compute_wape(y_true, y_pred)
+
+        b_mae = float(mean_absolute_error(y_true, baseline_test_pred))
+        b_rmse = float(np.sqrt(mean_squared_error(y_true, baseline_test_pred)))
+        b_wape = compute_wape(y_true, baseline_test_pred)
+
+        # 2. Fit final model on full historical series & generate 30-day forward forecast
+        full_model = _fit_prophet(df)
+        last_date = df["ds"].max()
+        future_dates = pd.date_range(start=last_date + pd.Timedelta(days=1), periods=settings.forecast_horizon_days, freq="D")
+        future_df = pd.DataFrame({"ds": future_dates})
+        forecast_df = full_model.predict(future_df)
+        baseline_future = _moving_average_forecast(df, future_dates)
+
+        # Trend analysis from Prophet trend component across last 30 historical + 30 future days
+        trend_vals = forecast_df["trend"].to_numpy(dtype=float)
+        slope = float((trend_vals[-1] - trend_vals[0]) / max(1, len(trend_vals) - 1))
+        avg_level = max(1.0, float(df["y"].tail(30).mean()))
+        rel_slope = slope / avg_level
+        if rel_slope > 0.003:
+            trend_dir = "increasing"
+        elif rel_slope < -0.003:
+            trend_dir = "decreasing"
+        else:
+            trend_dir = "stable"
+
+        artifact_path = settings.models_dir / f"prophet_product_{product_id}.joblib"
+        joblib.dump(
+            {
+                "product_id": product_id,
+                "sku": product.sku,
+                "model": full_model,
+                "last_history_date": last_date.date().isoformat(),
+                "trained_at": utcnow().isoformat(),
+            },
+            artifact_path,
+            compress=3,
+        )
+
+        run = ForecastModelRun(
+            product_id=product_id,
+            model_type="prophet",
+            status="trained",
+            train_rows=len(train_df),
+            test_rows=len(test_df),
+            train_start_date=train_df["ds"].min().date(),
+            train_end_date=train_df["ds"].max().date(),
+            test_start_date=test_df["ds"].min().date(),
+            test_end_date=test_df["ds"].max().date(),
+            mae=round(mae, 3),
+            rmse=round(rmse, 3),
+            wape=round(wape, 2),
+            baseline_mae=round(b_mae, 3),
+            baseline_rmse=round(b_rmse, 3),
+            baseline_wape=round(b_wape, 2),
+            trend_direction=trend_dir,
+            trend_slope=round(slope, 4),
+            artifact_path=str(artifact_path),
+            warning_message=None,
+        )
+        db.add(run)
+        db.flush()
+
+        point_rows: list[ForecastPoint] = []
+        for idx in range(len(test_df)):
+            point_rows.append(
+                ForecastPoint(
+                    run_id=run.id,
+                    product_id=product_id,
+                    date=test_df.iloc[idx]["ds"].date(),
+                    kind="test_eval",
+                    actual=round(float(y_true[idx]), 2),
+                    yhat=round(float(y_pred[idx]), 2),
+                    yhat_lower=round(float(y_lower[idx]), 2),
+                    yhat_upper=round(float(y_upper[idx]), 2),
+                    baseline_yhat=round(float(baseline_test_pred[idx]), 2),
+                )
+            )
+
+        for idx in range(len(forecast_df)):
+            point_rows.append(
+                ForecastPoint(
+                    run_id=run.id,
+                    product_id=product_id,
+                    date=forecast_df.iloc[idx]["ds"].date(),
+                    kind="forecast",
+                    actual=None,
+                    yhat=round(float(max(0.0, forecast_df.iloc[idx]["yhat"])), 2),
+                    yhat_lower=round(float(max(0.0, forecast_df.iloc[idx]["yhat_lower"])), 2),
+                    yhat_upper=round(float(max(0.0, forecast_df.iloc[idx]["yhat_upper"])), 2),
+                    baseline_yhat=round(float(baseline_future[idx]), 2),
+                )
+            )
+
+        db.add_all(point_rows)
+        db.commit()
+        db.refresh(run)
+        return run
+
+    except Exception as exc:
+        logger.exception("Prophet training failed for product %s", product_id)
+        db.rollback()
+        run = ForecastModelRun(
+            product_id=product_id,
+            model_type="prophet",
+            status="failed",
+            train_rows=len(train_df),
+            test_rows=len(test_df),
+            warning_message=f"Model training failed: {exc}",
+        )
+        db.add(run)
+        db.commit()
+        db.refresh(run)
+        return run
