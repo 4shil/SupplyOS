@@ -333,3 +333,52 @@ def serialize_product_forecast(db: Session, product: Product, run: Optional[Fore
             "warning_message": "Model has not been trained yet. Train this product in the Model Training Centre.",
             "points": [],
         }
+
+    pts = (
+        db.query(ForecastPoint)
+        .filter(ForecastPoint.run_id == run.id)
+        .order_by(ForecastPoint.date.asc())
+        .all()
+    )
+    future_pts = [p for p in pts if p.kind == "forecast"]
+    f7 = round(sum(p.yhat for p in future_pts[:7]), 1)
+    f30 = round(sum(p.yhat for p in future_pts[:30]), 1)
+    b7 = round(sum((p.baseline_yhat or 0.0) for p in future_pts[:7]), 1)
+    b30 = round(sum((p.baseline_yhat or 0.0) for p in future_pts[:30]), 1)
+
+    return {
+        "product_id": product.id,
+        "sku": product.sku,
+        "product_name": product.name,
+        "category": product.category,
+        "model_status": run.status,
+        "model_type": run.model_type,
+        "trained_at": run.trained_at,
+        "train_rows": run.train_rows,
+        "test_rows": run.test_rows,
+        "mae": run.mae,
+        "rmse": run.rmse,
+        "wape": run.wape,
+        "baseline_mae": run.baseline_mae,
+        "baseline_rmse": run.baseline_rmse,
+        "baseline_wape": run.baseline_wape,
+        "trend_direction": run.trend_direction,
+        "trend_slope": run.trend_slope,
+        "forecast_7d_total": f7,
+        "forecast_30d_total": f30,
+        "baseline_7d_total": b7,
+        "baseline_30d_total": b30,
+        "warning_message": run.warning_message,
+        "points": [
+            {
+                "date": p.date,
+                "kind": p.kind,
+                "actual": p.actual,
+                "yhat": p.yhat,
+                "yhat_lower": p.yhat_lower,
+                "yhat_upper": p.yhat_upper,
+                "baseline_yhat": p.baseline_yhat,
+            }
+            for p in pts
+        ],
+    }
