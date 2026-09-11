@@ -133,3 +133,13 @@ def get_movements(
         }
         for m in q.limit(limit).all()
     ]
+
+
+@router.get("/export.csv")
+def export_csv_endpoint(db: Session = Depends(get_db)):
+    csv_data = export_inventory_csv(db)
+    return Response(
+        content=csv_data,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=supplyos_inventory.csv"},
+    )
