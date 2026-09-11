@@ -88,3 +88,16 @@ def adjust_stock_endpoint(product_id: int, req: StockAdjustmentRequest, db: Sess
         return {"product_id": product_id, "warehouse_id": inv.warehouse_id, "quantity_on_hand": inv.quantity_on_hand}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/products/{product_id}/assign-location")
+def assign_location_endpoint(product_id: int, req: LocationAssignRequest, db: Session = Depends(get_db)):
+    try:
+        inv = assign_rack_location(db, product_id, req)
+        return {
+            "product_id": product_id,
+            "warehouse_id": inv.warehouse_id,
+            "location": f"{inv.aisle}{inv.rack}-L{inv.level}B{inv.bin}",
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
