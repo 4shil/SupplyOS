@@ -82,3 +82,27 @@ def list_transactions(
         }
         for t in q.limit(limit).all()
     ]
+
+
+@router.post("/transactions", status_code=201)
+def create_transaction(payload: TransactionInput, db: Session = Depends(get_db)):
+    try:
+        t = record_transaction(
+            db,
+            tx_type=payload.tx_type,
+            amount=payload.amount,
+            category=payload.category,
+            description=payload.description,
+            warehouse_id=payload.warehouse_id,
+            product_id=payload.product_id,
+            reference=payload.reference,
+            tx_date=payload.tx_date,
+        )
+        return {"id": t.id, "amount": t.amount, "tx_type": t.tx_type}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/profitability")
+def product_profitability(db: Session = Depends(get_db)):
+    return get_profitability_report(db)
