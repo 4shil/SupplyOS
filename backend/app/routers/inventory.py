@@ -1,0 +1,90 @@
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import StockMovement, Supplier
+from app.schemas import (
+    LocationAssignRequest,
+    ProductCreate,
+    ProductUpdate,
+    StockAdjustmentRequest,
+)
+from app.services.inventory_service import (
+    adjust_stock,
+    assign_rack_location,
+    create_product_with_location,
+    delete_product,
+    export_inventory_csv,
+    import_inventory_csv,
+    list_inventory_enriched,
+    update_product,
+)
+
+router = APIRouter(prefix="/api/inventory", tags=["Inventory"])
+
+
+@router.get("")
+def get_inventory(
+    warehouse_id: Optional[int] = Query(default=None),
+    category: Optional[str] = Query(default=None),
+    status_color: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    rows = list_inventory_enriched(db, warehouse_id=warehouse_id)
+    if category and category != "all":
+        rows = [r for r in rows if (r["category"] or "").lower() == category.lower()]
+    if status_color and status_color != "all":
+        rows = [r for r in rows if r["status_color"] == status_color]
+    if search:
+        q = search.strip().lower()
+        rows = [
+            r
+            for r in rows
+            if q in (r["sku"] or "").lower()
+            or q in (r["product_name"] or "").lower()
+            or q in (r["supplier_name"] or "").lower()
+        ]
+    return rows
+
+
+@router.get("/suppliers")
+def get_suppliers(db: Session = Depends(get_db)):
+    return db.query(Supplier).order_by(Supplier.name.asc()).all()
+
+
+@router.post("/products", status_code=201)
+def create_product_endpoint(payload: ProductCreate, db: Session = Depends(get_db)):
+    try:
+        prod = create_product_with_location(db, payload)
+        return {"id": prod.id, "sku": prod.sku, "name": prod.name}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.patch("/products/{product_id}")
+def update_product_endpoint(product_id: int, payload: ProductUpdate, db: Session = Depends(get_db)):
+    try:
+        prod = update_product(db, product_id, payload)
+        return {"id": prod.id, "sku": prod.sku, "name": prod.name}
+    except ValueError as exc:
+        raise HTTPException(status_code=404 if "not found" in str(exc).lower() else 400, detail=str(exc))
+
+
+@router.delete("/products/{product_id}")
+def delete_product_endpoint(product_id: int, db: Session = Depends(get_db)):
+    try:
+        return delete_product(db, product_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.post("/products/{product_id}/adjust")
+def adjust_stock_endpoint(product_id: int, req: StockAdjustmentRequest, db: Session = Depends(get_db)):
+    try:
+        inv = adjust_stock(db, product_id, req)
+        return {"product_id": product_id, "warehouse_id": inv.warehouse_id, "quantity_on_hand": inv.quantity_on_hand}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
