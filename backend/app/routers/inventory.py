@@ -143,3 +143,16 @@ def export_csv_endpoint(db: Session = Depends(get_db)):
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=supplyos_inventory.csv"},
     )
+
+
+@router.post("/import.csv")
+async def import_csv_endpoint(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    raw = await file.read()
+    try:
+        text = raw.decode("utf-8-sig")
+        result = import_inventory_csv(db, text)
+        return result
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid CSV file: {exc}")
