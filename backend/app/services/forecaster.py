@@ -246,3 +246,18 @@ def train_product_model(db: Session, product_id: int) -> ForecastModelRun:
         db.commit()
         db.refresh(run)
         return run
+
+
+def create_training_job(db: Session, product_ids: list[int]) -> TrainingJob:
+    job = TrainingJob(
+        id=f"job-{uuid.uuid4().hex[:10]}",
+        status="queued",
+        total_products=len(product_ids),
+        completed_products=0,
+        failed_products=0,
+        message=f"Queued training for {len(product_ids)} product(s).",
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    return job
