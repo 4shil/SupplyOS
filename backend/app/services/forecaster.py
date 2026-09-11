@@ -304,3 +304,32 @@ def run_training_job_background(job_id: str, product_ids: list[int]) -> None:
             db.commit()
     finally:
         db.close()
+
+
+def serialize_product_forecast(db: Session, product: Product, run: Optional[ForecastModelRun]) -> dict:
+    if not run:
+        return {
+            "product_id": product.id,
+            "sku": product.sku,
+            "product_name": product.name,
+            "category": product.category,
+            "model_status": "untrained",
+            "model_type": "prophet",
+            "trained_at": None,
+            "train_rows": 0,
+            "test_rows": 0,
+            "mae": None,
+            "rmse": None,
+            "wape": None,
+            "baseline_mae": None,
+            "baseline_rmse": None,
+            "baseline_wape": None,
+            "trend_direction": "unknown",
+            "trend_slope": 0.0,
+            "forecast_7d_total": 0.0,
+            "forecast_30d_total": 0.0,
+            "baseline_7d_total": 0.0,
+            "baseline_30d_total": 0.0,
+            "warning_message": "Model has not been trained yet. Train this product in the Model Training Centre.",
+            "points": [],
+        }
