@@ -202,3 +202,39 @@ def train_products_gpu_batch(db: Session, product_ids: list[int]) -> tuple[dict,
 
     db.commit()
     return worker_out, runs
+
+
+def run_gpu_training_job_background(job_id: str, product_ids: list[int]) -> None:
+    db = SessionLocal()
+    try:
+        job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+        if not job:
+            return
+        hw = get_compute_hardware_status()
+        job.status = "running"
+        job.message = f"Training {len(product_ids)} SKU(s) with PyTorch on {hw['device_name']}..."
+        db.commit()
+
+        worker_out, runs = train_products_gpu_batch(db, product_ids)
+        failed = sum(1 for r in runs if r.status == "failed")
+        dev = worker_out["device_info"]["device_name"]
+        elapsed = worker_out["elapsed_sec"]
+
+        job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+        if job:
+            job.completed_products = len(runs)
+            job.failed_products = failed
+            job.status = "completed"
+            job.finished_at = utcnow()
+            job.message = f"Completed {len(runs)} SKU(s) on {dev} in {elapsed}s ({failed} failed)."
+            db.commit()
+    except Exception as exc:
+        logger.exception("GPU training job %s failed", job_id)
+        job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+        if job:
+            job.status = "failed"
+            job.finished_at = utcnow()
+            job.message = f"GPU training failed: {exc}"
+            db.commit()
+    finally:
+        db.close()
