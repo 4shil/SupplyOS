@@ -146,3 +146,40 @@ def _recursive_predict_batch(
                 preds_per_sku[s].append(val)
                 bufs[s].append(val)
     return [np.array(p, dtype=np.float32) for p in preds_per_sku]
+
+
+def _train_model(
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    p_train: np.ndarray,
+    num_products: int,
+    device: torch.device,
+    epochs: int = 70,
+    batch_size: int = 2048,
+) -> DemandResidualNet:
+    torch.manual_seed(42)
+    if device.type == "cuda":
+        torch.cuda.manual_seed_all(42)
+
+    model = DemandResidualNet(num_products=num_products, num_features=x_train.shape[1]).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=2.5e-3, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
+    loss_fn = nn.HuberLoss(delta=1.0)
+
+    x_t = torch.from_numpy(x_train).to(device)
+    y_t = torch.from_numpy(y_train).to(device)
+    p_t = torch.from_numpy(p_train).to(device)
+    n = x_t.shape[0]
+
+    model.train()
+    for _ in range(epochs):
+        perm = torch.randperm(n, device=device)
+        for i in range(0, n, batch_size):
+            idx = perm[i : i + batch_size]
+            opt.zero_grad(set_to_none=True)
+            pred = model(p_t[idx], x_t[idx])
+            loss = loss_fn(pred, y_t[idx])
+            loss.backward()
+            opt.step()
+        sched.step()
+    return model
