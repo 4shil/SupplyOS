@@ -239,3 +239,46 @@ def train_batch_gpu(payload: dict) -> dict:
             })
             continue
         eligible.append({"product_id": pid, "sku": item["sku"], "df": df})
+
+    if not eligible:
+        return {"device_info": dev_info, "elapsed_sec": round(time.time() - t0, 2), "results": results}
+
+    # Global normalization and chronological split per product
+    global_min_ts = min(e["df"]["ds"].min() for e in eligible)
+    eval_splits = []
+    full_x_list, full_y_list, full_p_list = [], [], []
+    eval_x_list, eval_y_list, eval_p_list = [], [], []
+
+    for slot, e in enumerate(eligible):
+        df = e["df"]
+        test_size = min(30, max(7, len(df) // 5))
+        train_df = df.iloc[:-test_size].copy()
+        test_df = df.iloc[-test_size:].copy()
+
+        y_mean = float(train_df["y"].mean())
+        y_std = max(1.0, float(train_df["y"].std()))
+
+        ex, ey, ep = _build_supervised_rows(train_df, slot, global_min_ts, y_mean, y_std)
+        eval_x_list.append(ex)
+        eval_y_list.append(ey)
+        eval_p_list.append(ep)
+
+        fy_mean = float(df["y"].mean())
+        fy_std = max(1.0, float(df["y"].std()))
+        fx, fy, fp = _build_supervised_rows(df, slot, global_min_ts, fy_mean, fy_std)
+        full_x_list.append(fx)
+        full_y_list.append(fy)
+        full_p_list.append(fp)
+
+        eval_splits.append({
+            "slot": slot,
+            "product_id": e["product_id"],
+            "sku": e["sku"],
+            "df": df,
+            "train_df": train_df,
+            "test_df": test_df,
+            "y_mean": y_mean,
+            "y_std": y_std,
+            "fy_mean": fy_mean,
+            "fy_std": fy_std,
+        })
