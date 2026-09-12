@@ -44,3 +44,21 @@ class DemandResidualNet(nn.Module):
         h = h + self.block1(h)
         h = h + self.block2(h)
         return self.head(h).squeeze(-1)
+
+
+def _date_features(dates: pd.DatetimeIndex, min_ts: pd.Timestamp) -> np.ndarray:
+    days_since = (dates - min_ts).days.to_numpy(dtype=np.float32) / 365.0
+    dow = dates.day_of_week.to_numpy(dtype=np.float32)
+    doy = dates.day_of_year.to_numpy(dtype=np.float32)
+    is_weekend = (dow >= 5).astype(np.float32)
+    return np.stack(
+        [
+            days_since,
+            np.sin(2.0 * math.pi * dow / 7.0),
+            np.cos(2.0 * math.pi * dow / 7.0),
+            np.sin(2.0 * math.pi * doy / 365.25),
+            np.cos(2.0 * math.pi * doy / 365.25),
+            is_weekend,
+        ],
+        axis=1,
+    ).astype(np.float32)
