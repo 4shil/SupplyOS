@@ -96,3 +96,53 @@ def _build_supervised_rows(
     y_arr = np.array(rows_y, dtype=np.float32)
     p_arr = np.full((len(rows_x),), prod_slot, dtype=np.int64)
     return x_arr, y_arr, p_arr
+
+
+def _recursive_predict_batch(
+    model: DemandResidualNet,
+    device: torch.device,
+    histories: list[list[float]],
+    min_ts: pd.Timestamp,
+    future_dates_list: list[pd.DatetimeIndex],
+    y_means: list[float],
+    y_stds: list[float],
+) -> list[np.ndarray]:
+    """Batched autoregressive multi-step forecasting across all SKUs on GPU/CPU."""
+    model.eval()
+    n_skus = len(histories)
+    max_steps = max(len(fd) for fd in future_dates_list)
+    d_feats_list = [_date_features(fd, min_ts) for fd in future_dates_list]
+    prod_t = torch.arange(n_skus, dtype=torch.long, device=device)
+    preds_per_sku: list[list[float]] = [[] for _ in range(n_skus)]
+    bufs = [list(h) for h in histories]
+
+    with torch.no_grad():
+        for step in range(max_steps):
+            batch_feats = np.zeros((n_skus, 11), dtype=np.float32)
+            active_mask = []
+            for s in range(n_skus):
+                if step < len(future_dates_list[s]):
+                    b = bufs[s]
+                    ym, ys = y_means[s], y_stds[s]
+                    lag_vec = np.array(
+                        [
+                            (b[-1] - ym) / ys,
+                            (b[-7] - ym) / ys,
+                            (b[-14] - ym) / ys,
+                            (float(np.mean(b[-7:])) - ym) / ys,
+                            (float(np.mean(b[-14:])) - ym) / ys,
+                        ],
+                        dtype=np.float32,
+                    )
+                    batch_feats[s, :6] = d_feats_list[s][step]
+                    batch_feats[s, 6:] = lag_vec
+                    active_mask.append(s)
+            if not active_mask:
+                break
+            x_t = torch.from_numpy(batch_feats).to(device)
+            out_norm = model(prod_t, x_t).detach().cpu().numpy()
+            for s in active_mask:
+                val = max(0.0, float(out_norm[s]) * y_stds[s] + y_means[s])
+                preds_per_sku[s].append(val)
+                bufs[s].append(val)
+    return [np.array(p, dtype=np.float32) for p in preds_per_sku]
