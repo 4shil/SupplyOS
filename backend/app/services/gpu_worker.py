@@ -193,3 +193,25 @@ def _moving_average_baseline(train_df: pd.DataFrame, horizon_dates: pd.DatetimeI
         [max(0.0, 0.6 * recent + 0.4 * float(dow_means.get(dt.day_of_week, overall))) for dt in horizon_dates],
         dtype=float,
     )
+
+
+def train_batch_gpu(payload: dict) -> dict:
+    """
+    Train PyTorch GPU forecaster across a list of product series:
+      payload = {
+        "products": [{"product_id": int, "sku": str, "series": [{"ds": "YYYY-MM-DD", "y": float}]}],
+        "models_dir": str,
+        "min_training_days": int,
+        "horizon_days": int,
+      }
+    """
+    t0 = time.time()
+    dev_info = detect_compute_device()
+    device = torch.device(dev_info["device"])
+    models_dir = Path(payload["models_dir"])
+    models_dir.mkdir(parents=True, exist_ok=True)
+    min_days = int(payload.get("min_training_days", 30))
+    horizon_days = int(payload.get("horizon_days", 30))
+
+    eligible = []
+    results = []
