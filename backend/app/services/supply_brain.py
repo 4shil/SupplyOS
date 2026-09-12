@@ -197,3 +197,31 @@ def train_lightgbm_risk_model(db: Session) -> RiskModelRun:
 
     # Rolling chronological 3-fold expanding-window evaluation + final tail holdout
     fold_metrics = []
+    for frac_end in (0.60, 0.75, 0.90):
+        tr_end = int(len(df) * (frac_end - 0.15))
+        te_end = int(len(df) * frac_end)
+        tr_f = df.iloc[:tr_end]
+        te_f = df.iloc[tr_end:te_end]
+        if len(tr_f) >= 60 and len(te_f) >= 20 and tr_f["label"].nunique() == 2 and te_f["label"].nunique() == 2:
+            c_fold = LGBMClassifier(n_estimators=110, learning_rate=0.05, num_leaves=15, random_state=42, verbose=-1, n_jobs=2)
+            c_fold.fit(tr_f[RISK_FEATURES], tr_f["label"])
+            p_fold = c_fold.predict_proba(te_f[RISK_FEATURES])[:, 1]
+            pred_fold = (p_fold >= 0.5).astype(int)
+            fold_metrics.append({
+                "f1": float(f1_score(te_f["label"], pred_fold, zero_division=0)),
+                "pr_auc": float(average_precision_score(te_f["label"], p_fold)),
+            })
+
+    split_idx = int(len(df) * 0.8)
+    train_df = df.iloc[:split_idx]
+    test_df = df.iloc[split_idx:]
+
+    clf = LGBMClassifier(
+        n_estimators=120,
+        learning_rate=0.05,
+        num_leaves=15,
+        class_weight="balanced",
+        random_state=42,
+        verbose=-1,
+        n_jobs=2,
+    )
