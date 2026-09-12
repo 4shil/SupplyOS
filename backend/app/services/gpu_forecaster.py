@@ -54,3 +54,42 @@ def _find_cuda_python_exe() -> Optional[str]:
         except Exception:
             continue
     return best_cpu
+
+
+@lru_cache(maxsize=1)
+def get_compute_hardware_status() -> dict:
+    """Detect GPU/CUDA PyTorch availability once per process."""
+    exe = _find_cuda_python_exe()
+    if not exe:
+        return {
+            "gpu_available": False,
+            "device": "cpu",
+            "device_name": "CPU (Prophet / scikit-learn)",
+            "torch_version": None,
+            "python_exe": None,
+            "prophet_note": "Prophet (cmdstanpy) runs on CPU; PyTorch GPU neural forecaster unavailable.",
+        }
+
+    try:
+        proc = subprocess.run(
+            [exe, str(WORKER_PATH)],
+            input=json.dumps({"action": "probe"}),
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=True,
+        )
+        info = json.loads(proc.stdout.strip().splitlines()[-1])
+        info["python_exe"] = exe
+        info["prophet_note"] = "Prophet always runs on CPU (Stan); PyTorch Neural Forecaster uses CUDA GPU when available."
+        return info
+    except Exception as exc:
+        logger.warning("GPU probe failed: %s", exc)
+        return {
+            "gpu_available": False,
+            "device": "cpu",
+            "device_name": "CPU",
+            "torch_version": None,
+            "python_exe": None,
+            "prophet_note": "Prophet runs on CPU.",
+        }
