@@ -183,3 +183,13 @@ def _train_model(
             opt.step()
         sched.step()
     return model
+
+
+def _moving_average_baseline(train_df: pd.DataFrame, horizon_dates: pd.DatetimeIndex, window: int = 7) -> np.ndarray:
+    recent = float(train_df.tail(window)["y"].mean())
+    dow_means = train_df.groupby(train_df["ds"].dt.day_of_week)["y"].mean().to_dict()
+    overall = float(train_df["y"].mean())
+    return np.array(
+        [max(0.0, 0.6 * recent + 0.4 * float(dow_means.get(dt.day_of_week, overall))) for dt in horizon_dates],
+        dtype=float,
+    )
