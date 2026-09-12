@@ -282,3 +282,32 @@ def train_batch_gpu(payload: dict) -> dict:
             "fy_mean": fy_mean,
             "fy_std": fy_std,
         })
+
+    # 1. Train chronological evaluation model on GPU (strictly train splits only)
+    eval_model = _train_model(
+        np.concatenate(eval_x_list, axis=0),
+        np.concatenate(eval_y_list, axis=0),
+        np.concatenate(eval_p_list, axis=0),
+        num_products=len(eligible),
+        device=device,
+    )
+
+    # 2. Train full-history model on GPU for forward 30-day forecasts
+    full_model = _train_model(
+        np.concatenate(full_x_list, axis=0),
+        np.concatenate(full_y_list, axis=0),
+        np.concatenate(full_p_list, axis=0),
+        num_products=len(eligible),
+        device=device,
+    )
+
+    checkpoint_path = models_dir / "pytorch_gpu_forecaster.pt"
+    torch.save(
+        {
+            "state_dict": full_model.state_dict(),
+            "num_products": len(eligible),
+            "device_trained_on": dev_info["device_name"],
+            "product_ids": [e["product_id"] for e in eligible],
+        },
+        checkpoint_path,
+    )
