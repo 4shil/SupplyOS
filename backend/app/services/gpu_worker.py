@@ -62,3 +62,37 @@ def _date_features(dates: pd.DatetimeIndex, min_ts: pd.Timestamp) -> np.ndarray:
         ],
         axis=1,
     ).astype(np.float32)
+
+
+def _build_supervised_rows(
+    df: pd.DataFrame,
+    prod_slot: int,
+    min_ts: pd.Timestamp,
+    y_mean: float,
+    y_std: float,
+    start_idx: int = 14,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Create lag + calendar feature matrix for a contiguous daily series."""
+    dates = pd.DatetimeIndex(df["ds"])
+    y = df["y"].to_numpy(dtype=np.float32)
+    d_feats = _date_features(dates, min_ts)
+
+    rows_x = []
+    rows_y = []
+    for t in range(start_idx, len(y)):
+        lag1 = (y[t - 1] - y_mean) / y_std
+        lag7 = (y[t - 7] - y_mean) / y_std
+        lag14 = (y[t - 14] - y_mean) / y_std
+        r7 = (float(np.mean(y[t - 7 : t])) - y_mean) / y_std
+        r14 = (float(np.mean(y[t - 14 : t])) - y_mean) / y_std
+        feat = np.concatenate([d_feats[t], np.array([lag1, lag7, lag14, r7, r14], dtype=np.float32)])
+        rows_x.append(feat)
+        rows_y.append((y[t] - y_mean) / y_std)
+
+    if not rows_x:
+        return np.empty((0, 11), dtype=np.float32), np.empty((0,), dtype=np.float32), np.empty((0,), dtype=np.int64)
+
+    x_arr = np.stack(rows_x).astype(np.float32)
+    y_arr = np.array(rows_y, dtype=np.float32)
+    p_arr = np.full((len(rows_x),), prod_slot, dtype=np.int64)
+    return x_arr, y_arr, p_arr
