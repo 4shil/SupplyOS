@@ -422,3 +422,17 @@ def train_batch_gpu(payload: dict) -> dict:
         "elapsed_sec": round(time.time() - t0, 2),
         "results": results,
     }
+
+
+def _cli_main():
+    raw = sys.stdin.read()
+    cmd = json.loads(raw)
+    if cmd.get("action") == "probe":
+        print(json.dumps(detect_compute_device()))
+        return
+    out = train_batch_gpu(cmd)
+    print(json.dumps(out))
+
+
+if __name__ == "__main__":
+    _cli_main()
