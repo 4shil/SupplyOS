@@ -119,3 +119,86 @@ def train_products_gpu_batch(db: Session, product_ids: list[int]) -> tuple[dict,
             "sku": prod.sku,
             "series": [{"ds": r[0].isoformat(), "y": float(r[1])} for r in rows],
         })
+
+    cmd_payload = {
+        "action": "train",
+        "products": payload_products,
+        "models_dir": str(settings.models_dir),
+        "min_training_days": settings.min_training_days,
+        "horizon_days": settings.forecast_horizon_days,
+    }
+
+    proc = subprocess.run(
+        [exe, str(WORKER_PATH)],
+        input=json.dumps(cmd_payload),
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=True,
+    )
+    worker_out = json.loads(proc.stdout.strip().splitlines()[-1])
+    device_info = worker_out["device_info"]
+    runs: list[ForecastModelRun] = []
+
+    for item in worker_out["results"]:
+        pid = item["product_id"]
+        status = item["status"]
+        if status != "trained":
+            run = ForecastModelRun(
+                product_id=pid,
+                model_type="pytorch_gpu",
+                status=status,
+                train_rows=item.get("train_rows", 0),
+                test_rows=0,
+                train_start_date=date.fromisoformat(item["train_start_date"]) if item.get("train_start_date") else None,
+                train_end_date=date.fromisoformat(item["train_end_date"]) if item.get("train_end_date") else None,
+                warning_message=item.get("warning_message"),
+            )
+            db.add(run)
+            db.flush()
+            runs.append(run)
+            continue
+
+        run = ForecastModelRun(
+            product_id=pid,
+            model_type="pytorch_gpu",
+            status="trained",
+            train_rows=item["train_rows"],
+            test_rows=item["test_rows"],
+            train_start_date=date.fromisoformat(item["train_start_date"]),
+            train_end_date=date.fromisoformat(item["train_end_date"]),
+            test_start_date=date.fromisoformat(item["test_start_date"]),
+            test_end_date=date.fromisoformat(item["test_end_date"]),
+            mae=item["mae"],
+            rmse=item["rmse"],
+            wape=item["wape"],
+            baseline_mae=item["baseline_mae"],
+            baseline_rmse=item["baseline_rmse"],
+            baseline_wape=item["baseline_wape"],
+            trend_direction=item["trend_direction"],
+            trend_slope=item["trend_slope"],
+            artifact_path=item["artifact_path"],
+            warning_message=None,
+        )
+        db.add(run)
+        db.flush()
+
+        pts = [
+            ForecastPoint(
+                run_id=run.id,
+                product_id=pid,
+                date=date.fromisoformat(p["date"]),
+                kind=p["kind"],
+                actual=p["actual"],
+                yhat=p["yhat"],
+                yhat_lower=p["yhat_lower"],
+                yhat_upper=p["yhat_upper"],
+                baseline_yhat=p["baseline_yhat"],
+            )
+            for p in item["points"]
+        ]
+        db.add_all(pts)
+        runs.append(run)
+
+    db.commit()
+    return worker_out, runs
