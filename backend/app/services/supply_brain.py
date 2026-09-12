@@ -89,3 +89,89 @@ def _get_effective_lead_time_map(db: Session) -> dict[int, float]:
         .all()
     )
     return {sid: round(float(avg_d), 2) for sid, avg_d in rows if sid is not None and avg_d is not None}
+
+
+def _build_lightgbm_dataset(db: Session) -> tuple[pd.DataFrame, dict]:
+    """
+    Build chronological training samples strictly from InventorySnapshot + DemandHistory
+    + SupplierLeadTimeRecord (using real recorded/backfilled stock states instead of formula labels).
+    """
+    products = db.query(Product).filter(Product.is_archived == False).all()
+    lead_time_obs = _get_effective_lead_time_map(db)
+
+    rows = []
+    observed_count = 0
+    backfill_count = 0
+
+    for prod in products:
+        snaps = (
+            db.query(InventorySnapshot)
+            .filter(InventorySnapshot.product_id == prod.id)
+            .order_by(InventorySnapshot.snapshot_date.asc())
+            .all()
+        )
+        if len(snaps) < 35:
+            continue
+
+        hist_q = (
+            db.query(DemandHistory.date, DemandHistory.quantity)
+            .filter(DemandHistory.product_id == prod.id)
+            .order_by(DemandHistory.date.asc())
+            .all()
+        )
+        demand_by_date = {d: float(q) for d, q in hist_q}
+        full_hist_vals = [float(q) for _, q in hist_q]
+
+        base_lt = prod.supplier.lead_time_days if prod.supplier else 7
+        eff_lt = int(round(lead_time_obs.get(prod.supplier_id, base_lt))) if prod.supplier_id else base_lt
+        eff_lt = max(2, eff_lt)
+
+        # Sample every 3rd day across snapshot trajectory to limit autocorrelation while keeping rich coverage
+        for i in range(21, len(snaps) - eff_lt - 1, 3):
+            cur = snaps[i]
+            if cur.source == "observed":
+                observed_count += 1
+            else:
+                backfill_count += 1
+
+            # Past 7d and 21d velocities strictly prior to checkpoint i (zero future leakage)
+            past_7 = np.array([float(snaps[k].daily_demand or demand_by_date.get(snaps[k].snapshot_date, 1.0)) for k in range(i - 7, i)], dtype=float)
+            past_21 = np.array([float(snaps[k].daily_demand or demand_by_date.get(snaps[k].snapshot_date, 1.0)) for k in range(i - 21, i)], dtype=float)
+            vel7 = float(np.mean(past_7))
+            vel21 = float(np.mean(past_21))
+            f_vel7 = vel21 * (1.0 + 0.08 * ((vel7 - vel21) / max(1.0, vel21)))
+
+            # Prior demand slice strictly up to snapshot date
+            prior_hist = np.array([q for d, q in hist_q if d <= cur.snapshot_date], dtype=float)
+            if len(prior_hist) == 0:
+                prior_hist = np.array(full_hist_vals[: max(7, i)], dtype=float)
+
+            # Target label: Did an actual stockout event occur within the next supplier lead-time horizon?
+            future_horizon = snaps[i + 1 : i + 1 + eff_lt]
+            label = int(any(s.stockout_occurred or s.quantity_on_hand <= 0 for s in future_horizon))
+
+            avail = max(0, cur.quantity_on_hand - cur.quantity_reserved)
+            feats = extract_stockout_risk_features(
+                available_qty=avail,
+                incoming_qty=cur.incoming_qty,
+                sales_velocity_7d=vel7,
+                forecast_velocity_7d=f_vel7,
+                lead_time_days=eff_lt,
+                dow=cur.snapshot_date.weekday(),
+                historical_demand_arr=prior_hist,
+            )
+            rows.append({
+                "date": cur.snapshot_date,
+                "product_id": prod.id,
+                **feats,
+                "label": label,
+            })
+
+    provenance = {
+        "observed_snapshot_rows": observed_count,
+        "simulated_backfill_rows": backfill_count,
+        "total_rows": len(rows),
+    }
+    if not rows:
+        return pd.DataFrame(), provenance
+    return pd.DataFrame(rows).sort_values("date").reset_index(drop=True), provenance
