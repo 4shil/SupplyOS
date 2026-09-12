@@ -175,3 +175,25 @@ def _build_lightgbm_dataset(db: Session) -> tuple[pd.DataFrame, dict]:
     if not rows:
         return pd.DataFrame(), provenance
     return pd.DataFrame(rows).sort_values("date").reset_index(drop=True), provenance
+
+
+def train_lightgbm_risk_model(db: Session) -> RiskModelRun:
+    df, provenance = _build_lightgbm_dataset(db)
+    if len(df) < 100 or df["label"].nunique() < 2:
+        run = RiskModelRun(
+            model_type="lightgbm",
+            status="insufficient_data",
+            train_rows=len(df),
+            test_rows=0,
+            warning_message=(
+                "Insufficient historical inventory snapshots (<100 balanced windows); "
+                "using transparent forecast-based coverage calculations instead."
+            ),
+        )
+        db.add(run)
+        db.commit()
+        db.refresh(run)
+        return run
+
+    # Rolling chronological 3-fold expanding-window evaluation + final tail holdout
+    fold_metrics = []
