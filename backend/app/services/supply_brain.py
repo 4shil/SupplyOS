@@ -79,3 +79,13 @@ def extract_stockout_risk_features(
         "turnover_ratio": (vel7 * 30.0) / max(1.0, avail + 1.0),
         "historical_spike_rate": round(spike_rate, 5),
     }
+
+
+def _get_effective_lead_time_map(db: Session) -> dict[int, float]:
+    """Blend supplier nominal lead time with observed/backfilled SupplierLeadTimeRecord history."""
+    rows = (
+        db.query(SupplierLeadTimeRecord.supplier_id, func.avg(SupplierLeadTimeRecord.actual_days))
+        .group_by(SupplierLeadTimeRecord.supplier_id)
+        .all()
+    )
+    return {sid: round(float(avg_d), 2) for sid, avg_d in rows if sid is not None and avg_d is not None}
