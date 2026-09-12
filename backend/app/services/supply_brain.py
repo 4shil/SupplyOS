@@ -225,3 +225,25 @@ def train_lightgbm_risk_model(db: Session) -> RiskModelRun:
         verbose=-1,
         n_jobs=2,
     )
+    clf.fit(train_df[RISK_FEATURES], train_df["label"])
+
+    probs = clf.predict_proba(test_df[RISK_FEATURES])[:, 1]
+    preds = (probs >= 0.5).astype(int)
+    y_true = test_df["label"].to_numpy()
+
+    prec = float(precision_score(y_true, preds, zero_division=0))
+    rec = float(recall_score(y_true, preds, zero_division=0))
+    f1 = float(f1_score(y_true, preds, zero_division=0))
+    pr_auc = float(average_precision_score(y_true, probs)) if len(np.unique(y_true)) > 1 else 0.0
+
+    # Refit on full chronological snapshot history for live scoring
+    full_clf = LGBMClassifier(
+        n_estimators=120,
+        learning_rate=0.05,
+        num_leaves=15,
+        class_weight="balanced",
+        random_state=42,
+        verbose=-1,
+        n_jobs=2,
+    )
+    full_clf.fit(df[RISK_FEATURES], df["label"])
