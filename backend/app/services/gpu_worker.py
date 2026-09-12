@@ -334,3 +334,91 @@ def train_batch_gpu(payload: dict) -> dict:
         [sp["fy_mean"] for sp in eval_splits],
         [sp["fy_std"] for sp in eval_splits],
     )
+
+    for sp in eval_splits:
+        pid = sp["product_id"]
+        slot = sp["slot"]
+        df = sp["df"]
+        train_df = sp["train_df"]
+        test_df = sp["test_df"]
+
+        y_true = test_df["y"].to_numpy(dtype=float)
+        y_pred = eval_preds_all[slot]
+        baseline_test = _moving_average_baseline(train_df, pd.DatetimeIndex(test_df["ds"]))
+
+        mae = float(np.mean(np.abs(y_true - y_pred)))
+        rmse = float(np.sqrt(np.mean((y_true - y_pred) ** 2)))
+        denom = float(np.sum(np.abs(y_true)))
+        wape = float(np.sum(np.abs(y_true - y_pred)) / denom * 100.0) if denom > 1e-9 else 0.0
+
+        b_mae = float(np.mean(np.abs(y_true - baseline_test)))
+        b_rmse = float(np.sqrt(np.mean((y_true - baseline_test) ** 2)))
+        b_wape = float(np.sum(np.abs(y_true - baseline_test)) / denom * 100.0) if denom > 1e-9 else 0.0
+
+        # Empirical 80% conformal interval width from holdout residuals
+        abs_res = np.abs(y_true - y_pred)
+        q80 = float(np.quantile(abs_res, 0.80)) if len(abs_res) else 2.0
+
+        future_dates = future_dates_all[slot]
+        future_pred = future_preds_all[slot]
+        baseline_future = _moving_average_baseline(df, future_dates)
+
+        # Trend slope from 30d forecast vs prior 30d history
+        recent_mean = float(df["y"].tail(30).mean())
+        fut_mean = float(np.mean(future_pred))
+        slope = (fut_mean - recent_mean) / 30.0
+        rel = slope / max(1.0, recent_mean)
+        trend_dir = "increasing" if rel > 0.003 else ("decreasing" if rel < -0.003 else "stable")
+
+        points = []
+        for idx in range(len(test_df)):
+            yh = float(y_pred[idx])
+            points.append({
+                "date": test_df.iloc[idx]["ds"].date().isoformat(),
+                "kind": "test_eval",
+                "actual": round(float(y_true[idx]), 2),
+                "yhat": round(yh, 2),
+                "yhat_lower": round(max(0.0, yh - q80), 2),
+                "yhat_upper": round(yh + q80, 2),
+                "baseline_yhat": round(float(baseline_test[idx]), 2),
+            })
+
+        for idx in range(len(future_dates)):
+            yh = float(future_pred[idx])
+            horizon_spread = q80 * (1.0 + 0.015 * idx)
+            points.append({
+                "date": future_dates[idx].date().isoformat(),
+                "kind": "forecast",
+                "actual": None,
+                "yhat": round(yh, 2),
+                "yhat_lower": round(max(0.0, yh - horizon_spread), 2),
+                "yhat_upper": round(yh + horizon_spread, 2),
+                "baseline_yhat": round(float(baseline_future[idx]), 2),
+            })
+
+        results.append({
+            "product_id": pid,
+            "status": "trained",
+            "train_rows": len(train_df),
+            "test_rows": len(test_df),
+            "train_start_date": train_df["ds"].min().date().isoformat(),
+            "train_end_date": train_df["ds"].max().date().isoformat(),
+            "test_start_date": test_df["ds"].min().date().isoformat(),
+            "test_end_date": test_df["ds"].max().date().isoformat(),
+            "mae": round(mae, 3),
+            "rmse": round(rmse, 3),
+            "wape": round(wape, 2),
+            "baseline_mae": round(b_mae, 3),
+            "baseline_rmse": round(b_rmse, 3),
+            "baseline_wape": round(b_wape, 2),
+            "trend_direction": trend_dir,
+            "trend_slope": round(slope, 4),
+            "artifact_path": str(checkpoint_path),
+            "points": points,
+        })
+
+    return {
+        "device_info": dev_info,
+        "elapsed_sec": round(time.time() - t0, 2),
+        "results": results,
+    }
