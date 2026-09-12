@@ -93,3 +93,29 @@ def get_compute_hardware_status() -> dict:
             "python_exe": None,
             "prophet_note": "Prophet runs on CPU.",
         }
+
+
+def train_products_gpu_batch(db: Session, product_ids: list[int]) -> tuple[dict, list[ForecastModelRun]]:
+    """
+    Train the PyTorch GPU Neural Forecaster across `product_ids` using chronological
+    train/test splits and persist ForecastModelRun + ForecastPoint rows to SQLite.
+    """
+    hw = get_compute_hardware_status()
+    exe = hw.get("python_exe")
+    if not exe:
+        raise RuntimeError("PyTorch runtime not found for GPU forecasting.")
+
+    products = db.query(Product).filter(Product.id.in_(product_ids)).order_by(Product.id.asc()).all()
+    payload_products = []
+    for prod in products:
+        rows = (
+            db.query(DemandHistory.date, DemandHistory.quantity)
+            .filter(DemandHistory.product_id == prod.id)
+            .order_by(DemandHistory.date.asc())
+            .all()
+        )
+        payload_products.append({
+            "product_id": prod.id,
+            "sku": prod.sku,
+            "series": [{"ds": r[0].isoformat(), "y": float(r[1])} for r in rows],
+        })
