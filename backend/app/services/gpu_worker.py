@@ -311,3 +311,26 @@ def train_batch_gpu(payload: dict) -> dict:
         },
         checkpoint_path,
     )
+
+    eval_preds_all = _recursive_predict_batch(
+        eval_model,
+        device,
+        [sp["train_df"]["y"].to_numpy(dtype=np.float32).tolist() for sp in eval_splits],
+        global_min_ts,
+        [pd.DatetimeIndex(sp["test_df"]["ds"]) for sp in eval_splits],
+        [sp["y_mean"] for sp in eval_splits],
+        [sp["y_std"] for sp in eval_splits],
+    )
+    future_dates_all = [
+        pd.date_range(start=sp["df"]["ds"].max() + pd.Timedelta(days=1), periods=horizon_days, freq="D")
+        for sp in eval_splits
+    ]
+    future_preds_all = _recursive_predict_batch(
+        full_model,
+        device,
+        [sp["df"]["y"].to_numpy(dtype=np.float32).tolist() for sp in eval_splits],
+        global_min_ts,
+        future_dates_all,
+        [sp["fy_mean"] for sp in eval_splits],
+        [sp["fy_std"] for sp in eval_splits],
+    )
