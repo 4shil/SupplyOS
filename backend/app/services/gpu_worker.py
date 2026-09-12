@@ -215,3 +215,27 @@ def train_batch_gpu(payload: dict) -> dict:
 
     eligible = []
     results = []
+
+    for item in payload["products"]:
+        pid = int(item["product_id"])
+        raw = item["series"]
+        if not raw:
+            results.append({
+                "product_id": pid,
+                "status": "insufficient_data",
+                "warning_message": "No historical demand records found for this product.",
+            })
+            continue
+        df = pd.DataFrame([{"ds": pd.Timestamp(r["ds"]), "y": float(r["y"])} for r in raw])
+        df = df.groupby("ds", as_index=False)["y"].sum().sort_values("ds").reset_index(drop=True)
+        if len(df) < min_days:
+            results.append({
+                "product_id": pid,
+                "status": "insufficient_data",
+                "train_rows": len(df),
+                "train_start_date": df["ds"].min().date().isoformat(),
+                "train_end_date": df["ds"].max().date().isoformat(),
+                "warning_message": f"Only {len(df)} days of history available; at least {min_days} days required.",
+            })
+            continue
+        eligible.append({"product_id": pid, "sku": item["sku"], "df": df})
