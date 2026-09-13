@@ -352,3 +352,25 @@ def predict_stockout_probabilities(db: Session, risks: Optional[list[dict]] = No
         r["stockout_probability"] = round(prob * 100.0, 1)
         r["risk_model_basis"] = basis
     return risks
+
+
+def run_anomaly_detection(db: Session) -> dict:
+    """
+    Operational anomaly scanning via Isolation Forest across real demand spikes,
+    stock movements, and supplier purchasing cost ratios.
+    Calibration metrics on synthetic vectors are separated explicitly from live operational findings.
+    """
+    # 1. Synthetic Gaussian Calibration Check (explicitly separated from live DB labels)
+    rng = np.random.default_rng(108)
+    normal_pts = rng.normal(loc=[0.0, 1.0, 1.0], scale=[0.35, 0.2, 0.12], size=(180, 3))
+    anomalous_pts = np.vstack([
+        rng.uniform(low=[3.2, 2.8, 1.0], high=[6.0, 5.5, 1.2], size=(12, 3)),
+        rng.uniform(low=[-5.5, 0.9, 1.6], high=[-3.0, 1.3, 2.8], size=(12, 3)),
+    ])
+    eval_x = np.vstack([normal_pts, anomalous_pts])
+    eval_y = np.array([0] * len(normal_pts) + [1] * len(anomalous_pts))
+
+    calib_iso = IsolationForest(n_estimators=120, contamination=0.02, random_state=42)
+    calib_iso.fit(normal_pts)
+    eval_pred = (calib_iso.predict(eval_x) == -1).astype(int)
+    prec_val = float(precision_score(eval_y, eval_pred, zero_division=0))
