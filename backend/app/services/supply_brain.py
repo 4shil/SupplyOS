@@ -283,3 +283,28 @@ def train_lightgbm_risk_model(db: Session) -> RiskModelRun:
     db.commit()
     db.refresh(run)
     return run
+
+
+def predict_stockout_probabilities(db: Session, risks: Optional[list[dict]] = None) -> list[dict]:
+    """
+    Score stockout probabilities using the exact shared feature extraction function.
+    Falls back explicitly to forecast-based coverage ratio when no trained LightGBM artifact exists.
+    """
+    if risks is None:
+        risks = evaluate_inventory_risks(db)
+
+    clf = None
+    if RISK_MODEL_PATH.exists():
+        try:
+            clf = joblib.load(RISK_MODEL_PATH)["model"]
+        except Exception:
+            clf = None
+
+    lead_time_obs = _get_effective_lead_time_map(db)
+    recent_cutoff = date.today() - timedelta(days=7)
+    vel_rows = (
+        db.query(DemandHistory.product_id, func.avg(DemandHistory.quantity))
+        .filter(DemandHistory.date >= recent_cutoff)
+        .group_by(DemandHistory.product_id)
+        .all()
+    )
