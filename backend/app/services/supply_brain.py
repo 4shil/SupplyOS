@@ -308,3 +308,47 @@ def predict_stockout_probabilities(db: Session, risks: Optional[list[dict]] = No
         .group_by(DemandHistory.product_id)
         .all()
     )
+    vel_map = {pid: float(v or 1.0) for pid, v in vel_rows}
+
+    # Pre-fetch historical demand vectors per product for exact shared spike_rate calculation
+    all_hist_rows = (
+        db.query(DemandHistory.product_id, DemandHistory.quantity)
+        .order_by(DemandHistory.product_id.asc(), DemandHistory.date.asc())
+        .all()
+    )
+    hist_arrays: dict[int, list[float]] = {}
+    for pid, q in all_hist_rows:
+        hist_arrays.setdefault(pid, []).append(float(q))
+
+    today_dow = float(date.today().weekday())
+
+    for r in risks:
+        vel7 = vel_map.get(r["product_id"], max(1.0, r["avg_daily_forecast"]))
+        f_vel7 = max(0.5, r["forecast_7d_demand"] / 7.0)
+        sup_id = r.get("supplier_id")
+        lead_time = float(lead_time_obs.get(sup_id, r["supplier_lead_time_days"])) if sup_id else float(r["supplier_lead_time_days"])
+        avail = float(r["current_available"])
+        incoming = float(r["incoming_qty"])
+
+        if clf is not None:
+            hist_arr = np.array(hist_arrays.get(r["product_id"], []), dtype=float)
+            feats = extract_stockout_risk_features(
+                available_qty=avail,
+                incoming_qty=incoming,
+                sales_velocity_7d=vel7,
+                forecast_velocity_7d=f_vel7,
+                lead_time_days=lead_time,
+                dow=today_dow,
+                historical_demand_arr=hist_arr,
+            )
+            feat_row = pd.DataFrame([feats], columns=RISK_FEATURES)
+            prob = float(clf.predict_proba(feat_row)[0][1])
+            basis = "lightgbm_classifier"
+        else:
+            cov = r["coverage_days"] if r["coverage_days"] is not None else 30.0
+            prob = float(np.clip(1.0 - (cov / max(1.0, lead_time * 2.0)), 0.02, 0.99))
+            basis = "forecast_coverage_fallback"
+
+        r["stockout_probability"] = round(prob * 100.0, 1)
+        r["risk_model_basis"] = basis
+    return risks
