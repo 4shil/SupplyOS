@@ -394,3 +394,19 @@ def run_strategy_backtest(
             "avg_excess_inventory_units": round(excess_units_acc / max(1, days), 1),
             "simulated_realized_profit": round(gross_margin_earned - holding_cost, 2),
         }
+
+    strategies = [
+        _simulate_policy("fixed_threshold", "1. Conventional Fixed-Threshold"),
+        _simulate_policy("forecast_only", "2. Forecast-Based (No Budget MILP)"),
+        _simulate_policy("ml_milp", "3. ML-Informed MILP Optimization"),
+    ]
+    return {
+        "days": days,
+        "skus_evaluated": len(active_prods),
+        "cycle_budget": round(cycle_budget, 2),
+        "strategies": strategies,
+        "provenance_note": (
+            f"Controlled {days}-day historical DemandHistory replay under identical initial stock (11d mean) "
+            f"and ₹{cycle_budget:,.0f} bi-weekly purchasing cycle budgets across all 3 policies."
+        ),
+    }
