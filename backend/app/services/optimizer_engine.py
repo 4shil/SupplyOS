@@ -199,3 +199,26 @@ def optimize_purchasing_plan(
 
     milp_risk_pct = round(covered_risk_mass / max(1e-6, total_risk_mass) * 100.0, 1)
     fixed_risk_pct = round(fixed_risk_covered / max(1e-6, total_risk_mass) * 100.0, 1)
+    milp_eff = total_profit / max(1.0, total_cost)
+    fixed_eff = fixed_profit / max(1.0, min(available_budget, fixed_total_cost))
+    eff_gain = round(((milp_eff - fixed_eff) / max(0.01, fixed_eff)) * 100.0, 1) if fixed_eff > 0 else 0.0
+
+    return {
+        "budget_limit": round(available_budget, 2),
+        "total_recommended_cost": round(total_cost, 2),
+        "remaining_budget": round(max(0.0, available_budget - total_cost), 2),
+        "unconstrained_needed_cost": round(unconstrained_cost, 2),
+        "budget_shortfall": round(max(0.0, unconstrained_cost - available_budget), 2),
+        "expected_profit_protected": round(total_profit, 2),
+        "recommended_items": recommended,
+        "deferred_items": deferred,
+        "comparison_vs_fixed_threshold": {
+            "milp_budget_compliant": total_cost <= available_budget + 1e-6,
+            "fixed_budget_compliant": fixed_compliant,
+            "fixed_threshold_cost": round(fixed_total_cost, 2),
+            "milp_cost": round(total_cost, 2),
+            "shortage_risk_covered_pct": milp_risk_pct,
+            "fixed_shortage_risk_covered_pct": fixed_risk_pct,
+            "purchasing_efficiency_gain_pct": eff_gain,
+        },
+    }
