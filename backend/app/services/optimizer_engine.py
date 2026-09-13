@@ -69,3 +69,26 @@ def optimize_purchasing_plan(
             "severity": r["severity"],
             "unit_utility": unit_utility,
         })
+
+    if not candidates:
+        return {
+            "budget_limit": round(available_budget, 2),
+            "total_recommended_cost": 0.0,
+            "remaining_budget": round(available_budget, 2),
+            "unconstrained_needed_cost": 0.0,
+            "budget_shortfall": 0.0,
+            "expected_profit_protected": 0.0,
+            "recommended_items": [],
+            "deferred_items": [],
+            "comparison_vs_fixed_threshold": {
+                "milp_budget_compliant": True,
+                "fixed_budget_compliant": True,
+                "fixed_threshold_cost": 0.0,
+                "milp_cost": 0.0,
+                "shortage_risk_covered_pct": 100.0,
+                "fixed_shortage_risk_covered_pct": 100.0,
+                "purchasing_efficiency_gain_pct": 0.0,
+            },
+        }
+
+    n = len(candidates)
