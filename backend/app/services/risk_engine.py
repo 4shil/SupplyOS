@@ -1,0 +1,51 @@
+from datetime import date, timedelta
+from typing import Optional
+
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.models import (
+    DemandHistory,
+    ForecastModelRun,
+    ForecastPoint,
+    InventoryRecord,
+    Order,
+    OrderItem,
+    Product,
+)
+
+
+def compute_rack_status(
+    *,
+    is_active: bool,
+    quantity_on_hand: int,
+    available: int,
+    min_threshold: int,
+    max_capacity: int,
+    coverage_days: Optional[float],
+    lead_time_days: int,
+    expected_stockout_before_restock: bool,
+) -> tuple[str, str, str]:
+    """
+    Determine 3D rack indicator color, severity, and human-readable label.
+    Colors:
+      - grey: Empty or inactive
+      - red: Predicted stockout (available <= 0 or stockout within lead time / 7d)
+      - yellow: Approaching shortage (below threshold or < 14d coverage)
+      - blue: Excess inventory (> 85% capacity or > 75d coverage & well above threshold)
+      - green: Healthy inventory
+    """
+    if not is_active or quantity_on_hand <= 0:
+        return "grey", "inactive", "Empty / Inactive"
+
+    if available <= 0 or expected_stockout_before_restock or (coverage_days is not None and coverage_days <= max(3.0, lead_time_days * 0.8)):
+        return "red", "critical", "Predicted Stockout"
+
+    if available <= min_threshold or (coverage_days is not None and coverage_days <= max(14.0, lead_time_days * 1.8)):
+        return "yellow", "high", "Approaching Shortage"
+
+    utilization = quantity_on_hand / max(1, max_capacity)
+    if utilization >= 0.85 or (coverage_days is not None and coverage_days >= 75.0 and available > min_threshold * 3):
+        return "blue", "excess", "Excess Inventory"
+
+    return "green", "healthy", "Healthy Inventory"
