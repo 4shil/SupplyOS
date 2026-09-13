@@ -92,3 +92,25 @@ def optimize_purchasing_plan(
         }
 
     n = len(candidates)
+    unconstrained_cost = sum(c["desired_qty"] * c["unit_cost"] for c in candidates)
+
+    # Variables: [q_0..q_{n-1}, z_0..z_{n-1}] where q_i = order qty, z_i in {0, 1}
+    # Objective: minimize -sum(unit_utility_i * q_i) + small penalty on z_i to avoid trivial tiny orders
+    c_obj = np.zeros(2 * n, dtype=float)
+    for i, cand in enumerate(candidates):
+        c_obj[i] = -cand["unit_utility"]
+        c_obj[n + i] = 0.05 * cand["unit_cost"]
+
+    integrality = np.ones(2 * n, dtype=int)
+    lb = np.zeros(2 * n, dtype=float)
+    ub = np.zeros(2 * n, dtype=float)
+    for i, cand in enumerate(candidates):
+        ub[i] = float(cand["desired_qty"])
+        ub[n + i] = 1.0
+
+    # Constraints:
+    # 1. sum(unit_cost_i * q_i) <= available_budget
+    # 2. For each i: q_i - desired_qty_i * z_i <= 0
+    # 3. For each i: q_i - moq_i * z_i >= 0  =>  -q_i + moq_i * z_i <= 0
+    A_rows = []
+    b_ub = []
