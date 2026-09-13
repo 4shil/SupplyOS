@@ -247,3 +247,27 @@ def train_lightgbm_risk_model(db: Session) -> RiskModelRun:
         n_jobs=2,
     )
     full_clf.fit(df[RISK_FEATURES], df["label"])
+
+    importances = {
+        feat: round(float(imp), 4)
+        for feat, imp in zip(RISK_FEATURES, full_clf.feature_importances_ / max(1.0, float(np.sum(full_clf.feature_importances_))))
+    }
+    joblib.dump({"model": full_clf, "features": RISK_FEATURES, "provenance": provenance, "rolling_folds": fold_metrics}, RISK_MODEL_PATH, compress=3)
+
+    prov_note = (
+        f"Data provenance: {provenance['observed_snapshot_rows']} observed snapshot window(s), "
+        f"{provenance['simulated_backfill_rows']} simulated backfill window(s)."
+    )
+    run = RiskModelRun(
+        model_type="lightgbm",
+        status="trained",
+        train_rows=len(train_df),
+        test_rows=len(test_df),
+        precision=round(prec, 3),
+        recall=round(rec, 3),
+        f1=round(f1, 3),
+        pr_auc=round(pr_auc, 3),
+        feature_importances_json=json.dumps({**importances, "_rolling_folds_avg_f1": round(float(np.mean([m["f1"] for m in fold_metrics])), 3) if fold_metrics else round(f1, 3)}),
+        artifact_path=str(RISK_MODEL_PATH),
+        warning_message=prov_note,
+    )
