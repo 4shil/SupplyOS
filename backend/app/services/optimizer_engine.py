@@ -177,3 +177,25 @@ def optimize_purchasing_plan(
                     f"or MOQ cost (₹{cand['moq'] * cand['unit_cost']:,.0f}) than higher-priority SKUs."
                 ),
             })
+
+    recommended.sort(key=lambda x: (x["stockout_probability"], x["expected_profit"]), reverse=True)
+    deferred.sort(key=lambda x: x["stockout_probability"], reverse=True)
+
+    # Compare against naive Fixed-Threshold Replenishment (orders 2*min_threshold - available sequentially without budget/margin optimization)
+    fixed_total_cost = 0.0
+    fixed_profit = 0.0
+    fixed_risk_covered = 0.0
+    fixed_budget_rem = available_budget
+    fixed_compliant = True
+    for c in candidates:
+        naive_cost = c["desired_qty"] * c["unit_cost"]
+        fixed_total_cost += naive_cost
+        if fixed_budget_rem >= naive_cost:
+            fixed_budget_rem -= naive_cost
+            fixed_profit += c["desired_qty"] * c["unit_margin"]
+            fixed_risk_covered += c["stockout_probability"]
+        else:
+            fixed_compliant = False
+
+    milp_risk_pct = round(covered_risk_mass / max(1e-6, total_risk_mass) * 100.0, 1)
+    fixed_risk_pct = round(fixed_risk_covered / max(1e-6, total_risk_mass) * 100.0, 1)
