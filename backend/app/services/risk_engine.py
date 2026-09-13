@@ -75,3 +75,18 @@ def get_latest_trained_runs(db: Session) -> dict[int, ForecastModelRun]:
         if run.product_id not in latest:
             latest[run.product_id] = run
     return latest
+
+
+def get_forecast_points_by_run(db: Session, run_ids: list[int]) -> dict[int, list[ForecastPoint]]:
+    if not run_ids:
+        return {}
+    pts = (
+        db.query(ForecastPoint)
+        .filter(ForecastPoint.run_id.in_(run_ids), ForecastPoint.kind == "forecast")
+        .order_by(ForecastPoint.date.asc())
+        .all()
+    )
+    grouped: dict[int, list[ForecastPoint]] = {}
+    for pt in pts:
+        grouped.setdefault(pt.run_id, []).append(pt)
+    return grouped
