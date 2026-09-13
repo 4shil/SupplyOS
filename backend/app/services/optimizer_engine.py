@@ -222,3 +222,25 @@ def optimize_purchasing_plan(
             "purchasing_efficiency_gain_pct": eff_gain,
         },
     }
+
+
+def run_strategy_backtest(
+    db: Session,
+    *,
+    days: int = 60,
+    cycle_budget: float = 55000.0,
+) -> dict:
+    """
+    Fair controlled historical backtest comparing three purchasing policies
+    over the exact same historical demand tail, initial stocks, lead times, and cycle budgets:
+      1. Conventional fixed-threshold replenishment (FIFO under budget)
+      2. Forecast-based replenishment without budget optimization (FIFO under budget)
+      3. ML-informed, budget-constrained MILP optimization
+    """
+    from app.models import DemandHistory
+
+    products = db.query(Product).filter(Product.is_archived == False).order_by(Product.id.asc()).all()
+    if not products:
+        return {"days": days, "cycle_budget": cycle_budget, "strategies": [], "provenance_note": "No products available."}
+
+    series_by_pid: dict[int, list[float]] = {}
