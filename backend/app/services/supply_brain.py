@@ -452,3 +452,43 @@ def run_anomaly_detection(db: Session) -> dict:
                 )
                 db.add(alert)
                 alerts_created.append(alert)
+
+    run = AnomalyModelRun(
+        model_type="isolation_forest",
+        status="trained",
+        samples_evaluated=len(feature_rows),
+        anomalies_flagged=flagged_count,
+        precision=round(prec_val, 3),
+        recall=round(recall_val, 3),
+        f1=round(f1_val, 3),
+        artifact_path=str(ANOMALY_MODEL_PATH),
+    )
+    db.add(run)
+    db.commit()
+
+    return {
+        "samples_evaluated": len(feature_rows),
+        "anomalies_flagged": flagged_count,
+        "operational_anomaly_rate_pct": round(flagged_count / max(1, len(feature_rows)) * 100.0, 1),
+        "synthetic_calibration": {
+            "label": "Synthetic Gaussian Calibration Check (Not Live Ground Truth)",
+            "precision": round(prec_val, 3),
+            "recall": round(recall_val, 3),
+            "f1": round(f1_val, 3),
+        },
+        # Backward-compat keys preserved alongside explicit synthetic_calibration separation
+        "benchmark_precision": round(prec_val, 3),
+        "benchmark_recall": round(recall_val, 3),
+        "benchmark_f1": round(f1_val, 3),
+        "alerts": [
+            {
+                "id": a.id,
+                "category": a.category,
+                "severity": a.severity,
+                "title": a.title,
+                "explanation": a.explanation,
+                "anomaly_score": a.anomaly_score,
+            }
+            for a in alerts_created
+        ],
+    }
