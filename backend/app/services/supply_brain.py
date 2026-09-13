@@ -271,3 +271,15 @@ def train_lightgbm_risk_model(db: Session) -> RiskModelRun:
         artifact_path=str(RISK_MODEL_PATH),
         warning_message=prov_note,
     )
+    db.add(run)
+    db.add(
+        AuditLog(
+            actor="supplybrain",
+            action="risk_model_trained",
+            entity_type="risk_model_run",
+            summary=f"Trained LightGBM stockout classifier on snapshot windows (F1={f1:.3f}, PR-AUC={pr_auc:.3f})",
+        )
+    )
+    db.commit()
+    db.refresh(run)
+    return run
