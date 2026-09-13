@@ -49,3 +49,15 @@ def compute_rack_status(
         return "blue", "excess", "Excess Inventory"
 
     return "green", "healthy", "Healthy Inventory"
+
+
+def get_incoming_quantities(db: Session) -> dict[tuple[int, int], int]:
+    """Sum incoming order quantities per (warehouse_id, product_id) for open inbound orders."""
+    rows = (
+        db.query(Order.warehouse_id, OrderItem.product_id, func.sum(OrderItem.quantity))
+        .join(OrderItem, OrderItem.order_id == Order.id)
+        .filter(Order.direction == "inbound", Order.status.in_(["pending", "confirmed", "in_transit"]))
+        .group_by(Order.warehouse_id, OrderItem.product_id)
+        .all()
+    )
+    return {(wh_id, prod_id): int(qty or 0) for wh_id, prod_id, qty in rows}
