@@ -21,3 +21,51 @@ def optimize_purchasing_plan(
     supplier lead time, MOQ, storage capacity, incoming stock, and available budget.
     Also compares the MILP plan against a conventional fixed-threshold baseline.
     """
+    fin = get_financial_overview(db, warehouse_id=warehouse_id)
+    available_budget = float(budget_limit) if budget_limit is not None else float(fin["budget"]["available_budget"])
+    risks = predict_stockout_probabilities(db)
+    if warehouse_id is not None:
+        risks = [r for r in risks if r["warehouse_id"] == warehouse_id]
+
+    products_by_id = {p.id: p for p in db.query(Product).all()}
+
+    candidates = []
+    for r in risks:
+        if not r["is_active"] or r["recommended_reorder_qty"] <= 0:
+            continue
+        prod = products_by_id.get(r["product_id"])
+        if not prod or prod.unit_cost <= 0:
+            continue
+
+        # Storage capacity ceiling inside the rack
+        free_capacity = max(0, int(r["max_capacity"] - r["quantity_on_hand"] - r["incoming_qty"]))
+        desired_qty = min(int(r["recommended_reorder_qty"]), max(prod.min_order_qty, free_capacity))
+        if desired_qty <= 0:
+            continue
+        moq = min(int(prod.min_order_qty), desired_qty)
+        margin = max(1.0, float(prod.selling_price - prod.unit_cost))
+        risk_weight = 1.0 + (float(r["stockout_probability"]) / 100.0) * 4.0
+        # Value per unit purchased: combines contribution margin and stockout prevention urgency
+        unit_utility = margin * risk_weight
+
+        candidates.append({
+            "inventory_record_id": r["inventory_record_id"],
+            "product_id": prod.id,
+            "sku": prod.sku,
+            "product_name": prod.name,
+            "warehouse_id": r["warehouse_id"],
+            "warehouse_name": r["warehouse_name"],
+            "supplier_id": prod.supplier_id,
+            "supplier_name": r["supplier_name"],
+            "unit_cost": float(prod.unit_cost),
+            "selling_price": float(prod.selling_price),
+            "unit_margin": round(margin, 2),
+            "moq": moq,
+            "desired_qty": desired_qty,
+            "current_available": r["current_available"],
+            "incoming_qty": r["incoming_qty"],
+            "coverage_days": r["coverage_days"],
+            "stockout_probability": r["stockout_probability"],
+            "severity": r["severity"],
+            "unit_utility": unit_utility,
+        })
