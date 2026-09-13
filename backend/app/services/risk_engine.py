@@ -90,3 +90,28 @@ def get_forecast_points_by_run(db: Session, run_ids: list[int]) -> dict[int, lis
     for pt in pts:
         grouped.setdefault(pt.run_id, []).append(pt)
     return grouped
+
+
+def evaluate_inventory_risks(db: Session, warehouse_id: Optional[int] = None) -> list[dict]:
+    """
+    Compute stockout risk, coverage days, rack color, and restock recommendations
+    for all active inventory positions using cached ML forecasts (or explicit heuristic fallback).
+    """
+    query = db.query(InventoryRecord).filter(InventoryRecord.product_id.isnot(None))
+    if warehouse_id is not None:
+        query = query.filter(InventoryRecord.warehouse_id == warehouse_id)
+    records = query.all()
+
+    incoming_map = get_incoming_quantities(db)
+    latest_runs = get_latest_trained_runs(db)
+    trained_run_ids = [r.id for r in latest_runs.values() if r.status == "trained"]
+    points_map = get_forecast_points_by_run(db, trained_run_ids)
+
+    # Pre-fetch 30-day historical daily average per product for untrained fallback
+    recent_cutoff = date.today() - timedelta(days=30)
+    hist_rows = (
+        db.query(DemandHistory.product_id, func.avg(DemandHistory.quantity))
+        .filter(DemandHistory.date >= recent_cutoff)
+        .group_by(DemandHistory.product_id)
+        .all()
+    )
