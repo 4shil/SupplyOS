@@ -492,3 +492,18 @@ def run_anomaly_detection(db: Session) -> dict:
             for a in alerts_created
         ],
     }
+
+
+def get_forecast_model_winners(db: Session) -> dict:
+    """Compare Prophet vs Moving-Average baseline across all trained SKUs."""
+    latest = get_latest_trained_runs(db)
+    prophet_wins = 0
+    baseline_wins = 0
+    for run in latest.values():
+        if run.status != "trained" or run.wape is None or run.baseline_wape is None:
+            continue
+        if run.wape <= run.baseline_wape:
+            prophet_wins += 1
+        else:
+            baseline_wins += 1
+    return {"prophet_wins": prophet_wins, "baseline_wins": baseline_wins, "total": prophet_wins + baseline_wins}
