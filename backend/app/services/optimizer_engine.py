@@ -114,3 +114,25 @@ def optimize_purchasing_plan(
     # 3. For each i: q_i - moq_i * z_i >= 0  =>  -q_i + moq_i * z_i <= 0
     A_rows = []
     b_ub = []
+
+    budget_row = np.zeros(2 * n, dtype=float)
+    for i, cand in enumerate(candidates):
+        budget_row[i] = cand["unit_cost"]
+    A_rows.append(budget_row)
+    b_ub.append(max(0.0, available_budget))
+
+    for i, cand in enumerate(candidates):
+        r_max = np.zeros(2 * n, dtype=float)
+        r_max[i] = 1.0
+        r_max[n + i] = -float(cand["desired_qty"])
+        A_rows.append(r_max)
+        b_ub.append(0.0)
+
+        r_min = np.zeros(2 * n, dtype=float)
+        r_min[i] = -1.0
+        r_min[n + i] = float(cand["moq"])
+        A_rows.append(r_min)
+        b_ub.append(0.0)
+
+    A = np.vstack(A_rows)
+    constraints = LinearConstraint(A, lb=-np.inf * np.ones(len(b_ub)), ub=np.array(b_ub, dtype=float))
