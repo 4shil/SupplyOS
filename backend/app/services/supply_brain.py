@@ -411,3 +411,44 @@ def run_anomaly_detection(db: Session) -> dict:
 
         feature_rows.append([z_demand, mv_ratio, price_ratio])
         meta_rows.append((p, last_val, base_mean, mv_max, price_ratio))
+
+    flagged_count = 0
+    if len(feature_rows) >= 5:
+        x_live = np.array(feature_rows, dtype=float)
+        live_iso = IsolationForest(n_estimators=120, contamination=0.08, random_state=42)
+        labels = live_iso.fit_predict(x_live)
+        scores = -live_iso.score_samples(x_live)
+        joblib.dump({"model": live_iso}, ANOMALY_MODEL_PATH, compress=3)
+
+        for idx, lbl in enumerate(labels):
+            p, last_val, base_mean, mv_max, price_ratio = meta_rows[idx]
+            z_d, mv_r, pr_r = feature_rows[idx]
+            if lbl == -1 or z_d >= 2.6 or mv_r >= 2.2 or pr_r >= 1.45:
+                flagged_count += 1
+                if z_d >= 2.3:
+                    cat = "demand_spike"
+                    title = f"Unusual demand surge on {p.name}"
+                    exp = f"Recent daily demand ({int(last_val)} units) exceeded baseline (~{round(base_mean, 1)}/day, z={round(z_d, 2)})."
+                elif pr_r >= 1.4:
+                    cat = "price_anomaly"
+                    title = f"Elevated batch purchasing cost on {p.name}"
+                    exp = f"Average batch transaction is ~{round(pr_r * 100 - 100)}% above expected 30-unit purchase baseline."
+                else:
+                    cat = "movement_spike"
+                    title = f"Unusual stock movement volume on {p.name}"
+                    exp = f"Largest stock movement ({int(mv_max)} units) exceeded typical daily throughput (~{round(base_mean, 1)}/day)."
+
+                rec = db.query(InventoryRecord).filter(InventoryRecord.product_id == p.id).first()
+                alert = AnomalyAlert(
+                    category=cat,
+                    severity="high" if (z_d >= 3.0 or pr_r >= 1.6) else "medium",
+                    warehouse_id=rec.warehouse_id if rec else None,
+                    product_id=p.id,
+                    anomaly_score=round(float(scores[idx]), 3),
+                    title=title,
+                    explanation=exp,
+                    status="open",
+                    is_simulated=False,
+                )
+                db.add(alert)
+                alerts_created.append(alert)
