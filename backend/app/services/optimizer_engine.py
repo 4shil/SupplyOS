@@ -244,3 +244,153 @@ def run_strategy_backtest(
         return {"days": days, "cycle_budget": cycle_budget, "strategies": [], "provenance_note": "No products available."}
 
     series_by_pid: dict[int, list[float]] = {}
+    lead_by_pid: dict[int, int] = {}
+    for p in products:
+        hist = (
+            db.query(DemandHistory.quantity)
+            .filter(DemandHistory.product_id == p.id)
+            .order_by(DemandHistory.date.asc())
+            .all()
+        )
+        if len(hist) >= days + 21:
+            series_by_pid[p.id] = [float(x[0]) for x in hist[-(days + 21) :]]
+            lead_by_pid[p.id] = p.supplier.lead_time_days if p.supplier else 6
+
+    active_prods = [p for p in products if p.id in series_by_pid]
+    if not active_prods:
+        return {"days": days, "cycle_budget": cycle_budget, "strategies": [], "provenance_note": "Insufficient demand history (>= 81 days required)."}
+
+    def _simulate_policy(policy_name: str, label: str) -> dict:
+        stock = {}
+        pending: dict[int, list[tuple[int, int]]] = {}
+        for p in active_prods:
+            pre_mean = float(np.mean(series_by_pid[p.id][:21]))
+            stock[p.id] = int(round(pre_mean * 11.0))
+            pending[p.id] = []
+
+        total_demand = 0.0
+        unmet_demand = 0.0
+        stockout_days = 0
+        total_spend = 0.0
+        gross_margin_earned = 0.0
+        holding_cost = 0.0
+        excess_units_acc = 0.0
+        cycle_days = 14
+
+        for t in range(days):
+            hist_idx = 21 + t
+            # Receive arrivals
+            for p in active_prods:
+                arr = sum(q for arr_t, q in pending[p.id] if arr_t == t)
+                if arr > 0:
+                    stock[p.id] += arr
+                pending[p.id] = [(arr_t, q) for arr_t, q in pending[p.id] if arr_t > t]
+
+            # Fulfill daily historical demand
+            for p in active_prods:
+                dem = series_by_pid[p.id][hist_idx]
+                total_demand += dem
+                sold = min(float(stock[p.id]), dem)
+                unmet = max(0.0, dem - float(stock[p.id]))
+                stock[p.id] = max(0, int(stock[p.id] - sold))
+                if unmet > 0:
+                    unmet_demand += unmet
+                    stockout_days += 1
+                elif stock[p.id] == 0:
+                    stockout_days += 1
+
+                unit_margin = max(0.0, float(p.selling_price) - float(p.unit_cost))
+                gross_margin_earned += sold * unit_margin
+                holding_cost += stock[p.id] * 0.12
+                if stock[p.id] > p.min_stock_threshold * 2.5:
+                    excess_units_acc += (stock[p.id] - p.min_stock_threshold * 2.5)
+
+            # Replenishment cycle every 14 days under exact identical cycle budget
+            if t % cycle_days == 0:
+                rem_budget = float(cycle_budget)
+                if policy_name == "fixed_threshold":
+                    for p in active_prods:
+                        in_tr = sum(q for _, q in pending[p.id])
+                        net = stock[p.id] + in_tr
+                        if net <= p.min_stock_threshold:
+                            qty = max(p.min_order_qty, p.min_stock_threshold * 2 - net)
+                            cost = qty * float(p.unit_cost)
+                            if cost <= rem_budget and qty > 0:
+                                rem_budget -= cost
+                                total_spend += cost
+                                pending[p.id].append((t + lead_by_pid[p.id], int(qty)))
+
+                elif policy_name == "forecast_only":
+                    for p in active_prods:
+                        in_tr = sum(q for _, q in pending[p.id])
+                        vel = float(np.mean(series_by_pid[p.id][hist_idx - 14 : hist_idx]))
+                        target = int(round(vel * (14 + lead_by_pid[p.id])) + p.safety_stock)
+                        need = max(0, target - (stock[p.id] + in_tr))
+                        if need >= p.min_order_qty:
+                            cost = need * float(p.unit_cost)
+                            if cost <= rem_budget:
+                                rem_budget -= cost
+                                total_spend += cost
+                                pending[p.id].append((t + lead_by_pid[p.id], int(need)))
+
+                else:  # ml_milp
+                    cands = []
+                    for p in active_prods:
+                        in_tr = sum(q for _, q in pending[p.id])
+                        vel7 = float(np.mean(series_by_pid[p.id][hist_idx - 7 : hist_idx]))
+                        vel21 = float(np.mean(series_by_pid[p.id][hist_idx - 21 : hist_idx]))
+                        proj = max(vel7, vel21 * (1.0 + 0.1 * ((vel7 - vel21) / max(1.0, vel21))))
+                        lt = lead_by_pid[p.id]
+                        target = int(round(proj * (14 + lt)) + p.safety_stock)
+                        need = max(0, target - (stock[p.id] + in_tr))
+                        if need >= p.min_order_qty and float(p.unit_cost) > 0:
+                            cov = (stock[p.id] + in_tr) / max(0.5, proj)
+                            risk_p = float(np.clip(1.0 - cov / max(1.0, lt * 1.8), 0.05, 0.99))
+                            margin = max(1.0, float(p.selling_price) - float(p.unit_cost))
+                            cands.append((p, need, margin * (1.0 + 4.0 * risk_p)))
+
+                    if cands:
+                        m = len(cands)
+                        c_vec = np.zeros(2 * m, dtype=float)
+                        ub_vec = np.zeros(2 * m, dtype=float)
+                        A_m = []
+                        b_m = []
+                        brow = np.zeros(2 * m, dtype=float)
+                        for idx_c, (p, need, util) in enumerate(cands):
+                            c_vec[idx_c] = -util
+                            c_vec[m + idx_c] = 0.05 * float(p.unit_cost)
+                            ub_vec[idx_c] = float(need)
+                            ub_vec[m + idx_c] = 1.0
+                            brow[idx_c] = float(p.unit_cost)
+                        A_m.append(brow)
+                        b_m.append(rem_budget)
+                        for idx_c, (p, need, _) in enumerate(cands):
+                            r1 = np.zeros(2 * m, dtype=float); r1[idx_c] = 1.0; r1[m + idx_c] = -float(need)
+                            r2 = np.zeros(2 * m, dtype=float); r2[idx_c] = -1.0; r2[m + idx_c] = float(min(need, p.min_order_qty))
+                            A_m.extend([r1, r2]); b_m.extend([0.0, 0.0])
+                        sol = milp(
+                            c=c_vec,
+                            integrality=np.ones(2 * m, dtype=int),
+                            bounds=Bounds(np.zeros(2 * m), ub_vec),
+                            constraints=LinearConstraint(np.vstack(A_m), lb=-np.inf * np.ones(len(b_m)), ub=np.array(b_m)),
+                        )
+                        q_res = np.round(sol.x[:m]).astype(int) if sol.success and sol.x is not None else np.zeros(m, dtype=int)
+                        for idx_c, (p, _, _) in enumerate(cands):
+                            q_ord = int(max(0, q_res[idx_c]))
+                            if q_ord > 0:
+                                total_spend += q_ord * float(p.unit_cost)
+                                pending[p.id].append((t + lead_by_pid[p.id], q_ord))
+
+        total_slot_days = max(1, days * len(active_prods))
+        avail_pct = round(max(0.0, (1.0 - unmet_demand / max(1.0, total_demand)) * 100.0), 2)
+        return {
+            "strategy_id": policy_name,
+            "strategy_label": label,
+            "stockout_events": stockout_days,
+            "stockout_frequency_pct": round(stockout_days / total_slot_days * 100.0, 2),
+            "unmet_demand_units": int(round(unmet_demand)),
+            "inventory_availability_pct": avail_pct,
+            "total_purchasing_spend": round(total_spend, 2),
+            "avg_excess_inventory_units": round(excess_units_acc / max(1, days), 1),
+            "simulated_realized_profit": round(gross_margin_earned - holding_cost, 2),
+        }
