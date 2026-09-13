@@ -136,3 +136,44 @@ def optimize_purchasing_plan(
 
     A = np.vstack(A_rows)
     constraints = LinearConstraint(A, lb=-np.inf * np.ones(len(b_ub)), ub=np.array(b_ub, dtype=float))
+    res = milp(c=c_obj, integrality=integrality, bounds=Bounds(lb, ub), constraints=constraints)
+
+    recommended = []
+    deferred = []
+    total_cost = 0.0
+    total_profit = 0.0
+    total_risk_mass = sum(c["stockout_probability"] for c in candidates)
+    covered_risk_mass = 0.0
+
+    q_sol = np.round(res.x[:n]).astype(int) if res.success and res.x is not None else np.zeros(n, dtype=int)
+
+    for i, cand in enumerate(candidates):
+        qty = int(max(0, q_sol[i]))
+        if qty > 0:
+            cost = round(qty * cand["unit_cost"], 2)
+            benefit = round(qty * cand["unit_margin"], 2)
+            total_cost += cost
+            total_profit += benefit
+            covered_risk_mass += cand["stockout_probability"] * (qty / max(1, cand["desired_qty"]))
+            partial_note = (
+                f"Scaled to {qty}/{cand['desired_qty']} units to respect budget limit while preventing stockout."
+                if qty < cand["desired_qty"]
+                else f"Full recommended replenishment ({qty} units) prioritized due to {cand['stockout_probability']}% stockout risk and ₹{cand['unit_margin']} unit margin."
+            )
+            recommended.append({
+                **cand,
+                "optimized_qty": qty,
+                "estimated_cost": cost,
+                "expected_profit": benefit,
+                "priority_reason": partial_note,
+            })
+        else:
+            deferred.append({
+                **cand,
+                "optimized_qty": 0,
+                "estimated_cost": round(cand["desired_qty"] * cand["unit_cost"], 2),
+                "defer_reason": (
+                    f"Deferred due to budget cap (₹{available_budget:,.0f}); lower stockout urgency ({cand['stockout_probability']}%) "
+                    f"or MOQ cost (₹{cand['moq'] * cand['unit_cost']:,.0f}) than higher-priority SKUs."
+                ),
+            })
