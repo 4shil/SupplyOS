@@ -61,3 +61,17 @@ def get_incoming_quantities(db: Session) -> dict[tuple[int, int], int]:
         .all()
     )
     return {(wh_id, prod_id): int(qty or 0) for wh_id, prod_id, qty in rows}
+
+
+def get_latest_trained_runs(db: Session) -> dict[int, ForecastModelRun]:
+    """Fetch the latest ForecastModelRun per product_id without triggering training."""
+    runs = (
+        db.query(ForecastModelRun)
+        .order_by(ForecastModelRun.product_id.asc(), ForecastModelRun.trained_at.desc(), ForecastModelRun.id.desc())
+        .all()
+    )
+    latest: dict[int, ForecastModelRun] = {}
+    for run in runs:
+        if run.product_id not in latest:
+            latest[run.product_id] = run
+    return latest
