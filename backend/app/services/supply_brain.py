@@ -374,3 +374,40 @@ def run_anomaly_detection(db: Session) -> dict:
     calib_iso.fit(normal_pts)
     eval_pred = (calib_iso.predict(eval_x) == -1).astype(int)
     prec_val = float(precision_score(eval_y, eval_pred, zero_division=0))
+    recall_val = float(recall_score(eval_y, eval_pred, zero_division=0))
+    f1_val = float(f1_score(eval_y, eval_pred, zero_division=0))
+
+    # 2. Live operational Isolation Forest scan over SQLite metrics
+    alerts_created: list[AnomalyAlert] = []
+    products = db.query(Product).filter(Product.is_archived == False).all()
+    db.query(AnomalyAlert).filter(AnomalyAlert.is_simulated == False, AnomalyAlert.status == "open").delete()
+
+    feature_rows = []
+    meta_rows = []
+    for p in products:
+        hist = db.query(DemandHistory.quantity).filter(DemandHistory.product_id == p.id).order_by(DemandHistory.date.asc()).all()
+        if len(hist) < 14:
+            continue
+        arr = np.array([float(x[0]) for x in hist], dtype=float)
+        base_mean = max(1.0, float(np.mean(arr[:-3])))
+        base_std = max(1.0, float(np.std(arr[:-3])))
+        last_val = float(arr[-1])
+        z_demand = (last_val - base_mean) / base_std
+
+        mv_max = (
+            db.query(func.max(func.abs(StockMovement.quantity_delta)))
+            .filter(StockMovement.product_id == p.id)
+            .scalar()
+            or 0
+        )
+        mv_ratio = float(mv_max) / max(1.0, base_mean * 3.0)
+
+        avg_tx = (
+            db.query(func.avg(FinancialTransaction.amount))
+            .filter(FinancialTransaction.product_id == p.id, FinancialTransaction.tx_type == "purchase_expense")
+            .scalar()
+        )
+        price_ratio = float(avg_tx / max(1.0, float(p.unit_cost) * 30.0)) if avg_tx else 1.0
+
+        feature_rows.append([z_demand, mv_ratio, price_ratio])
+        meta_rows.append((p, last_val, base_mean, mv_max, price_ratio))
