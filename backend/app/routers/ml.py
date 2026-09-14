@@ -78,3 +78,44 @@ def get_ml_overview(db: Session = Depends(get_db)):
             "trained_at": run.trained_at if run else None,
             "warning_message": run.warning_message if run else None,
         })
+
+    recent_jobs = db.query(TrainingJob).order_by(TrainingJob.started_at.desc()).limit(5).all()
+    source_rows = db.query(DemandHistory.source, func.count(DemandHistory.id)).group_by(DemandHistory.source).all()
+    snap_rows = db.query(InventorySnapshot.source, func.count(InventorySnapshot.id)).group_by(InventorySnapshot.source).all()
+
+    return {
+        "hardware": get_compute_hardware_status(),
+        "dataset": {
+            "total_demand_rows": int(total_demand_rows),
+            "start_date": str(date_bounds[0]) if date_bounds and date_bounds[0] else None,
+            "end_date": str(date_bounds[1]) if date_bounds and date_bounds[1] else None,
+            "total_products": len(products),
+            "demand_sources": {src: int(cnt) for src, cnt in source_rows},
+            "snapshot_sources": {src: int(cnt) for src, cnt in snap_rows},
+        },
+        "summary": {
+            "trained_count": len(trained_runs),
+            "insufficient_count": len(insufficient_runs),
+            "untrained_count": max(0, len(products) - len(latest_runs)),
+            "avg_prophet_mae": avg_mae,
+            "avg_prophet_rmse": avg_rmse,
+            "avg_prophet_wape": avg_wape,
+            "avg_baseline_mae": avg_b_mae,
+            "avg_baseline_rmse": avg_b_rmse,
+            "avg_baseline_wape": avg_b_wape,
+        },
+        "products": product_summaries,
+        "recent_jobs": [
+            {
+                "id": j.id,
+                "status": j.status,
+                "total_products": j.total_products,
+                "completed_products": j.completed_products,
+                "failed_products": j.failed_products,
+                "message": j.message,
+                "started_at": j.started_at,
+                "finished_at": j.finished_at,
+            }
+            for j in recent_jobs
+        ],
+    }
