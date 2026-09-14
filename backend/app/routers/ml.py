@@ -237,3 +237,34 @@ def train_risk_classifier(db: Session = Depends(get_db)):
         "warning_message": run.warning_message,
         "trained_at": run.trained_at,
     }
+
+
+@router.get("/risk/summary")
+def get_risk_model_summary(db: Session = Depends(get_db)):
+    import json
+    run = db.query(RiskModelRun).order_by(RiskModelRun.id.desc()).first()
+    return {
+        "latest_run": (
+            {
+                "id": run.id,
+                "model_type": run.model_type,
+                "status": run.status,
+                "train_rows": run.train_rows,
+                "test_rows": run.test_rows,
+                "precision": run.precision,
+                "recall": run.recall,
+                "f1": run.f1,
+                "pr_auc": run.pr_auc,
+                "feature_importances": json.loads(run.feature_importances_json or "{}"),
+                "warning_message": run.warning_message,
+                "trained_at": run.trained_at,
+            }
+            if run
+            else None
+        )
+    }
+
+
+@router.post("/anomalies/scan")
+def scan_anomalies(db: Session = Depends(get_db)):
+    return run_anomaly_detection(db)
