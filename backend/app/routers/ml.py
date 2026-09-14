@@ -176,3 +176,44 @@ def get_product_forecast(product_id: int, db: Session = Depends(get_db)):
         .first()
     )
     return serialize_product_forecast(db, product, run)
+
+
+@router.get("/products/{product_id}/history")
+def get_product_model_history(product_id: int, db: Session = Depends(get_db)):
+    runs = (
+        db.query(ForecastModelRun)
+        .filter(ForecastModelRun.product_id == product_id)
+        .order_by(ForecastModelRun.trained_at.desc(), ForecastModelRun.id.desc())
+        .limit(15)
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "model_type": r.model_type,
+            "status": r.status,
+            "train_rows": r.train_rows,
+            "test_rows": r.test_rows,
+            "mae": r.mae,
+            "rmse": r.rmse,
+            "wape": r.wape,
+            "baseline_mae": r.baseline_mae,
+            "baseline_rmse": r.baseline_rmse,
+            "baseline_wape": r.baseline_wape,
+            "trend_direction": r.trend_direction,
+            "trained_at": r.trained_at,
+            "warning_message": r.warning_message,
+        }
+        for r in runs
+    ]
+
+
+@router.get("/risks")
+def get_stock_risks(warehouse_id: Optional[int] = Query(default=None), db: Session = Depends(get_db)):
+    risks = evaluate_inventory_risks(db, warehouse_id=warehouse_id)
+    return predict_stockout_probabilities(db, risks)
+
+
+@router.get("/forecast-winners")
+def forecast_winners(db: Session = Depends(get_db)):
+    return get_forecast_model_winners(db)
