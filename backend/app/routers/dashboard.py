@@ -86,3 +86,47 @@ def get_dashboard_overview(
         }
         for m in mv_q.limit(12).all()
     ]
+
+    # Aggregate last 30 days actual demand + next 30 days cached Prophet forecast
+    cutoff = date.today() - timedelta(days=30)
+    hist_q = (
+        db.query(DemandHistory.date, func.sum(DemandHistory.quantity))
+        .filter(DemandHistory.date >= cutoff)
+    )
+    if warehouse_id is not None:
+        hist_q = hist_q.filter(DemandHistory.warehouse_id == warehouse_id)
+    hist_rows = hist_q.group_by(DemandHistory.date).order_by(DemandHistory.date.asc()).all()
+
+    latest_runs = get_latest_trained_runs(db)
+    wh_product_ids = {r["product_id"] for r in risks}
+    run_ids = [
+        run.id
+        for pid, run in latest_runs.items()
+        if pid in wh_product_ids and run.status == "trained"
+    ]
+
+    forecast_series = []
+    if run_ids:
+        f_rows = (
+            db.query(
+                ForecastPoint.date,
+                func.sum(ForecastPoint.yhat),
+                func.sum(ForecastPoint.yhat_lower),
+                func.sum(ForecastPoint.yhat_upper),
+                func.sum(ForecastPoint.baseline_yhat),
+            )
+            .filter(ForecastPoint.run_id.in_(run_ids), ForecastPoint.kind == "forecast")
+            .group_by(ForecastPoint.date)
+            .order_by(ForecastPoint.date.asc())
+            .all()
+        )
+        forecast_series = [
+            {
+                "date": str(d),
+                "yhat": round(float(yh or 0), 1),
+                "yhat_lower": round(float(yl or 0), 1),
+                "yhat_upper": round(float(yu or 0), 1),
+                "baseline_yhat": round(float(by or 0), 1),
+            }
+            for d, yh, yl, yu, by in f_rows
+        ]
