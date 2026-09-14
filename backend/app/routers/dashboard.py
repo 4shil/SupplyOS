@@ -40,3 +40,25 @@ def get_dashboard_overview(
     db: Session = Depends(get_db),
 ):
     wh_query = db.query(Warehouse)
+    if warehouse_id is not None:
+        wh_query = wh_query.filter(Warehouse.id == warehouse_id)
+    warehouses = wh_query.all()
+
+    total_capacity = sum(w.capacity_units for w in warehouses)
+    inv_query = db.query(func.sum(InventoryRecord.quantity_on_hand)).filter(InventoryRecord.is_active == True)
+    if warehouse_id is not None:
+        inv_query = inv_query.filter(InventoryRecord.warehouse_id == warehouse_id)
+    total_units = int(inv_query.scalar() or 0)
+    utilization_pct = round((total_units / total_capacity) * 100.0, 1) if total_capacity > 0 else 0.0
+
+    order_q = db.query(Order).filter(Order.status.in_(["pending", "confirmed", "in_transit"]))
+    if warehouse_id is not None:
+        order_q = order_q.filter(Order.warehouse_id == warehouse_id)
+    active_orders = order_q.count()
+
+    risks = predict_stockout_probabilities(db, evaluate_inventory_risks(db, warehouse_id=warehouse_id))
+    fin = get_financial_overview(db, warehouse_id=warehouse_id)
+    open_anomalies = db.query(AnomalyAlert).filter(AnomalyAlert.status == "open").order_by(AnomalyAlert.detected_at.desc()).limit(6).all()
+    pending_approvals = db.query(ApprovalRequest).filter(ApprovalRequest.status == "pending").order_by(ApprovalRequest.id.desc()).limit(6).all()
+    pending_drafts = db.query(PurchaseOrderDraft).filter(PurchaseOrderDraft.status == "pending_approval").order_by(PurchaseOrderDraft.id.desc()).limit(6).all()
+    audit_timeline = db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(12).all()
