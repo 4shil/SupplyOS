@@ -335,3 +335,59 @@ def compare_purchasing_strategies(
     db: Session = Depends(get_db),
 ):
     return run_strategy_backtest(db, days=days, cycle_budget=cycle_budget)
+
+
+@router.post("/demand/import.csv")
+async def import_demand_csv(file: UploadFile = File(...), replace_existing: bool = Query(default=False), db: Session = Depends(get_db)):
+    raw = await file.read()
+    try:
+        text = raw.decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(text))
+        if not reader.fieldnames:
+            raise ValueError("Empty CSV file")
+        required = {"sku", "date", "quantity"}
+        missing = required - set(f.strip() for f in reader.fieldnames)
+        if missing:
+            raise ValueError(f"Missing required CSV columns: {', '.join(sorted(missing))}")
+
+        products_by_sku = {p.sku.upper(): p for p in db.query(Product).all()}
+        warehouses_by_code = {w.code.upper(): w for w in db.query(Warehouse).all()}
+        default_wh = next(iter(warehouses_by_code.values()), None)
+        if not default_wh:
+            raise ValueError("No warehouses initialized")
+
+        rows_to_add = []
+        affected_product_ids = set()
+        for row in reader:
+            sku = (row.get("sku") or "").strip().upper()
+            prod = products_by_sku.get(sku)
+            if not prod:
+                continue
+            dt = datetime.strptime((row.get("date") or "").strip(), "%Y-%m-%d").date()
+            qty = max(0, int(float(row.get("quantity") or 0)))
+            wh_code = (row.get("warehouse_code") or "").strip().upper()
+            wh = warehouses_by_code.get(wh_code, default_wh)
+            affected_product_ids.add(prod.id)
+            rows_to_add.append(
+                DemandHistory(
+                    warehouse_id=wh.id,
+                    product_id=prod.id,
+                    date=dt,
+                    quantity=qty,
+                    source="csv_import",
+                )
+            )
+
+        if not rows_to_add:
+            raise ValueError("No matching product SKUs found in uploaded demand CSV")
+
+        if replace_existing and affected_product_ids:
+            db.query(DemandHistory).filter(DemandHistory.product_id.in_(affected_product_ids)).delete(synchronize_session=False)
+
+        db.bulk_save_objects(rows_to_add)
+        db.commit()
+        return {"imported_rows": len(rows_to_add), "products_updated": len(affected_product_ids)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to import demand CSV: {exc}")
