@@ -56,3 +56,25 @@ def get_ml_overview(db: Session = Depends(get_db)):
     avg_rmse = round(sum(r.rmse for r in trained_runs if r.rmse is not None) / len(trained_runs), 2) if trained_runs else None
     avg_wape = round(sum(r.wape for r in trained_runs if r.wape is not None) / len(trained_runs), 2) if trained_runs else None
     avg_b_mae = round(sum(r.baseline_mae for r in trained_runs if r.baseline_mae is not None) / len(trained_runs), 2) if trained_runs else None
+    avg_b_rmse = round(sum(r.baseline_rmse for r in trained_runs if r.baseline_rmse is not None) / len(trained_runs), 2) if trained_runs else None
+    avg_b_wape = round(sum(r.baseline_wape for r in trained_runs if r.baseline_wape is not None) / len(trained_runs), 2) if trained_runs else None
+
+    product_summaries = []
+    for p in products:
+        run = latest_runs.get(p.id)
+        product_summaries.append({
+            "product_id": p.id,
+            "sku": p.sku,
+            "name": p.name,
+            "category": p.category,
+            "history_days": int(demand_counts.get(p.id, 0)),
+            "model_type": run.model_type if run else "prophet",
+            "model_status": run.status if run else "untrained",
+            "mae": run.mae if run else None,
+            "rmse": run.rmse if run else None,
+            "wape": run.wape if run else None,
+            "baseline_wape": run.baseline_wape if run else None,
+            "trend_direction": run.trend_direction if run else "unknown",
+            "trained_at": run.trained_at if run else None,
+            "warning_message": run.warning_message if run else None,
+        })
