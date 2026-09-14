@@ -209,3 +209,28 @@ def get_dashboard_overview(
                 "reason": r["recommendation_reason"],
                 "action_type": r["action_type"],
             })
+
+    upcoming_deliveries = [
+        {
+            "id": o.id,
+            "order_number": o.order_number,
+            "direction": o.direction,
+            "warehouse_id": o.warehouse_id,
+            "warehouse_name": o.warehouse.name if o.warehouse else "",
+            "counterpart_name": o.counterpart_name,
+            "destination_city": o.destination_city,
+            "expected_date": str(o.expected_date),
+            "status": o.status,
+            "total_qty": o.shipment.total_cargo_qty if o.shipment else sum(i.quantity for i in o.items),
+            "items_summary": ", ".join(f"{i.product.name} (×{i.quantity})" for i in o.items[:2]),
+        }
+        for o in order_q.order_by(Order.expected_date.asc()).limit(6).all()
+    ]
+
+    rack_health_counts = {
+        "healthy": sum(1 for r in risks if r["rack_color"] == "green"),
+        "low_soon": sum(1 for r in risks if r["rack_color"] == "yellow"),
+        "running_out": sum(1 for r in risks if r["rack_color"] == "red"),
+        "overstocked": sum(1 for r in risks if r["rack_color"] == "blue"),
+        "inactive": sum(1 for r in risks if r["rack_color"] == "grey"),
+    }
