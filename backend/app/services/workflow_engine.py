@@ -191,3 +191,36 @@ def _template_definitions() -> list[dict]:
             ],
         },
     ]
+
+
+def ensure_prebuilt_workflows(db: Session) -> None:
+    existing = {w.slug: w for w in db.query(Workflow).all()}
+    for tpl in _template_definitions():
+        if tpl["slug"] in existing:
+            wf = existing[tpl["slug"]]
+            # Keep built-in template node layouts updated if user hasn't modified node count/topology
+            try:
+                old_nodes = json.loads(wf.nodes_json)
+                if len(old_nodes) == len(tpl["nodes"]):
+                    pos_map = {n["id"]: n["position"] for n in tpl["nodes"]}
+                    for n in old_nodes:
+                        if n.get("id") in pos_map:
+                            n["position"] = pos_map[n["id"]]
+                    wf.nodes_json = json.dumps(old_nodes)
+            except Exception:
+                pass
+            continue
+        db.add(
+            Workflow(
+                slug=tpl["slug"],
+                name=tpl["name"],
+                description=tpl["description"],
+                template_key=tpl["template_key"],
+                is_active=True,
+                schedule_cron=tpl.get("schedule_cron"),
+                trigger_type=tpl["trigger_type"],
+                nodes_json=json.dumps(tpl["nodes"]),
+                edges_json=json.dumps(tpl["edges"]),
+            )
+        )
+    db.commit()
