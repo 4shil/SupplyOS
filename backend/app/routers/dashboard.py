@@ -234,3 +234,100 @@ def get_dashboard_overview(
         "overstocked": sum(1 for r in risks if r["rack_color"] == "blue"),
         "inactive": sum(1 for r in risks if r["rack_color"] == "grey"),
     }
+
+    is_demo = db.query(Product).filter(Product.is_demo == True).count() > 0
+    if trained_count == 0:
+        insights.append({
+            "level": "info",
+            "title": "Prophet ML models awaiting training",
+            "detail": "Stockout projections currently use historical average heuristics. Visit Model Training Centre to train Prophet models.",
+        })
+    else:
+        insights.append({
+            "level": "success",
+            "title": f"{trained_count} Prophet demand model(s) active",
+            "detail": "Forecast-driven coverage and reorder quantities are powered by locally persisted Prophet models.",
+        })
+
+    return {
+        "kpis": {
+            "total_inventory_units": total_units,
+            "total_capacity_units": total_capacity,
+            "capacity_utilization_pct": utilization_pct,
+            "active_orders_count": active_orders,
+            "predicted_shortages_count": len(shortages),
+            "critical_stockouts_count": critical_count,
+            "recommended_replenishments_count": len(restocks),
+            "trained_models_count": trained_count,
+        },
+        "shortage_alerts": shortages[:8],
+        "recommended_replenishments": sorted(restocks, key=lambda r: r["recommended_reorder_qty"], reverse=True)[:8],
+        "demand_history_30d": [{"date": str(d), "actual": int(q or 0)} for d, q in hist_rows],
+        "demand_forecast_30d": forecast_series,
+        "recent_activities": recent_movements,
+        "operational_insights": insights,
+        "actionable_recommendations": actionable_recommendations[:10],
+        "upcoming_deliveries": upcoming_deliveries,
+        "rack_health_counts": rack_health_counts,
+        "auto_refresh_active": active_job is not None,
+        "is_demo_dataset": is_demo,
+        "finance_summary": fin,
+        "open_anomalies": [
+            {
+                "id": a.id,
+                "category": a.category,
+                "severity": a.severity,
+                "title": a.title,
+                "explanation": a.explanation,
+                "detected_at": a.detected_at,
+            }
+            for a in open_anomalies
+        ],
+        "pending_approvals": [
+            {
+                "id": a.id,
+                "approval_type": a.approval_type,
+                "title": a.title,
+                "description": a.description,
+                "estimated_cost": a.estimated_cost,
+                "workflow_execution_id": a.workflow_execution_id,
+                "created_at": a.created_at,
+            }
+            for a in pending_approvals
+        ],
+        "prepared_po_drafts_count": len(pending_drafts),
+        "activity_timeline": [
+            {
+                "id": log.id,
+                "actor": log.actor,
+                "action": log.action,
+                "summary": log.summary,
+                "created_at": log.created_at,
+            }
+            for log in audit_timeline
+        ],
+        "recent_workflows": [
+            {
+                "id": w.id,
+                "workflow_name": w.workflow.name if w.workflow else "",
+                "status": w.status,
+                "summary": w.summary,
+                "started_at": w.started_at,
+            }
+            for w in recent_workflows
+        ],
+        "autopilot": get_autopilot_overview(db),
+        "prepared_po_drafts": [
+            {
+                "id": d.id,
+                "draft_number": d.draft_number,
+                "sku": d.product.sku if d.product else "",
+                "product_name": d.product.name if d.product else "",
+                "warehouse_name": d.warehouse.name if d.warehouse else "",
+                "quantity": d.quantity,
+                "total_cost": float(d.total_cost),
+                "reason": d.reason,
+            }
+            for d in pending_drafts
+        ],
+    }
