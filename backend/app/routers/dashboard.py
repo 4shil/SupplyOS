@@ -130,3 +130,30 @@ def get_dashboard_overview(
             }
             for d, yh, yl, yu, by in f_rows
         ]
+
+    # Operational insights derived strictly from live database + cached ML outputs
+    insights = []
+    if critical_count > 0:
+        top_crit = shortages[0]
+        insights.append({
+            "level": "critical",
+            "title": f"{critical_count} SKU(s) face imminent stockout",
+            "detail": (
+                f"{top_crit['sku']} ({top_crit['product_name']}) at {top_crit['warehouse_code']} has "
+                f"{top_crit['current_available']} available units (~{top_crit['coverage_days']}d coverage). "
+                f"Recommended order: {top_crit['recommended_reorder_qty']} units."
+            ),
+        })
+    if restocks:
+        total_rec_units = sum(r["recommended_reorder_qty"] for r in restocks)
+        insights.append({
+            "level": "warning",
+            "title": f"{len(restocks)} replenishment action(s) recommended",
+            "detail": f"Total suggested restock volume across monitored racks is {total_rec_units:,} units based on lead time and safety stock.",
+        })
+    if excess_count > 0:
+        insights.append({
+            "level": "info",
+            "title": f"{excess_count} rack(s) hold excess inventory",
+            "detail": "Overstocked blue-coded racks exceed 85% bin capacity or 75 days of demand coverage; pause replenishment for those SKUs.",
+        })
