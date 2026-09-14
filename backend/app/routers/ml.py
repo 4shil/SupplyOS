@@ -34,3 +34,25 @@ router = APIRouter(prefix="/api/ml", tags=["Machine Learning"])
 class TrainRequest(BaseModel):
     product_ids: Optional[list[int]] = None
     model_type: str = "prophet"  # "prophet" | "pytorch_gpu"
+
+
+@router.get("/overview")
+def get_ml_overview(db: Session = Depends(get_db)):
+    products = db.query(Product).order_by(Product.sku.asc()).all()
+    latest_runs = get_latest_trained_runs(db)
+
+    total_demand_rows = db.query(func.count(DemandHistory.id)).scalar() or 0
+    date_bounds = db.query(func.min(DemandHistory.date), func.max(DemandHistory.date)).first()
+    demand_counts = dict(
+        db.query(DemandHistory.product_id, func.count(DemandHistory.id))
+        .group_by(DemandHistory.product_id)
+        .all()
+    )
+
+    trained_runs = [r for r in latest_runs.values() if r.status == "trained"]
+    insufficient_runs = [r for r in latest_runs.values() if r.status == "insufficient_data"]
+
+    avg_mae = round(sum(r.mae for r in trained_runs if r.mae is not None) / len(trained_runs), 2) if trained_runs else None
+    avg_rmse = round(sum(r.rmse for r in trained_runs if r.rmse is not None) / len(trained_runs), 2) if trained_runs else None
+    avg_wape = round(sum(r.wape for r in trained_runs if r.wape is not None) / len(trained_runs), 2) if trained_runs else None
+    avg_b_mae = round(sum(r.baseline_mae for r in trained_runs if r.baseline_mae is not None) / len(trained_runs), 2) if trained_runs else None
