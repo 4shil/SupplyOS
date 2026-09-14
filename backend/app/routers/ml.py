@@ -307,3 +307,31 @@ def list_anomalies(status: Optional[str] = Query(default="open"), db: Session = 
             for a in q.limit(50).all()
         ],
     }
+
+
+@router.post("/anomalies/{alert_id}/resolve")
+def resolve_anomaly(alert_id: int, status: str = Query(default="reviewed"), db: Session = Depends(get_db)):
+    alert = db.query(AnomalyAlert).filter(AnomalyAlert.id == alert_id).first()
+    if not alert:
+        raise HTTPException(status_code=404, detail="Anomaly alert not found")
+    alert.status = status if status in ("reviewed", "dismissed", "open") else "reviewed"
+    db.commit()
+    return {"id": alert.id, "status": alert.status}
+
+
+@router.get("/optimize")
+def run_budget_optimization(
+    budget_limit: Optional[float] = Query(default=None),
+    warehouse_id: Optional[int] = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    return optimize_purchasing_plan(db, budget_limit=budget_limit, warehouse_id=warehouse_id)
+
+
+@router.get("/strategy-comparison")
+def compare_purchasing_strategies(
+    days: int = Query(default=60, ge=30, le=180),
+    cycle_budget: float = Query(default=55000.0, gt=0, le=5_000_000.0),
+    db: Session = Depends(get_db),
+):
+    return run_strategy_backtest(db, days=days, cycle_budget=cycle_budget)
