@@ -268,3 +268,42 @@ def get_risk_model_summary(db: Session = Depends(get_db)):
 @router.post("/anomalies/scan")
 def scan_anomalies(db: Session = Depends(get_db)):
     return run_anomaly_detection(db)
+
+
+@router.get("/anomalies")
+def list_anomalies(status: Optional[str] = Query(default="open"), db: Session = Depends(get_db)):
+    q = db.query(AnomalyAlert).order_by(AnomalyAlert.detected_at.desc())
+    if status and status != "all":
+        q = q.filter(AnomalyAlert.status == status)
+    latest_run = db.query(AnomalyModelRun).order_by(AnomalyModelRun.id.desc()).first()
+    return {
+        "benchmark": (
+            {
+                "label": "Synthetic Gaussian Calibration Check (Not Production Ground Truth)",
+                "samples_evaluated": latest_run.samples_evaluated,
+                "anomalies_flagged": latest_run.anomalies_flagged,
+                "precision": latest_run.precision,
+                "recall": latest_run.recall,
+                "f1": latest_run.f1,
+                "trained_at": latest_run.trained_at,
+            }
+            if latest_run
+            else None
+        ),
+        "alerts": [
+            {
+                "id": a.id,
+                "category": a.category,
+                "severity": a.severity,
+                "warehouse_id": a.warehouse_id,
+                "product_id": a.product_id,
+                "anomaly_score": a.anomaly_score,
+                "title": a.title,
+                "explanation": a.explanation,
+                "status": a.status,
+                "is_simulated": a.is_simulated,
+                "detected_at": a.detected_at,
+            }
+            for a in q.limit(50).all()
+        ],
+    }
