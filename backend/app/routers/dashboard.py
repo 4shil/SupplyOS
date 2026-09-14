@@ -62,3 +62,27 @@ def get_dashboard_overview(
     pending_approvals = db.query(ApprovalRequest).filter(ApprovalRequest.status == "pending").order_by(ApprovalRequest.id.desc()).limit(6).all()
     pending_drafts = db.query(PurchaseOrderDraft).filter(PurchaseOrderDraft.status == "pending_approval").order_by(PurchaseOrderDraft.id.desc()).limit(6).all()
     audit_timeline = db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(12).all()
+    recent_workflows = db.query(WorkflowExecution).order_by(WorkflowExecution.id.desc()).limit(5).all()
+    shortages = [r for r in risks if r["severity"] in ("critical", "high")]
+    critical_count = sum(1 for r in risks if r["severity"] == "critical")
+    restocks = [r for r in risks if r["recommended_reorder_qty"] > 0]
+    excess_count = sum(1 for r in risks if r["severity"] == "excess")
+
+    # Recent stock movements
+    mv_q = db.query(StockMovement).order_by(StockMovement.created_at.desc())
+    if warehouse_id is not None:
+        mv_q = mv_q.filter(StockMovement.warehouse_id == warehouse_id)
+    recent_movements = [
+        {
+            "id": m.id,
+            "warehouse_name": m.warehouse.name,
+            "sku": m.product.sku,
+            "product_name": m.product.name,
+            "movement_type": m.movement_type,
+            "quantity_delta": m.quantity_delta,
+            "quantity_after": m.quantity_after,
+            "reference": m.reference,
+            "created_at": m.created_at,
+        }
+        for m in mv_q.limit(12).all()
+    ]
