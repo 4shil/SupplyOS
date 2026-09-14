@@ -217,3 +217,23 @@ def get_stock_risks(warehouse_id: Optional[int] = Query(default=None), db: Sessi
 @router.get("/forecast-winners")
 def forecast_winners(db: Session = Depends(get_db)):
     return get_forecast_model_winners(db)
+
+
+@router.post("/risk/train")
+def train_risk_classifier(db: Session = Depends(get_db)):
+    run = train_lightgbm_risk_model(db)
+    import json
+    return {
+        "id": run.id,
+        "model_type": run.model_type,
+        "status": run.status,
+        "train_rows": run.train_rows,
+        "test_rows": run.test_rows,
+        "precision": run.precision,
+        "recall": run.recall,
+        "f1": run.f1,
+        "pr_auc": run.pr_auc,
+        "feature_importances": json.loads(run.feature_importances_json or "{}"),
+        "warning_message": run.warning_message,
+        "trained_at": run.trained_at,
+    }
