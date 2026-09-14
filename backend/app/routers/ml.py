@@ -145,3 +145,20 @@ def trigger_training(req: TrainRequest, background_tasks: BackgroundTasks, db: S
         "total_products": job.total_products,
         "message": job.message,
     }
+
+
+@router.get("/jobs/{job_id}")
+def get_training_job(job_id: str, db: Session = Depends(get_db)):
+    job = db.query(TrainingJob).filter(TrainingJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Training job not found")
+    return {
+        "id": job.id,
+        "status": job.status,
+        "total_products": job.total_products,
+        "completed_products": job.completed_products,
+        "failed_products": job.failed_products,
+        "message": job.message,
+        "started_at": job.started_at,
+        "finished_at": job.finished_at,
+    }
