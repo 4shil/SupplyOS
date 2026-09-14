@@ -119,3 +119,29 @@ def get_ml_overview(db: Session = Depends(get_db)):
             for j in recent_jobs
         ],
     }
+
+
+@router.post("/train")
+def trigger_training(req: TrainRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    if req.product_ids:
+        product_ids = [
+            p.id for p in db.query(Product.id).filter(Product.id.in_(req.product_ids)).all()
+        ]
+    else:
+        product_ids = [p.id for p in db.query(Product.id).order_by(Product.id.asc()).all()]
+
+    if not product_ids:
+        raise HTTPException(status_code=400, detail="No products found to train")
+
+    job = create_training_job(db, product_ids)
+    if req.model_type == "pytorch_gpu":
+        background_tasks.add_task(run_gpu_training_job_background, job.id, product_ids)
+    else:
+        background_tasks.add_task(run_training_job_background, job.id, product_ids)
+    return {
+        "job_id": job.id,
+        "status": job.status,
+        "model_type": req.model_type,
+        "total_products": job.total_products,
+        "message": job.message,
+    }
