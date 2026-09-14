@@ -1,0 +1,193 @@
+import json
+import time
+import uuid
+from collections import deque
+from datetime import date, timedelta
+from typing import Optional
+
+from sqlalchemy.orm import Session
+
+from app.models import (
+    ApprovalRequest,
+    AuditLog,
+    InventoryRecord,
+    Order,
+    OrderItem,
+    Product,
+    PurchaseOrderDraft,
+    Shipment,
+    StockMovement,
+    StockTransferRequest,
+    Workflow,
+    WorkflowExecution,
+    WorkflowNodeLog,
+    utcnow,
+)
+from app.schemas import OrderCreate, OrderItemInput
+from app.services.finance_service import get_financial_overview
+from app.services.optimizer_engine import optimize_purchasing_plan
+from app.services.order_service import create_order_with_shipment
+from app.services.supply_brain import predict_stockout_probabilities, run_anomaly_detection
+
+NODE_CATALOG = [
+    # Triggers
+    {"type": "trigger_manual", "category": "triggers", "label": "Manual Execution", "description": "Start workflow on demand or via Copilot."},
+    {"type": "trigger_schedule", "category": "triggers", "label": "Scheduled Check", "description": "Run automatically on a daily/hourly schedule."},
+    {"type": "trigger_customer_order", "category": "triggers", "label": "New Customer Order", "description": "Fires when an outbound order arrives."},
+    {"type": "trigger_stock_changed", "category": "triggers", "label": "Stock Level Changed", "description": "Fires after inventory additions or removals."},
+    {"type": "trigger_new_shipment", "category": "triggers", "label": "New Shipment", "description": "Fires when a supplier shipment is logged."},
+    {"type": "trigger_budget_updated", "category": "triggers", "label": "Budget Updated", "description": "Fires when monthly purchasing budget changes."},
+    # Intelligence
+    {"type": "intel_predict_demand", "category": "intelligence", "label": "Predict Product Demand", "description": "Load cached Prophet/ML 7d and 30d demand forecasts."},
+    {"type": "intel_stockout_risk", "category": "intelligence", "label": "Calculate Stockout Risk", "description": "Run LightGBM + forecast coverage stockout probabilities."},
+    {"type": "intel_detect_anomalies", "category": "intelligence", "label": "Detect Anomalies", "description": "Scan stock movements, demand spikes, and costs with Isolation Forest."},
+    {"type": "intel_predict_purchasing", "category": "intelligence", "label": "Predict Purchasing Needs", "description": "Estimate 30-day purchasing cost vs available budget."},
+    {"type": "intel_recommendations", "category": "intelligence", "label": "Generate Recommendations", "description": "Synthesize plain-language operational recommendations."},
+    # Logic
+    {"type": "logic_if_else", "category": "logic", "label": "If / Else Condition", "description": "Branch workflow based on shortages, shortfall, or anomalies."},
+    {"type": "logic_compare_values", "category": "logic", "label": "Compare Values", "description": "Compare a metric against a configured threshold."},
+    {"type": "logic_filter_products", "category": "logic", "label": "Filter Products", "description": "Filter SKUs by risk severity or overstock status."},
+    {"type": "logic_check_budget", "category": "logic", "label": "Check Available Budget", "description": "Check whether available funds cover unconstrained replenishment."},
+    {"type": "logic_evaluate_severity", "category": "logic", "label": "Evaluate Risk Severity", "description": "Classify findings into critical, high, medium, or low priority."},
+    # Optimization
+    {"type": "opt_optimize_budget", "category": "optimization", "label": "Optimize Purchasing Budget", "description": "Solve SciPy MILP to fit highest-impact purchases inside budget."},
+    {"type": "opt_calculate_replenishment", "category": "optimization", "label": "Calculate Replenishment Qty", "description": "Compute lead-time + safety-stock reorder quantities."},
+    {"type": "opt_prioritize_critical", "category": "optimization", "label": "Prioritize Critical Inventory", "description": "Rank SKUs by LightGBM stockout probability and margin."},
+    {"type": "opt_recommend_transfers", "category": "optimization", "label": "Recommend Stock Transfers", "description": "Identify overstocked shelves that can supply low-stock sites."},
+    # Actions
+    {"type": "action_create_po_draft", "category": "actions", "label": "Create Purchase Order Draft", "description": "Stage optimized PO drafts (requires manager approval before spend)."},
+    {"type": "action_generate_report", "category": "actions", "label": "Generate Inventory Report", "description": "Write an executive summary briefing into the audit timeline."},
+    {"type": "action_create_transfer_request", "category": "actions", "label": "Create Stock Transfer Request", "description": "Stage an inter-warehouse transfer request for approval."},
+    {"type": "action_notify_manager", "category": "actions", "label": "Notify Warehouse Manager", "description": "Post a high-priority operational alert to Overview."},
+    {"type": "action_budget_recommendation", "category": "actions", "label": "Budget Adjustment Suggestion", "description": "Prepare a budget top-up or reallocation proposal."},
+    # Human Approval
+    {"type": "approval_purchase", "category": "approval", "label": "Request Purchase Approval", "description": "Pause workflow until manager approves staged PO drafts."},
+    {"type": "approval_transfer", "category": "approval", "label": "Confirm Stock Transfer", "description": "Pause workflow until manager confirms warehouse stock transfer."},
+    {"type": "approval_budget", "category": "approval", "label": "Approve Budget Allocation", "description": "Pause workflow until manager approves budget adjustment."},
+]
+
+VALID_NODE_TYPES = {n["type"]: n for n in NODE_CATALOG}
+
+
+def _template_definitions() -> list[dict]:
+    return [
+        {
+            "slug": "intelligent-replenishment",
+            "name": "Intelligent Replenishment",
+            "template_key": "intelligent_replenishment",
+            "trigger_type": "manual",
+            "schedule_cron": "0 7 * * *",
+            "description": "Predict demand, detect stockout risks, optimize purchasing within budget via MILP, and prepare PO drafts for manager approval.",
+            "nodes": [
+                {"id": "n1", "type": "trigger_manual", "label": "Daily / Manual Trigger", "position": {"x": 40, "y": 40}, "config": {}},
+                {"id": "n2", "type": "intel_predict_demand", "label": "Predict Product Demand", "position": {"x": 325, "y": 40}, "config": {}},
+                {"id": "n3", "type": "intel_stockout_risk", "label": "LightGBM Risk Scoring", "position": {"x": 610, "y": 40}, "config": {"min_prob": 35}},
+                {"id": "n4", "type": "logic_check_budget", "label": "Check Available Budget", "position": {"x": 895, "y": 40}, "config": {}},
+                {"id": "n5", "type": "opt_optimize_budget", "label": "SciPy Budget Optimizer", "position": {"x": 40, "y": 225}, "config": {}},
+                {"id": "n6", "type": "action_create_po_draft", "label": "Draft Purchase Orders", "position": {"x": 325, "y": 225}, "config": {"max_drafts": 6}},
+                {"id": "n7", "type": "approval_purchase", "label": "Manager Purchase Approval", "position": {"x": 610, "y": 225}, "config": {}},
+            ],
+            "edges": [
+                {"id": "e1-2", "source": "n1", "target": "n2"},
+                {"id": "e2-3", "source": "n2", "target": "n3"},
+                {"id": "e3-4", "source": "n3", "target": "n4"},
+                {"id": "e4-5", "source": "n4", "target": "n5"},
+                {"id": "e5-6", "source": "n5", "target": "n6"},
+                {"id": "e6-7", "source": "n6", "target": "n7"},
+            ],
+        },
+        {
+            "slug": "budget-guardian",
+            "name": "Budget Guardian",
+            "template_key": "budget_guardian",
+            "trigger_type": "budget_updated",
+            "schedule_cron": "0 8 * * *",
+            "description": "Forecast 30-day purchasing expenses against your active budget and warn managers before funds run short.",
+            "nodes": [
+                {"id": "n1", "type": "trigger_budget_updated", "label": "Budget / Daily Check", "position": {"x": 40, "y": 130}, "config": {}},
+                {"id": "n2", "type": "intel_predict_purchasing", "label": "Forecast 30d Spend", "position": {"x": 325, "y": 130}, "config": {}},
+                {"id": "n3", "type": "logic_if_else", "label": "Budget Shortfall > 0?", "position": {"x": 610, "y": 130}, "config": {"field": "budget_shortfall", "op": ">", "value": 0}},
+                {"id": "n4", "type": "action_budget_recommendation", "label": "Recommend Budget Adjustment", "position": {"x": 895, "y": 40}, "config": {}},
+                {"id": "n5", "type": "approval_budget", "label": "Approve Budget Increase", "position": {"x": 895, "y": 215}, "config": {}},
+                {"id": "n6", "type": "action_generate_report", "label": "Log Healthy Budget Status", "position": {"x": 610, "y": 285}, "config": {}},
+            ],
+            "edges": [
+                {"id": "e1-2", "source": "n1", "target": "n2"},
+                {"id": "e2-3", "source": "n2", "target": "n3"},
+                {"id": "e3-4", "source": "n3", "target": "n4", "condition": "true", "label": "Shortfall"},
+                {"id": "e4-5", "source": "n4", "target": "n5"},
+                {"id": "e3-6", "source": "n3", "target": "n6", "condition": "false", "label": "Sufficient"},
+            ],
+        },
+        {
+            "slug": "inventory-watchdog",
+            "name": "Inventory Watchdog",
+            "template_key": "inventory_watchdog",
+            "trigger_type": "stock_changed",
+            "schedule_cron": "*/30 * * * *",
+            "description": "Scan stock movements and demand spikes with Isolation Forest and notify warehouse managers of unusual activity.",
+            "nodes": [
+                {"id": "n1", "type": "trigger_stock_changed", "label": "Stock Activity Trigger", "position": {"x": 40, "y": 110}, "config": {}},
+                {"id": "n2", "type": "intel_detect_anomalies", "label": "Isolation Forest Scan", "position": {"x": 325, "y": 110}, "config": {}},
+                {"id": "n3", "type": "logic_evaluate_severity", "label": "Evaluate Alert Severity", "position": {"x": 610, "y": 110}, "config": {}},
+                {"id": "n4", "type": "action_notify_manager", "label": "Notify Manager", "position": {"x": 895, "y": 110}, "config": {}},
+            ],
+            "edges": [
+                {"id": "e1-2", "source": "n1", "target": "n2"},
+                {"id": "e2-3", "source": "n2", "target": "n3"},
+                {"id": "e3-4", "source": "n3", "target": "n4"},
+            ],
+        },
+        {
+            "slug": "supplier-intelligence",
+            "name": "Supplier Intelligence",
+            "template_key": "supplier_intelligence",
+            "trigger_type": "new_shipment",
+            "description": "Detect supplier price deviations or delivery delays and summarize supplier reliability risks.",
+            "nodes": [
+                {"id": "n1", "type": "trigger_new_shipment", "label": "Shipment Event", "position": {"x": 60, "y": 110}, "config": {}},
+                {"id": "n2", "type": "intel_detect_anomalies", "label": "Check Price & Delay Anomalies", "position": {"x": 350, "y": 110}, "config": {}},
+                {"id": "n3", "type": "action_generate_report", "label": "Supplier Risk Report", "position": {"x": 640, "y": 110}, "config": {}},
+            ],
+            "edges": [
+                {"id": "e1-2", "source": "n1", "target": "n2"},
+                {"id": "e2-3", "source": "n2", "target": "n3"},
+            ],
+        },
+        {
+            "slug": "overstock-prevention",
+            "name": "Overstock Prevention",
+            "template_key": "overstock_prevention",
+            "trigger_type": "schedule",
+            "description": "Identify overstocked shelves and declining demand, then propose warehouse transfers for manager sign-off.",
+            "nodes": [
+                {"id": "n1", "type": "trigger_schedule", "label": "Weekly Review", "position": {"x": 40, "y": 40}, "config": {}},
+                {"id": "n2", "type": "logic_filter_products", "label": "Find Overstocked SKUs", "position": {"x": 325, "y": 40}, "config": {"rack_color": "blue"}},
+                {"id": "n3", "type": "opt_recommend_transfers", "label": "Plan Warehouse Transfers", "position": {"x": 610, "y": 40}, "config": {}},
+                {"id": "n4", "type": "action_create_transfer_request", "label": "Stage Transfer Request", "position": {"x": 40, "y": 225}, "config": {}},
+                {"id": "n5", "type": "approval_transfer", "label": "Confirm Stock Transfer", "position": {"x": 325, "y": 225}, "config": {}},
+            ],
+            "edges": [
+                {"id": "e1-2", "source": "n1", "target": "n2"},
+                {"id": "e2-3", "source": "n2", "target": "n3"},
+                {"id": "e3-4", "source": "n3", "target": "n4"},
+                {"id": "e4-5", "source": "n4", "target": "n5"},
+            ],
+        },
+        {
+            "slug": "daily-warehouse-briefing",
+            "name": "Daily Warehouse Briefing",
+            "template_key": "daily_warehouse_briefing",
+            "trigger_type": "schedule",
+            "description": "Summarize demand predictions, financial budget health, and top operational recommendations.",
+            "nodes": [
+                {"id": "n1", "type": "trigger_schedule", "label": "Morning Schedule", "position": {"x": 60, "y": 110}, "config": {}},
+                {"id": "n2", "type": "intel_recommendations", "label": "Compile Daily Intelligence", "position": {"x": 350, "y": 110}, "config": {}},
+                {"id": "n3", "type": "action_generate_report", "label": "Publish Daily Briefing", "position": {"x": 640, "y": 110}, "config": {}},
+            ],
+            "edges": [
+                {"id": "e1-2", "source": "n1", "target": "n2"},
+                {"id": "e2-3", "source": "n2", "target": "n3"},
+            ],
+        },
+    ]
