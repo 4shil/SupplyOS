@@ -183,3 +183,29 @@ def get_dashboard_overview(
                 background_tasks.add_task(run_gpu_training_job_background, job.id, needs_refresh)
             else:
                 background_tasks.add_task(run_training_job_background, job.id, needs_refresh)
+
+    # Plain-language actionable recommendations for ordinary warehouse staff
+    actionable_recommendations = []
+    for r in risks:
+        if r["severity"] in ("critical", "high") or r["recommended_reorder_qty"] > 0 or r["rack_color"] == "blue" or r["trend_direction"] == "increasing":
+            actionable_recommendations.append({
+                "inventory_record_id": r["inventory_record_id"],
+                "product_id": r["product_id"],
+                "sku": r["sku"],
+                "product_name": r["product_name"],
+                "warehouse_id": r["warehouse_id"],
+                "warehouse_name": r["warehouse_name"],
+                "aisle": r["aisle"],
+                "rack": r["rack"],
+                "current_available": r["current_available"],
+                "incoming_qty": r["incoming_qty"],
+                "supplier_id": r["supplier_id"],
+                "supplier_name": r["supplier_name"],
+                "recommended_reorder_qty": r["recommended_reorder_qty"],
+                "severity": r["severity"],
+                "rack_color": r["rack_color"],
+                "headline": r["plain_headline"],
+                "explanation": r["plain_explanation"],
+                "reason": r["recommendation_reason"],
+                "action_type": r["action_type"],
+            })
