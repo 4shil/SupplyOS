@@ -162,3 +162,17 @@ def get_training_job(job_id: str, db: Session = Depends(get_db)):
         "started_at": job.started_at,
         "finished_at": job.finished_at,
     }
+
+
+@router.get("/products/{product_id}/forecast")
+def get_product_forecast(product_id: int, db: Session = Depends(get_db)):
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    run = (
+        db.query(ForecastModelRun)
+        .filter(ForecastModelRun.product_id == product_id)
+        .order_by(ForecastModelRun.trained_at.desc(), ForecastModelRun.id.desc())
+        .first()
+    )
+    return serialize_product_forecast(db, product, run)
