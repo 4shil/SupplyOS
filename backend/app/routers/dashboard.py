@@ -157,3 +157,29 @@ def get_dashboard_overview(
             "title": f"{excess_count} rack(s) hold excess inventory",
             "detail": "Overstocked blue-coded racks exceed 85% bin capacity or 75 days of demand coverage; pause replenishment for those SKUs.",
         })
+    trained_count = len(run_ids)
+
+    # AI-first automatic forecast refresh: if products have >= 30 days of demand
+    # and no trained model yet (or older than 24h), schedule a background refresh once.
+    active_job = db.query(TrainingJob).filter(TrainingJob.status.in_(["queued", "running"])).first()
+    if not active_job:
+        stale_cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+        demand_counts = dict(
+            db.query(DemandHistory.product_id, func.count(DemandHistory.id))
+            .group_by(DemandHistory.product_id)
+            .all()
+        )
+        needs_refresh = []
+        for pid, days in demand_counts.items():
+            if days < settings.min_training_days:
+                continue
+            r = latest_runs.get(pid)
+            if not r or (r.status == "trained" and r.trained_at.replace(tzinfo=timezone.utc) < stale_cutoff):
+                needs_refresh.append(pid)
+        if needs_refresh:
+            job = create_training_job(db, needs_refresh)
+            hw = get_compute_hardware_status()
+            if hw.get("gpu_available"):
+                background_tasks.add_task(run_gpu_training_job_background, job.id, needs_refresh)
+            else:
+                background_tasks.add_task(run_training_job_background, job.id, needs_refresh)
