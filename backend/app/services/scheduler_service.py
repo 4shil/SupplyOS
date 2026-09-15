@@ -72,3 +72,36 @@ def recover_interrupted_executions(db: Session) -> int:
     if stale:
         db.commit()
     return len(stale)
+
+
+def run_scheduler_tick(db: Session, *, now: Optional[datetime] = None) -> dict:
+    """Execute scheduled cron workflows & periodic Autopilot cycles with minute-level deduplication."""
+    cur = now or datetime.now(timezone.utc)
+    slot = cur.strftime("%Y%m%d%H%M")
+    triggered_workflows: list[int] = []
+
+    scheduled_wfs = (
+        db.query(Workflow)
+        .filter(Workflow.is_active == True, Workflow.schedule_cron.isnot(None))
+        .all()
+    )
+    for wf in scheduled_wfs:
+        if cron_matches(wf.schedule_cron, cur):
+            idem = f"cron:{wf.id}:{slot}"
+            existing = db.query(WorkflowExecution).filter(WorkflowExecution.idempotency_key == idem).first()
+            if existing is None:
+                execute_workflow(db, wf.id, trigger_source="scheduler", idempotency_key=idem)
+                triggered_workflows.append(wf.id)
+
+    autopilot_ran = False
+    cfg: AutopilotConfig = get_or_create_autopilot_config(db)
+    if cfg.enabled:
+        last_at = cfg.last_run_at
+        if last_at is not None and last_at.tzinfo is None:
+            last_at = last_at.replace(tzinfo=timezone.utc)
+        due = last_at is None or (cur - last_at).total_seconds() >= (cfg.interval_minutes * 60)
+        if due:
+            run_autopilot_cycle(db, trigger_source="scheduler")
+            autopilot_ran = True
+
+    return {"triggered_workflows": triggered_workflows, "autopilot_ran": autopilot_ran}
