@@ -54,3 +54,21 @@ def cron_matches(cron_expr: Optional[str], dt: datetime) -> bool:
         )
     except ValueError:
         return False
+
+
+def recover_interrupted_executions(db: Session) -> int:
+    """Safely mark any stale `running` workflow executions interrupted by crash/restart."""
+    cutoff = utcnow() - timedelta(minutes=3)
+    stale = (
+        db.query(WorkflowExecution)
+        .filter(WorkflowExecution.status == "running", WorkflowExecution.started_at < cutoff)
+        .all()
+    )
+    for ex in stale:
+        ex.status = "failed"
+        ex.error_message = "Recovered after unexpected application restart"
+        ex.summary = "Interrupted by restart; safe to re-run."
+        ex.finished_at = utcnow()
+    if stale:
+        db.commit()
+    return len(stale)
