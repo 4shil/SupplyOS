@@ -291,3 +291,32 @@ def _execute_node(db: Session, node: dict, ctx: dict, execution: WorkflowExecuti
         ctx["at_risk"] = at_risk
         ctx["critical_count"] = sum(1 for r in at_risk if r["rack_color"] == "red")
         return "completed", f"Flagged {len(at_risk)} SKUs at risk ({ctx['critical_count']} critical).", {"at_risk_count": len(at_risk), "critical": ctx["critical_count"]}
+
+    if ntype == "intel_detect_anomalies":
+        res = run_anomaly_detection(db)
+        ctx["anomaly_result"] = res
+        ctx["anomaly_count"] = res["anomalies_flagged"]
+        return "completed", f"Scanned {res['samples_evaluated']} SKUs; flagged {res['anomalies_flagged']} reviewable alert(s).", {"anomalies": res["anomalies_flagged"]}
+
+    if ntype in ("intel_predict_purchasing", "logic_check_budget"):
+        fin = get_financial_overview(db)
+        ctx["finance"] = fin
+        ctx["available_budget"] = fin["budget"]["available_budget"]
+        ctx["expected_30d_cost"] = fin["predictive"]["expected_30d_purchase_cost"]
+        ctx["budget_shortfall"] = fin["predictive"]["budget_shortfall"]
+        branch = "true" if ctx["budget_shortfall"] > 0 else "false"
+        if ntype == "logic_check_budget":
+            return (
+                "completed",
+                f"Available budget ₹{ctx['available_budget']:,.0f} vs ₹{ctx['expected_30d_cost']:,.0f} needed (shortfall ₹{ctx['budget_shortfall']:,.0f}).",
+                {"available_budget": ctx["available_budget"], "budget_shortfall": ctx["budget_shortfall"], "_branch": "true"},
+            )
+        return "completed", f"30-day predicted purchasing spend: ₹{ctx['expected_30d_cost']:,.0f} (shortfall ₹{ctx['budget_shortfall']:,.0f}).", {"branch": branch, **fin["predictive"]}
+
+    if ntype == "intel_recommendations":
+        risks = predict_stockout_probabilities(db)
+        fin = get_financial_overview(db)
+        ctx["risks"] = risks
+        ctx["finance"] = fin
+        top = [r["plain_headline"] for r in risks if r["rack_color"] in ("red", "yellow")][:3]
+        return "completed", f"Compiled daily briefing with {len(top)} priority recommendation(s).", {"highlights": top}
