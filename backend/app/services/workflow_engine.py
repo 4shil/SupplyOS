@@ -699,3 +699,43 @@ def execute_workflow(
         db.commit()
         db.refresh(execution)
         return execution
+
+
+def cancel_workflow_execution(db: Session, execution_id: int) -> WorkflowExecution:
+    ex = db.query(WorkflowExecution).filter(WorkflowExecution.id == execution_id).first()
+    if not ex:
+        raise ValueError(f"Execution {execution_id} not found")
+    if ex.status in ("completed", "failed", "cancelled"):
+        return ex
+
+    now = utcnow()
+    pending_reqs = (
+        db.query(ApprovalRequest)
+        .filter(ApprovalRequest.workflow_execution_id == ex.id, ApprovalRequest.status == "pending")
+        .all()
+    )
+    for req in pending_reqs:
+        req.status = "rejected"
+        req.decided_at = now
+        payload = json.loads(req.payload_json or "{}")
+        for did in payload.get("draft_ids", []):
+            draft = db.query(PurchaseOrderDraft).filter(PurchaseOrderDraft.id == did).first()
+            if draft and draft.status == "pending_approval":
+                draft.status = "rejected"
+                draft.decided_at = now
+
+    ex.status = "cancelled"
+    ex.summary = "Cancelled by user (pending approvals closed)."
+    ex.finished_at = now
+    db.add(
+        AuditLog(
+            actor="user",
+            action="workflow_cancelled",
+            entity_type="workflow_execution",
+            entity_id=str(ex.id),
+            summary=f"Cancelled workflow execution #{ex.id}",
+        )
+    )
+    db.commit()
+    db.refresh(ex)
+    return ex
