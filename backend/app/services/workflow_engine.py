@@ -673,3 +673,29 @@ def execute_workflow(
     active_nodes = {nid for nid, deg in indeg.items() if deg == 0}
     queue = deque([nid for nid, deg in indeg.items() if deg == 0])
     ctx: dict = {}
+
+    try:
+        _run_dag_loop(db, wf, execution, nodes, edges, queue, active_nodes, indeg, ctx)
+        db.add(
+            AuditLog(
+                actor="supplyflow",
+                action="workflow_executed",
+                entity_type="workflow_execution",
+                entity_id=str(execution.id),
+                summary=f"[{wf.name}] {execution.summary}",
+            )
+        )
+        db.commit()
+        db.refresh(execution)
+        return execution
+
+    except Exception as exc:
+        db.rollback()
+        execution.status = "failed"
+        execution.error_message = str(exc)
+        execution.summary = f"Execution failed: {exc}"
+        execution.finished_at = utcnow()
+        db.add(execution)
+        db.commit()
+        db.refresh(execution)
+        return execution
