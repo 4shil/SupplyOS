@@ -918,3 +918,32 @@ def decide_approval_request(db: Session, approval_id: int, approve: bool) -> App
         cur = get_active_budget(db)
         inc = float(payload.get("recommended_increase", 50000.0))
         set_budget(db, name=cur.name, total_budget=cur.total_budget + inc, period_type=cur.period_type, start_date=cur.start_date, end_date=cur.end_date)
+
+    req.status = "approved"
+    req.decided_at = now
+    # Sync any linked AutopilotDecision record
+    from app.models import AutopilotDecision
+    for ap_dec in db.query(AutopilotDecision).filter(AutopilotDecision.approval_request_id == req.id).all():
+        ap_dec.status = "approved"
+
+    if req.workflow_execution_id:
+        ex = db.query(WorkflowExecution).filter(WorkflowExecution.id == req.workflow_execution_id).first()
+        if ex and ex.status in ("waiting_approval", "paused"):
+            db.add(
+                WorkflowNodeLog(
+                    execution_id=ex.id,
+                    node_id="approval_completed",
+                    node_label="Manager Approval Granted",
+                    node_category="approval",
+                    status="completed",
+                    output_summary=f"Authorized and committed: {req.title}",
+                    duration_ms=1,
+                )
+            )
+            db.flush()
+            _continue_from_resume_state(db, ex, f"Approved by manager: {req.title}")
+
+    db.add(AuditLog(actor="user", action="approval_granted", entity_type="approval_request", entity_id=str(req.id), summary=f"Approved: {req.title}"))
+    db.commit()
+    db.refresh(req)
+    return req
