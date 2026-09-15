@@ -435,3 +435,39 @@ def _execute_node(db: Session, node: dict, ctx: dict, execution: WorkflowExecuti
             })
         ctx["staged_drafts"] = drafts
         return "completed", f"Staged {len(drafts)} Purchase Order Draft(s) awaiting manager approval.", {"drafts": len(drafts), "total_cost": sum(d["total_cost"] for d in drafts)}
+
+    if ntype == "action_create_transfer_request":
+        transfers = ctx.get("recommended_transfers") or []
+        created = []
+        for tr in transfers[:3]:
+            req = StockTransferRequest(
+                transfer_number=f"TRF-{uuid.uuid4().hex[:6].upper()}",
+                from_warehouse_id=tr["from_warehouse_id"],
+                to_warehouse_id=tr["to_warehouse_id"],
+                product_id=tr["product_id"],
+                quantity=tr["quantity"],
+                status="pending_approval",
+                reason="Overstock rebalancing transfer prepared by SupplyFlow.",
+            )
+            db.add(req)
+            db.flush()
+            created.append({"id": req.id, "transfer_number": req.transfer_number, "quantity": req.quantity})
+        ctx["staged_transfers"] = created
+        return "completed", f"Staged {len(created)} stock transfer request(s).", {"transfers": len(created)}
+
+    if ntype in ("action_generate_report", "action_notify_manager", "action_budget_recommendation"):
+        summary_msg = (
+            f"Budget shortfall alert: ₹{ctx.get('budget_shortfall', 0):,.0f} extra needed."
+            if ntype == "action_budget_recommendation"
+            else f"Operational report generated ({ctx.get('anomaly_count', 0)} anomaly alerts, {ctx.get('critical_count', 0)} critical SKUs)."
+        )
+        db.add(
+            AuditLog(
+                actor="supplyflow",
+                action=ntype,
+                entity_type="workflow_execution",
+                entity_id=str(execution.id),
+                summary=summary_msg,
+            )
+        )
+        return "completed", summary_msg, {"logged": True}
