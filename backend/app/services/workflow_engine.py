@@ -772,3 +772,45 @@ def resume_paused_execution(db: Session, execution_id: int) -> WorkflowExecution
         db.refresh(ex)
         return ex
     return _continue_from_resume_state(db, ex, "Resumed execution")
+
+
+def _continue_from_resume_state(db: Session, ex: WorkflowExecution, note: str) -> WorkflowExecution:
+    wf = ex.workflow
+    saved_ctx = json.loads(ex.context_json or "{}")
+    rs = saved_ctx.pop("_resume_state", None)
+    if not wf or not rs:
+        ex.status = "completed"
+        ex.summary = note
+        ex.finished_at = utcnow()
+        db.commit()
+        db.refresh(ex)
+        return ex
+
+    nodes = json.loads(wf.nodes_json)
+    edges = json.loads(wf.edges_json)
+    queue = deque(rs.get("queue", []))
+    active_nodes = set(rs.get("active_nodes", []))
+    indeg = {k: int(v) for k, v in rs.get("indeg", {}).items()}
+    paused_nid = rs.get("paused_node_id")
+
+    # Unlock edges directly downstream of paused node
+    for e in edges:
+        if e["source"] == paused_nid:
+            cond = e.get("condition")
+            if cond is None or cond == "true":
+                active_nodes.add(e["target"])
+            # Note: target was already decremented when paused_nid completed in loop
+            if indeg.get(e["target"], 0) <= 0 and e["target"] not in queue:
+                queue.append(e["target"])
+
+    if queue:
+        ex.status = "running"
+        _run_dag_loop(db, wf, ex, nodes, edges, queue, active_nodes, indeg, saved_ctx)
+    else:
+        ex.context_json = json.dumps(saved_ctx, default=str)
+        ex.status = "completed"
+        ex.summary = note
+        ex.finished_at = utcnow()
+    db.commit()
+    db.refresh(ex)
+    return ex
