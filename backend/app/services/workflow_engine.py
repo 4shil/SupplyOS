@@ -651,3 +651,25 @@ def execute_workflow(
             return existing
 
     nodes = json.loads(wf.nodes_json)
+    edges = json.loads(wf.edges_json)
+    errors = validate_workflow_graph(nodes, edges)
+    if errors:
+        raise ValueError("Invalid workflow graph: " + "; ".join(errors))
+
+    execution = WorkflowExecution(
+        workflow_id=wf.id,
+        trigger_source=trigger_source,
+        idempotency_key=idempotency_key,
+        status="running",
+        summary=f"Running {wf.name}...",
+    )
+    db.add(execution)
+    db.flush()
+
+    indeg: dict[str, int] = {n["id"]: 0 for n in nodes}
+    for e in edges:
+        indeg[e["target"]] += 1
+
+    active_nodes = {nid for nid, deg in indeg.items() if deg == 0}
+    queue = deque([nid for nid, deg in indeg.items() if deg == 0])
+    ctx: dict = {}
