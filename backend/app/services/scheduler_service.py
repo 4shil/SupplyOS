@@ -105,3 +105,32 @@ def run_scheduler_tick(db: Session, *, now: Optional[datetime] = None) -> dict:
             autopilot_ran = True
 
     return {"triggered_workflows": triggered_workflows, "autopilot_ran": autopilot_ran}
+
+
+def dispatch_event_workflows(db: Session, trigger_type: str, event_tag: str = "") -> list[int]:
+    """Run active event-driven workflows matching `trigger_type` (`stock_changed`, `new_order`, `budget_updated`)."""
+    now = datetime.now(timezone.utc)
+    slot = now.strftime("%Y%m%d%H%M")
+    matching = (
+        db.query(Workflow)
+        .filter(Workflow.is_active == True, Workflow.trigger_type == trigger_type)
+        .all()
+    )
+    executed_ids: list[int] = []
+    for wf in matching:
+        idem = f"evt:{trigger_type}:{wf.id}:{slot}"
+        existing = db.query(WorkflowExecution).filter(WorkflowExecution.idempotency_key == idem).first()
+        if existing is None:
+            ex = execute_workflow(db, wf.id, trigger_source=f"event:{trigger_type}", idempotency_key=idem)
+            executed_ids.append(ex.id)
+    if executed_ids:
+        db.add(
+            AuditLog(
+                actor="supplyflow",
+                action="event_triggered",
+                entity_type="workflow",
+                summary=f"Event `{trigger_type}` ({event_tag}) triggered {len(executed_ids)} workflow execution(s).",
+            )
+        )
+        db.commit()
+    return executed_ids
