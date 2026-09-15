@@ -527,3 +527,25 @@ def _execute_node(db: Session, node: dict, ctx: dict, execution: WorkflowExecuti
 
 def _serialize_ctx_for_storage(ctx: dict) -> dict:
     return {k: v for k, v in ctx.items() if k != "risks"}
+
+
+def _run_dag_loop(
+    db: Session,
+    wf: Workflow,
+    execution: WorkflowExecution,
+    nodes: list[dict],
+    edges: list[dict],
+    queue: deque,
+    active_nodes: set[str],
+    indeg: dict[str, int],
+    ctx: dict,
+) -> None:
+    node_map = {n["id"]: n for n in nodes}
+    adj: dict[str, list[dict]] = {n["id"]: [] for n in nodes}
+    for e in edges:
+        if e["source"] in adj:
+            adj[e["source"]].append(e)
+
+    paused_for_approval = False
+    paused_node_id: Optional[str] = None
+    last_summary = execution.summary or ""
