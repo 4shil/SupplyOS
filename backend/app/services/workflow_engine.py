@@ -345,3 +345,60 @@ def _execute_node(db: Session, node: dict, ctx: dict, execution: WorkflowExecuti
         count = int(ctx.get("anomaly_count", 0))
         sev = "high" if count >= 3 else ("medium" if count >= 1 else "low")
         return "completed", f"Operational alert severity assessed as {sev.upper()} ({count} alert(s)).", {"severity": sev}
+
+    if ntype == "opt_optimize_budget":
+        budget_override = cfg.get("budget_limit")
+        plan = optimize_purchasing_plan(db, budget_limit=float(budget_override) if budget_override else None)
+        ctx["optimization_plan"] = plan
+        return (
+            "completed",
+            f"MILP selected {len(plan['recommended_items'])} SKU(s) totaling ₹{plan['total_recommended_cost']:,.0f} "
+            f"(deferred {len(plan['deferred_items'])}, budget limit ₹{plan['budget_limit']:,.0f}).",
+            {
+                "recommended_count": len(plan["recommended_items"]),
+                "deferred_count": len(plan["deferred_items"]),
+                "total_cost": plan["total_recommended_cost"],
+                "remaining_budget": plan["remaining_budget"],
+            },
+        )
+
+    if ntype == "opt_recommend_transfers":
+        risks = ctx.get("risks") or predict_stockout_probabilities(db)
+        by_product: dict[int, list[dict]] = {}
+        for r in risks:
+            if r.get("is_active"):
+                by_product.setdefault(r["product_id"], []).append(r)
+
+        transfers = []
+        for pid, slots in by_product.items():
+            if len(slots) < 2:
+                continue
+            donors = [
+                s for s in slots
+                if (s["rack_color"] == "blue" or s["current_available"] > max(60, s["min_stock_threshold"] * 2))
+            ]
+            recipients = [
+                s for s in slots
+                if s["rack_color"] in ("red", "yellow") and s["recommended_reorder_qty"] > 0
+            ]
+            for dst in recipients:
+                donor = next((d for d in donors if d["warehouse_id"] != dst["warehouse_id"] and d["current_available"] > 20), None)
+                if donor:
+                    surplus = max(0, donor["current_available"] - max(donor["min_stock_threshold"], 25))
+                    move_qty = min(surplus, dst["recommended_reorder_qty"], max(10, donor["current_available"] // 3))
+                    if move_qty >= 5:
+                        transfers.append({
+                            "from_warehouse_id": donor["warehouse_id"],
+                            "to_warehouse_id": dst["warehouse_id"],
+                            "product_id": pid,
+                            "sku": dst["sku"],
+                            "product_name": dst["product_name"],
+                            "quantity": int(move_qty),
+                        })
+        ctx["recommended_transfers"] = transfers
+        msg = (
+            f"Identified {len(transfers)} same-SKU cross-warehouse transfer(s)."
+            if transfers
+            else "No matching-SKU surplus/shortage transfer pairs found across warehouses."
+        )
+        return "completed", msg, {"transfers": len(transfers)}
