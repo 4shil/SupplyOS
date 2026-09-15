@@ -628,3 +628,26 @@ def _run_dag_loop(
         execution.status = "completed"
         execution.summary = last_summary or f"{wf.name} completed successfully."
         execution.finished_at = utcnow()
+
+
+def execute_workflow(
+    db: Session,
+    workflow_id: int,
+    *,
+    trigger_source: str = "manual",
+    idempotency_key: Optional[str] = None,
+) -> WorkflowExecution:
+    wf = db.query(Workflow).filter(Workflow.id == workflow_id).first()
+    if not wf:
+        raise ValueError(f"Workflow {workflow_id} not found")
+
+    if idempotency_key:
+        existing = (
+            db.query(WorkflowExecution)
+            .filter(WorkflowExecution.workflow_id == wf.id, WorkflowExecution.idempotency_key == idempotency_key)
+            .first()
+        )
+        if existing:
+            return existing
+
+    nodes = json.loads(wf.nodes_json)
