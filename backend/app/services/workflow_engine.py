@@ -739,3 +739,16 @@ def cancel_workflow_execution(db: Session, execution_id: int) -> WorkflowExecuti
     db.commit()
     db.refresh(ex)
     return ex
+
+
+def pause_workflow_execution(db: Session, execution_id: int) -> WorkflowExecution:
+    ex = db.query(WorkflowExecution).filter(WorkflowExecution.id == execution_id).first()
+    if not ex:
+        raise ValueError(f"Execution {execution_id} not found")
+    if ex.status in ("completed", "failed", "cancelled"):
+        raise ValueError(f"Cannot pause an already {ex.status} execution")
+    ex.status = "paused"
+    ex.summary = f"Paused by user: {ex.summary}"
+    db.commit()
+    db.refresh(ex)
+    return ex
