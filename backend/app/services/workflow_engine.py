@@ -549,3 +549,64 @@ def _run_dag_loop(
     paused_for_approval = False
     paused_node_id: Optional[str] = None
     last_summary = execution.summary or ""
+
+    while queue:
+        nid = queue.popleft()
+        node = node_map[nid]
+        t0 = time.time()
+
+        if nid not in active_nodes:
+            db.add(
+                WorkflowNodeLog(
+                    execution_id=execution.id,
+                    node_id=nid,
+                    node_label=node.get("label", nid),
+                    node_category=VALID_NODE_TYPES[node["type"]]["category"],
+                    status="skipped",
+                    output_summary="Skipped due to conditional branch.",
+                    duration_ms=0,
+                )
+            )
+        else:
+            attempt = 0
+            status = "failed"
+            out_sum = ""
+            out_payload: dict = {}
+            while attempt < 2:
+                attempt += 1
+                try:
+                    status, out_sum, out_payload = _execute_node(db, node, ctx, execution)
+                    break
+                except Exception as exc:
+                    if attempt >= 2:
+                        raise exc
+            last_summary = out_sum
+            db.add(
+                WorkflowNodeLog(
+                    execution_id=execution.id,
+                    node_id=nid,
+                    node_label=node.get("label", nid),
+                    node_category=VALID_NODE_TYPES[node["type"]]["category"],
+                    status=status,
+                    output_summary=out_sum,
+                    output_json=json.dumps(out_payload, default=str),
+                    duration_ms=int((time.time() - t0) * 1000),
+                )
+            )
+            branch = out_payload.get("_branch")
+            for edge in adj[nid]:
+                cond = edge.get("condition")
+                if cond is None or branch is None or cond == branch:
+                    active_nodes.add(edge["target"])
+            if status == "waiting_approval":
+                paused_for_approval = True
+                paused_node_id = nid
+
+        for edge in adj[nid]:
+            tgt = edge["target"]
+            indeg[tgt] -= 1
+            if indeg[tgt] == 0:
+                queue.append(tgt)
+
+        if paused_for_approval:
+            break
