@@ -610,3 +610,21 @@ def _run_dag_loop(
 
         if paused_for_approval:
             break
+
+    saved_ctx = _serialize_ctx_for_storage(ctx)
+    if paused_for_approval and paused_node_id:
+        saved_ctx["_resume_state"] = {
+            "paused_node_id": paused_node_id,
+            "queue": list(queue),
+            "active_nodes": list(active_nodes),
+            "indeg": indeg,
+        }
+        execution.context_json = json.dumps(saved_ctx, default=str)
+        execution.status = "waiting_approval"
+        execution.summary = last_summary or "Paused awaiting human approval."
+    else:
+        saved_ctx.pop("_resume_state", None)
+        execution.context_json = json.dumps(saved_ctx, default=str)
+        execution.status = "completed"
+        execution.summary = last_summary or f"{wf.name} completed successfully."
+        execution.finished_at = utcnow()
