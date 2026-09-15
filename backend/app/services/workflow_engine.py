@@ -402,3 +402,36 @@ def _execute_node(db: Session, node: dict, ctx: dict, execution: WorkflowExecuti
             else "No matching-SKU surplus/shortage transfer pairs found across warehouses."
         )
         return "completed", msg, {"transfers": len(transfers)}
+
+    if ntype == "action_create_po_draft":
+        plan = ctx.get("optimization_plan") or optimize_purchasing_plan(db)
+        ctx["optimization_plan"] = plan
+        max_drafts = int(cfg.get("max_drafts", 6))
+        drafts = []
+        for item in plan["recommended_items"][:max_drafts]:
+            draft = PurchaseOrderDraft(
+                draft_number=f"POD-{uuid.uuid4().hex[:6].upper()}",
+                warehouse_id=item["warehouse_id"],
+                product_id=item["product_id"],
+                supplier_id=item.get("supplier_id"),
+                quantity=item["optimized_qty"],
+                unit_cost=item["unit_cost"],
+                total_cost=item["estimated_cost"],
+                status="pending_approval",
+                source="workflow",
+                workflow_execution_id=execution.id,
+                reason=item["priority_reason"],
+            )
+            db.add(draft)
+            db.flush()
+            drafts.append({
+                "draft_id": draft.id,
+                "draft_number": draft.draft_number,
+                "sku": item["sku"],
+                "product_name": item["product_name"],
+                "warehouse_id": item["warehouse_id"],
+                "quantity": draft.quantity,
+                "total_cost": draft.total_cost,
+            })
+        ctx["staged_drafts"] = drafts
+        return "completed", f"Staged {len(drafts)} Purchase Order Draft(s) awaiting manager approval.", {"drafts": len(drafts), "total_cost": sum(d["total_cost"] for d in drafts)}
