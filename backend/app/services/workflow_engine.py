@@ -224,3 +224,41 @@ def ensure_prebuilt_workflows(db: Session) -> None:
             )
         )
     db.commit()
+
+
+def validate_workflow_graph(nodes: list[dict], edges: list[dict]) -> list[str]:
+    errors: list[str] = []
+    if not nodes:
+        return ["Workflow must contain at least one node."]
+    node_ids = {n["id"] for n in nodes}
+    if len(node_ids) != len(nodes):
+        errors.append("Duplicate node IDs detected.")
+    for n in nodes:
+        if n.get("type") not in VALID_NODE_TYPES:
+            errors.append(f"Unsupported node type: {n.get('type')}")
+    if not any(n.get("type", "").startswith("trigger_") for n in nodes):
+        errors.append("Workflow must include at least one Trigger node.")
+
+    adj: dict[str, list[str]] = {nid: [] for nid in node_ids}
+    indegree: dict[str, int] = {nid: 0 for nid in node_ids}
+    for e in edges:
+        src, dst = e.get("source"), e.get("target")
+        if src not in node_ids or dst not in node_ids:
+            errors.append(f"Edge {src} -> {dst} references an unknown node.")
+            continue
+        adj[src].append(dst)
+        indegree[dst] += 1
+
+    # Kahn's algorithm to detect cycles
+    q = deque([nid for nid, deg in indegree.items() if deg == 0])
+    visited = 0
+    while q:
+        cur = q.popleft()
+        visited += 1
+        for nxt in adj[cur]:
+            indegree[nxt] -= 1
+            if indegree[nxt] == 0:
+                q.append(nxt)
+    if visited != len(node_ids):
+        errors.append("Workflow contains a cycle; graphs must be acyclic (DAG).")
+    return errors
