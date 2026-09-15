@@ -852,3 +852,69 @@ def decide_approval_request(db: Session, approval_id: int, approve: bool) -> App
         db.commit()
         db.refresh(req)
         return req
+
+    # Approved! Execute real transactional updates
+    if req.approval_type == "purchase_order":
+        fin = get_financial_overview(db)
+        avail = fin["budget"]["available_budget"]
+        drafts = [db.query(PurchaseOrderDraft).filter(PurchaseOrderDraft.id == did).first() for did in payload.get("draft_ids", [])]
+        drafts = [d for d in drafts if d and d.status == "pending_approval"]
+        total_req = sum(d.total_cost for d in drafts)
+        if total_req > avail + 1e-2:
+            raise ValueError(f"Insufficient available budget (₹{avail:,.2f}) to approve PO drafts totaling ₹{total_req:,.2f}. Increase budget or reject some drafts.")
+
+        for d in drafts:
+            ord_obj = create_order_with_shipment(
+                db,
+                OrderCreate(
+                    direction="inbound",
+                    warehouse_id=d.warehouse_id,
+                    supplier_id=d.supplier_id,
+                    counterpart_name=d.supplier.name if d.supplier else "Approved Supplier",
+                    destination_city=d.warehouse.city if d.warehouse else "Local",
+                    destination_country=d.warehouse.country if d.warehouse else "",
+                    priority="urgent",
+                    expected_date=date.today() + timedelta(days=d.supplier.lead_time_days if d.supplier else 5),
+                    notes=f"Approved from {d.draft_number}: {d.reason}",
+                    items=[OrderItemInput(product_id=d.product_id, quantity=d.quantity)],
+                ),
+            )
+            d.status = "approved"
+            d.approved_order_id = ord_obj.id
+            d.decided_at = now
+
+    elif req.approval_type == "stock_transfer":
+        for tid in payload.get("transfer_ids", []):
+            tr = db.query(StockTransferRequest).filter(StockTransferRequest.id == tid).first()
+            if not tr or tr.status != "pending_approval":
+                continue
+            src_inv = db.query(InventoryRecord).filter_by(warehouse_id=tr.from_warehouse_id, product_id=tr.product_id).first()
+            if not src_inv or src_inv.quantity_on_hand < tr.quantity:
+                raise ValueError("Source warehouse no longer has sufficient stock for transfer.")
+            src_inv.quantity_on_hand -= tr.quantity
+            dst_inv = db.query(InventoryRecord).filter_by(warehouse_id=tr.to_warehouse_id, product_id=tr.product_id).first()
+            if not dst_inv:
+                dst_inv = InventoryRecord(
+                    warehouse_id=tr.to_warehouse_id,
+                    product_id=tr.product_id,
+                    aisle="D",
+                    rack=4,
+                    level=1,
+                    bin=1,
+                    quantity_on_hand=0,
+                    max_capacity=500,
+                    is_active=True,
+                )
+                db.add(dst_inv)
+                db.flush()
+            dst_inv.quantity_on_hand += tr.quantity
+            db.add(StockMovement(warehouse_id=tr.from_warehouse_id, product_id=tr.product_id, movement_type="transfer", quantity_delta=-tr.quantity, quantity_after=src_inv.quantity_on_hand, reference=tr.transfer_number, notes="Approved outbound transfer"))
+            db.add(StockMovement(warehouse_id=tr.to_warehouse_id, product_id=tr.product_id, movement_type="transfer", quantity_delta=tr.quantity, quantity_after=dst_inv.quantity_on_hand, reference=tr.transfer_number, notes="Approved inbound transfer"))
+            tr.status = "completed"
+            tr.completed_at = now
+
+    elif req.approval_type == "budget_adjustment":
+        from app.services.finance_service import get_active_budget, set_budget
+        cur = get_active_budget(db)
+        inc = float(payload.get("recommended_increase", 50000.0))
+        set_budget(db, name=cur.name, total_budget=cur.total_budget + inc, period_type=cur.period_type, start_date=cur.start_date, end_date=cur.end_date)
