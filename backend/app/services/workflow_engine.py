@@ -471,3 +471,59 @@ def _execute_node(db: Session, node: dict, ctx: dict, execution: WorkflowExecuti
             )
         )
         return "completed", summary_msg, {"logged": True}
+
+    if ntype in ("approval_purchase", "approval_transfer", "approval_budget"):
+        if ntype == "approval_purchase":
+            drafts = ctx.get("staged_drafts") or []
+            if not drafts:
+                return "completed", "No purchase drafts required approval.", {"skipped_approval": True}
+            total_cost = round(sum(d["total_cost"] for d in drafts), 2)
+            req = ApprovalRequest(
+                approval_type="purchase_order",
+                title=f"Approve {len(drafts)} Replenishment Purchase Order(s) (₹{total_cost:,.0f})",
+                description="SupplyBrain + SciPy MILP prepared this budget-feasible purchase plan. Approving creates inbound orders and commits funds.",
+                status="pending",
+                workflow_execution_id=execution.id,
+                estimated_cost=total_cost,
+                payload_json=json.dumps({"draft_ids": [d["draft_id"] for d in drafts]}),
+            )
+            db.add(req)
+            db.flush()
+            return "waiting_approval", f"Paused for manager approval of {len(drafts)} PO draft(s) (₹{total_cost:,.0f}).", {"approval_id": req.id}
+
+        if ntype == "approval_transfer":
+            trs = ctx.get("staged_transfers") or []
+            if not trs:
+                return "completed", "No stock transfers required approval.", {"skipped_approval": True}
+            req = ApprovalRequest(
+                approval_type="stock_transfer",
+                title=f"Confirm {len(trs)} Warehouse Stock Transfer(s)",
+                description="Rebalance overstocked inventory toward low-stock shelves.",
+                status="pending",
+                workflow_execution_id=execution.id,
+                estimated_cost=0.0,
+                payload_json=json.dumps({"transfer_ids": [t["id"] for t in trs]}),
+            )
+            db.add(req)
+            db.flush()
+            return "waiting_approval", "Paused for manager transfer confirmation.", {"approval_id": req.id}
+
+        shortfall = float(ctx.get("budget_shortfall", 0))
+        req = ApprovalRequest(
+            approval_type="budget_adjustment",
+            title=f"Approve Budget Top-Up (+₹{shortfall:,.0f})",
+            description="Predicted 30-day purchasing exceeds remaining active budget.",
+            status="pending",
+            workflow_execution_id=execution.id,
+            estimated_cost=shortfall,
+            payload_json=json.dumps({"recommended_increase": shortfall}),
+        )
+        db.add(req)
+        db.flush()
+        return "waiting_approval", f"Paused for manager approval of +₹{shortfall:,.0f} budget increase.", {"approval_id": req.id}
+
+    raise ValueError(f"Unknown workflow node type: {ntype}")
+
+
+def _serialize_ctx_for_storage(ctx: dict) -> dict:
+    return {k: v for k, v in ctx.items() if k != "risks"}
