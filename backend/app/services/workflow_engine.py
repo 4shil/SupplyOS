@@ -262,3 +262,32 @@ def validate_workflow_graph(nodes: list[dict], edges: list[dict]) -> list[str]:
     if visited != len(node_ids):
         errors.append("Workflow contains a cycle; graphs must be acyclic (DAG).")
     return errors
+
+
+def _execute_node(db: Session, node: dict, ctx: dict, execution: WorkflowExecution) -> tuple[str, str, dict]:
+    """
+    Safe declarative node dispatcher. Never executes arbitrary user code.
+    Returns (status, output_summary, output_payload).
+    """
+    ntype = node["type"]
+    cfg = node.get("config") or {}
+
+    if ntype.startswith("trigger_"):
+        return "completed", f"Triggered via {execution.trigger_source}.", {"triggered": True}
+
+    if ntype == "intel_predict_demand":
+        risks = predict_stockout_probabilities(db)
+        ctx["risks"] = risks
+        growing = [r for r in risks if r.get("trend_direction") == "increasing"]
+        ctx["growing_count"] = len(growing)
+        return "completed", f"Evaluated forecasts for {len(risks)} SKUs ({len(growing)} trending upward).", {"skus": len(risks), "growing": len(growing)}
+
+    if ntype in ("intel_stockout_risk", "opt_calculate_replenishment", "opt_prioritize_critical"):
+        risks = ctx.get("risks") or predict_stockout_probabilities(db)
+        ctx["risks"] = risks
+        min_prob = float(cfg.get("min_prob", 30))
+        at_risk = [r for r in risks if r["stockout_probability"] >= min_prob or r["rack_color"] in ("red", "yellow")]
+        at_risk.sort(key=lambda x: x["stockout_probability"], reverse=True)
+        ctx["at_risk"] = at_risk
+        ctx["critical_count"] = sum(1 for r in at_risk if r["rack_color"] == "red")
+        return "completed", f"Flagged {len(at_risk)} SKUs at risk ({ctx['critical_count']} critical).", {"at_risk_count": len(at_risk), "critical": ctx["critical_count"]}
