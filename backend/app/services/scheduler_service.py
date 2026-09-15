@@ -32,3 +32,25 @@ def _field_matches(expr: str, value: int) -> bool:
             if int(part) == value:
                 return True
     return False
+
+
+def cron_matches(cron_expr: Optional[str], dt: datetime) -> bool:
+    """Evaluate standard 5-field cron expression (`min hour dom month dow`)."""
+    if not cron_expr:
+        return False
+    fields = cron_expr.strip().split()
+    if len(fields) != 5:
+        return False
+    m_s, h_s, dom_s, mon_s, dow_s = fields
+    # Python weekday(): Mon=0..Sun=6 -> convert to cron Sun=0/7, Mon=1..Sat=6
+    cron_dow = (dt.weekday() + 1) % 7
+    try:
+        return (
+            _field_matches(m_s, dt.minute)
+            and _field_matches(h_s, dt.hour)
+            and _field_matches(dom_s, dt.day)
+            and _field_matches(mon_s, dt.month)
+            and (_field_matches(dow_s, cron_dow) or (cron_dow == 0 and _field_matches(dow_s, 7)))
+        )
+    except ValueError:
+        return False
