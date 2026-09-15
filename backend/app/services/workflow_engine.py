@@ -320,3 +320,28 @@ def _execute_node(db: Session, node: dict, ctx: dict, execution: WorkflowExecuti
         ctx["finance"] = fin
         top = [r["plain_headline"] for r in risks if r["rack_color"] in ("red", "yellow")][:3]
         return "completed", f"Compiled daily briefing with {len(top)} priority recommendation(s).", {"highlights": top}
+
+    if ntype in ("logic_if_else", "logic_compare_values"):
+        field = cfg.get("field", "budget_shortfall")
+        op = cfg.get("op", ">")
+        target_val = float(cfg.get("value", 0))
+        actual_val = float(ctx.get(field, 0))
+        passed = (
+            actual_val > target_val if op == ">"
+            else actual_val >= target_val if op == ">="
+            else actual_val < target_val if op == "<"
+            else actual_val == target_val
+        )
+        return "completed", f"Condition `{field} ({actual_val}) {op} {target_val}` evaluated to {passed}.", {"_branch": "true" if passed else "false", "result": passed}
+
+    if ntype == "logic_filter_products":
+        risks = ctx.get("risks") or predict_stockout_probabilities(db)
+        color = cfg.get("rack_color", "blue")
+        filtered = [r for r in risks if r["rack_color"] == color]
+        ctx["filtered_products"] = filtered
+        return "completed", f"Filtered {len(filtered)} SKU(s) matching '{color}' status.", {"count": len(filtered)}
+
+    if ntype == "logic_evaluate_severity":
+        count = int(ctx.get("anomaly_count", 0))
+        sev = "high" if count >= 3 else ("medium" if count >= 1 else "low")
+        return "completed", f"Operational alert severity assessed as {sev.upper()} ({count} alert(s)).", {"severity": sev}
