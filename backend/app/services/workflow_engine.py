@@ -752,3 +752,23 @@ def pause_workflow_execution(db: Session, execution_id: int) -> WorkflowExecutio
     db.commit()
     db.refresh(ex)
     return ex
+
+
+def resume_paused_execution(db: Session, execution_id: int) -> WorkflowExecution:
+    ex = db.query(WorkflowExecution).filter(WorkflowExecution.id == execution_id).first()
+    if not ex:
+        raise ValueError(f"Execution {execution_id} not found")
+    if ex.status != "paused":
+        return ex
+    pending_req = (
+        db.query(ApprovalRequest)
+        .filter(ApprovalRequest.workflow_execution_id == ex.id, ApprovalRequest.status == "pending")
+        .first()
+    )
+    if pending_req:
+        ex.status = "waiting_approval"
+        ex.summary = f"Resumed waiting for approval: {pending_req.title}"
+        db.commit()
+        db.refresh(ex)
+        return ex
+    return _continue_from_resume_state(db, ex, "Resumed execution")
