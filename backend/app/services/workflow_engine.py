@@ -814,3 +814,41 @@ def _continue_from_resume_state(db: Session, ex: WorkflowExecution, note: str) -
     db.commit()
     db.refresh(ex)
     return ex
+
+
+def decide_approval_request(db: Session, approval_id: int, approve: bool) -> ApprovalRequest:
+    """
+    Explicit human authorization checkpoint.
+    Only when approved does SupplyOS create real Purchase Orders / commit budget / execute stock transfers.
+    """
+    req = db.query(ApprovalRequest).filter(ApprovalRequest.id == approval_id).first()
+    if not req:
+        raise ValueError(f"Approval request {approval_id} not found")
+    if req.status != "pending":
+        raise ValueError(f"Approval request is already {req.status}")
+
+    payload = json.loads(req.payload_json or "{}")
+    now = utcnow()
+
+    if not approve:
+        req.status = "rejected"
+        req.decided_at = now
+        if req.approval_type == "purchase_order":
+            for did in payload.get("draft_ids", []):
+                draft = db.query(PurchaseOrderDraft).filter(PurchaseOrderDraft.id == did).first()
+                if draft and draft.status == "pending_approval":
+                    draft.status = "rejected"
+                    draft.decided_at = now
+        if req.workflow_execution_id:
+            ex = db.query(WorkflowExecution).filter(WorkflowExecution.id == req.workflow_execution_id).first()
+            if ex and ex.status in ("waiting_approval", "paused"):
+                ex.status = "cancelled"
+                ex.summary = "Rejected by manager at approval checkpoint."
+                ex.finished_at = now
+        from app.models import AutopilotDecision
+        for ap_dec in db.query(AutopilotDecision).filter(AutopilotDecision.approval_request_id == req.id).all():
+            ap_dec.status = "rejected"
+        db.add(AuditLog(actor="user", action="approval_rejected", entity_type="approval_request", entity_id=str(req.id), summary=f"Rejected: {req.title}"))
+        db.commit()
+        db.refresh(req)
+        return req
