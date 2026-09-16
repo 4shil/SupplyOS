@@ -353,3 +353,33 @@ def _local_grounded_answer(question: str, ctx: dict) -> str:
                 f"(~{it['coverage_days']}d coverage, {it['stockout_probability']}% risk). Recommended reorder: **{it['recommended_reorder_qty']} units**."
             )
         return "\n".join(lines)
+
+    if any(k in q for k in ("restock", "reorder", "buy", "order today")):
+        recs = ctx["top_restock_recommendations"]
+        if not recs:
+            return "No immediate replenishments are required right now; net inventory positions satisfy safety stock and lead-time demand."
+        lines = ["**Priority Replenishment Recommendations:**"]
+        for r in recs[:7]:
+            lines.append(f"- **{r['sku']} ({r['name']})** [{r['warehouse']}]: Reorder **{r['reorder_qty']} units** — {r['reason']}")
+        return "\n".join(lines)
+
+    if any(k in q for k in ("increasing", "trend", "growing", "demand")):
+        inc = ctx["increasing_demand_products"]
+        if not inc:
+            return f"Currently {ctx['trained_models_count']} product models are trained with no strongly increasing trends detected."
+        lines = ["**Products with Increasing Demand Trend:**"]
+        for p in inc[:8]:
+            lines.append(
+                f"- **{p['sku']} ({p['product_name']})** [{p['warehouse']}]: Slope `+{p['trend_slope']}/day`, "
+                f"30-day forecast: **{p['forecast_30d_demand']} units**."
+            )
+        return "\n".join(lines)
+
+    fin = ctx["finance"]
+    lines = [
+        "**SupplyOS Operational Briefing:**",
+        f"- **Inventory Monitored:** {ctx['total_skus_monitored']} SKUs | **Open Orders:** {ctx['open_orders_count']} | **Open Anomalies:** {len(ctx['open_anomalies'])}",
+        f"- **Available Purchasing Budget:** ₹{fin['budget']['available_budget']:,.0f} of ₹{fin['budget']['total_budget']:,.0f} (30d predicted need: ₹{fin['predictive']['expected_30d_purchase_cost']:,.0f})",
+        f"- **Shortage Alerts:** {len(ctx['critical_stockouts'])} critical, {len(ctx['approaching_shortage'])} approaching low stock.",
+    ]
+    return "\n".join(lines)
