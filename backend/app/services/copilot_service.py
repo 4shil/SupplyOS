@@ -56,3 +56,13 @@ def save_copilot_config(api_endpoint: str, api_key: Optional[str], model: str) -
     }
     settings.copilot_config_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return get_public_copilot_config()
+
+
+def get_public_copilot_config() -> dict:
+    cfg = load_copilot_config()
+    return {
+        "api_endpoint": cfg["api_endpoint"],
+        "model": cfg["model"],
+        "has_api_key": bool(cfg["api_key"]),
+        "masked_key": _mask_key(cfg["api_key"]),
+    }
