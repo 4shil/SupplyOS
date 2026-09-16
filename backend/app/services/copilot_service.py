@@ -202,3 +202,32 @@ def _run_controlled_tool_if_matched(db: Session, question: str, ctx: dict) -> Op
             "cards": cards,
             "navigate_to": "finance",
         }
+
+    # Tool 1b: Isolated What-If simulation via Copilot ("simulate a 40% budget cut" / "simulate demand surge")
+    if "simulate" in q or "what if" in q or "what-if" in q:
+        nums = re.findall(r"(\d+)", q)
+        pct = float(nums[0]) if nums else 40.0
+        pct = min(200.0, max(10.0, pct))
+        base_b = float(ctx["finance"]["budget"]["available_budget"])
+        sim_b = round(base_b * max(0.15, 1.0 - pct / 100.0), 2) if ("budget" in q or "cut" in q or "reduc" in q) else base_b
+        sim_plan = optimize_purchasing_plan(db, budget_limit=sim_b)
+        ans = (
+            f"**Isolated What-If Simulation ({pct:.0f}% impact, zero operational DB changes):**\n"
+            f"- **Simulated Purchasing Ceiling:** ₹{sim_b:,.0f} (vs live ₹{base_b:,.0f})\n"
+            f"- **MILP Feasible Coverage:** Funds **{len(sim_plan['recommended_items'])}** critical SKU(s) totaling ₹{sim_plan['total_recommended_cost']:,.0f}, deferring **{len(sim_plan['deferred_items'])}** item(s).\n"
+            f"- **Margin Protected:** ₹{sim_plan['expected_profit_protected']:,.0f}"
+        )
+        return {
+            "answer": ans,
+            "cards": [
+                {
+                    "title": f"{it['sku']} ({it['product_name']})",
+                    "subtitle": f"Simulated qty {it['optimized_qty']} · ₹{it['estimated_cost']:,.0f}",
+                    "badge": f"{it['stockout_probability']}% risk",
+                    "badge_color": "red",
+                    "navigate_tab": "intelligence",
+                }
+                for it in sim_plan["recommended_items"][:3]
+            ],
+            "navigate_to": "intelligence",
+        }
