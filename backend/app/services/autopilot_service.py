@@ -279,3 +279,37 @@ def run_autopilot_cycle(db: Session, *, trigger_source: str = "manual") -> dict:
                 )
                 db.add(dec_tr)
                 decisions_created.append(dec_tr)
+
+    # 4. Budget & Anomaly monitoring checks
+    if fin["predictive"]["is_budget_insufficient"]:
+        shortfall = float(fin["predictive"]["budget_shortfall"])
+        dec_b = AutopilotDecision(
+            decision_type="budget_warning",
+            title=f"Predicted 30-Day Budget Shortfall of ₹{shortfall:,.0f}",
+            explanation=(
+                f"30-day predicted replenishment demand (₹{fin['predictive']['expected_30d_purchase_cost']:,.0f}) "
+                f"exceeds available budget (₹{avail_budget:,.0f})."
+            ),
+            expected_consequence="Lower-margin items will be deferred automatically unless monthly budget is increased.",
+            model_provenance="Prophet + SupplyFinance",
+            confidence_pct=conf_pct,
+            estimated_cost=shortfall,
+            status="prepared",
+        )
+        db.add(dec_b)
+        decisions_created.append(dec_b)
+
+    anom_res = run_anomaly_detection(db)
+    if anom_res["anomalies_flagged"] > 0:
+        dec_a = AutopilotDecision(
+            decision_type="anomaly_alert",
+            title=f"Isolation Forest Flagged {anom_res['anomalies_flagged']} Operational Anomalies",
+            explanation=", ".join(a["title"] for a in anom_res["alerts"][:3]),
+            expected_consequence="Review alerted SKUs in Intelligence before releasing large manual POs.",
+            model_provenance="Isolation Forest (live z-demand / movement / cost scan)",
+            confidence_pct=conf_pct,
+            estimated_cost=0.0,
+            status="prepared",
+        )
+        db.add(dec_a)
+        decisions_created.append(dec_a)
