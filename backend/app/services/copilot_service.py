@@ -383,3 +383,30 @@ def _local_grounded_answer(question: str, ctx: dict) -> str:
         f"- **Shortage Alerts:** {len(ctx['critical_stockouts'])} critical, {len(ctx['approaching_shortage'])} approaching low stock.",
     ]
     return "\n".join(lines)
+
+
+async def ask_copilot(
+    db: Session,
+    question: str,
+    warehouse_id: Optional[int] = None,
+    page_context: Optional[str] = None,
+    history: Optional[list[dict]] = None,
+) -> dict:
+    ctx = build_grounded_context(db, warehouse_id=warehouse_id)
+    if page_context:
+        ctx["active_page"] = page_context
+    tool_res = _run_controlled_tool_if_matched(db, question, ctx)
+    if tool_res is not None:
+        return {
+            "answer": tool_res["answer"],
+            "mode": "local_grounded_fallback",
+            "model_used": "supplyos-controlled-tools",
+            "context_summary": {
+                "skus_monitored": ctx["total_skus_monitored"],
+                "trained_models": ctx["trained_models_count"],
+                "critical_stockouts": len(ctx["critical_stockouts"]),
+            },
+            "proposed_action": tool_res.get("proposed_action"),
+            "cards": tool_res.get("cards", []),
+            "navigate_to": tool_res.get("navigate_to"),
+        }
