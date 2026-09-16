@@ -298,3 +298,31 @@ def _run_controlled_tool_if_matched(db: Session, question: str, ctx: dict) -> Op
             ],
             "navigate_to": "intelligence",
         }
+
+    # Tool 4: Reduce purchasing expenses
+    if "reduce" in q and ("expense" in q or "cost" in q or "spend" in q):
+        excess = ctx["excess_inventory"]
+        fin = ctx["finance"]
+        lines = [
+            "**Ways to Reduce Next Month's Purchasing Expenses:**",
+            f"- **Pause Overstocked Reorders:** ₹{fin['predictive']['overstock_capital_exposure']:,.0f} is currently tied up in overstocked shelves ({len(excess)} SKU(s) with >75 days coverage).",
+            "- **Prioritize High-Margin Critical SKUs via MILP:** Use the Budget Optimizer in Finance to defer low-urgency items when funds are tight.",
+        ]
+        for ex in excess[:4]:
+            lines.append(f"  - Hold orders for **{ex['sku']} ({ex['name']})** at {ex['warehouse']} (~{ex['coverage_days']} days supply on hand).")
+        return {
+            "answer": "\n".join(lines),
+            "cards": [
+                {
+                    "title": a["title"],
+                    "subtitle": a["explanation"],
+                    "badge": a["severity"],
+                    "badge_color": "red" if a["severity"] == "high" else "yellow",
+                    "navigate_tab": "intelligence",
+                }
+                for a in anomalies[:4]
+            ],
+            "navigate_to": "intelligence",
+        }
+
+    return None
