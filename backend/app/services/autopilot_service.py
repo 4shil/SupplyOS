@@ -83,3 +83,32 @@ def update_autopilot_config(
     db.commit()
     db.refresh(cfg)
     return cfg
+
+
+def _compute_provenance_and_confidence(db: Session, risks: list[dict]) -> tuple[str, float, bool]:
+    """Compute honest model provenance string, fallback status, and coverage-based confidence."""
+    latest_forecasts = get_latest_trained_runs(db)
+    trained_fc = sum(1 for r in latest_forecasts.values() if r.status == "trained")
+    total_prods = max(1, db.query(Product).filter(Product.is_archived == False).count())
+    risk_run = db.query(RiskModelRun).order_by(RiskModelRun.id.desc()).first()
+    lgb_ok = bool(risk_run and risk_run.status == "trained")
+
+    parts = []
+    if trained_fc > 0:
+        parts.append(f"Prophet ({trained_fc}/{total_prods} SKUs)")
+    else:
+        parts.append("Historical Moving Avg Fallback")
+
+    if lgb_ok:
+        parts.append(f"LightGBM (F1={risk_run.f1})")
+    else:
+        parts.append("Coverage Heuristic Fallback")
+
+    parts.append("Isolation Forest")
+    parts.append("SciPy HiGHS MILP")
+
+    fallback_active = (trained_fc == 0) or (not lgb_ok)
+    fc_ratio = trained_fc / total_prods
+    lgb_score = float(risk_run.pr_auc or 0.65) if lgb_ok else 0.55
+    conf_pct = round(min(96.0, max(42.0, (0.55 * fc_ratio + 0.45 * lgb_score) * 100.0)), 1)
+    return " + ".join(parts), conf_pct, fallback_active
