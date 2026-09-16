@@ -92,3 +92,67 @@ def build_grounded_context(db: Session, warehouse_id: Optional[int] = None) -> d
                 "trend_slope": run.trend_slope,
                 "forecast_30d_demand": r["forecast_30d_demand"],
             })
+
+    return {
+        "total_skus_monitored": len(risks),
+        "trained_models_count": sum(1 for r in latest_runs.values() if r.status == "trained"),
+        "open_orders_count": len(open_orders),
+        "finance": fin,
+        "open_anomalies": [{"title": a.title, "explanation": a.explanation, "severity": a.severity} for a in anomalies],
+        "warehouses": [
+            {
+                "code": w.code,
+                "name": w.name,
+                "city": w.city,
+            }
+            for w in warehouses
+        ],
+        "critical_stockouts": [
+            {
+                "sku": r["sku"],
+                "name": r["product_name"],
+                "warehouse": r["warehouse_code"],
+                "available": r["current_available"],
+                "incoming": r["incoming_qty"],
+                "coverage_days": r["coverage_days"],
+                "stockout_probability": r["stockout_probability"],
+                "forecast_7d": r["forecast_7d_demand"],
+                "recommended_reorder_qty": r["recommended_reorder_qty"],
+                "explanation": r["plain_explanation"],
+            }
+            for r in critical[:10]
+        ],
+        "approaching_shortage": [
+            {
+                "sku": r["sku"],
+                "name": r["product_name"],
+                "warehouse": r["warehouse_code"],
+                "available": r["current_available"],
+                "coverage_days": r["coverage_days"],
+                "stockout_probability": r["stockout_probability"],
+                "recommended_reorder_qty": r["recommended_reorder_qty"],
+            }
+            for r in high[:10]
+        ],
+        "top_restock_recommendations": [
+            {
+                "sku": r["sku"],
+                "name": r["product_name"],
+                "warehouse": r["warehouse_code"],
+                "reorder_qty": r["recommended_reorder_qty"],
+                "reason": r["recommendation_reason"],
+            }
+            for r in restock_needed[:10]
+        ],
+        "excess_inventory": [
+            {
+                "sku": r["sku"],
+                "name": r["product_name"],
+                "warehouse": r["warehouse_code"],
+                "available": r["current_available"],
+                "coverage_days": r["coverage_days"],
+            }
+            for r in excess[:8]
+        ],
+        "increasing_demand_products": increasing[:10],
+    }
