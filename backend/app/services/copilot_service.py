@@ -231,3 +231,44 @@ def _run_controlled_tool_if_matched(db: Session, question: str, ctx: dict) -> Op
             ],
             "navigate_to": "intelligence",
         }
+
+    # Tool 2: Create / draft an automation workflow ("Create an automation that checks shortages every morning")
+    if ("create" in q or "draft" in q or "build" in q) and ("automation" in q or "workflow" in q):
+        ensure_prebuilt_workflows(db)
+        wf_draft = {
+            "name": "Morning Shortage & Budget Check",
+            "description": "Drafted by SupplyOS Copilot: checks morning stockout risk, validates budget, and stages PO drafts for manager approval.",
+            "trigger_type": "schedule",
+            "schedule_cron": "0 7 * * *",
+            "nodes": [
+                {"id": "n1", "type": "trigger_schedule", "label": "Every Morning (7 AM)", "position": {"x": 60, "y": 140}, "config": {}},
+                {"id": "n2", "type": "intel_stockout_risk", "label": "Check Stockout Risks", "position": {"x": 320, "y": 140}, "config": {"min_prob": 35}},
+                {"id": "n3", "type": "logic_check_budget", "label": "Check Available Budget", "position": {"x": 580, "y": 140}, "config": {}},
+                {"id": "n4", "type": "opt_optimize_budget", "label": "Optimize Within Budget", "position": {"x": 840, "y": 140}, "config": {}},
+                {"id": "n5", "type": "action_create_po_draft", "label": "Create PO Drafts", "position": {"x": 1100, "y": 140}, "config": {}},
+                {"id": "n6", "type": "approval_purchase", "label": "Request Manager Approval", "position": {"x": 1360, "y": 140}, "config": {}},
+            ],
+            "edges": [
+                {"id": "e1", "source": "n1", "target": "n2"},
+                {"id": "e2", "source": "n2", "target": "n3"},
+                {"id": "e3", "source": "n3", "target": "n4"},
+                {"id": "e4", "source": "n4", "target": "n5"},
+                {"id": "e5", "source": "n5", "target": "n6"},
+            ],
+        }
+        return {
+            "answer": (
+                "**Drafted Automation: Morning Shortage & Budget Check**\n"
+                "1. Scheduled daily trigger (`0 7 * * *`)\n"
+                "2. LightGBM stockout risk check\n"
+                "3. Available purchasing budget check\n"
+                "4. SciPy MILP purchase optimization\n"
+                "5. Stage PO drafts + Manager Approval checkpoint\n\n"
+                "Click **Confirm & Save Workflow** below to add this automation to SupplyFlow."
+            ),
+            "proposed_action": {
+                "type": "save_workflow_draft",
+                "label": "Confirm & Save Workflow",
+                "workflow": wf_draft,
+            },
+        }
