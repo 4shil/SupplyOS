@@ -326,3 +326,30 @@ def _run_controlled_tool_if_matched(db: Session, question: str, ctx: dict) -> Op
         }
 
     return None
+
+
+def _local_grounded_answer(question: str, ctx: dict) -> str:
+    q = question.lower()
+    if any(k in q for k in ("why", "predicted to run out", "explain")):
+        items = ctx["critical_stockouts"] + ctx["approaching_shortage"]
+        if not items:
+            return "All products currently show healthy coverage across your warehouses."
+        top = items[0]
+        return (
+            f"**Why {top['sku']} ({top['name']}) is at risk:**\n"
+            f"- Available stock at `{top['warehouse']}` is **{top['available']} units** "
+            f"(~{top['coverage_days']} days left; LightGBM stockout probability: **{top['stockout_probability']}%**).\n"
+            f"- {top.get('explanation', '')} Recommended reorder: **{top['recommended_reorder_qty']} units**."
+        )
+
+    if any(k in q for k in ("run out", "stockout", "next week", "shortage", "critical")):
+        items = ctx["critical_stockouts"] + ctx["approaching_shortage"]
+        if not items:
+            return "All monitored SKUs currently have healthy stock coverage beyond the next 7 days based on cached demand forecasts."
+        lines = ["**Products at Risk of Stockout / Shortage:**"]
+        for it in items[:8]:
+            lines.append(
+                f"- **{it['sku']} ({it['name']})** at `{it['warehouse']}`: {it['available']} units available "
+                f"(~{it['coverage_days']}d coverage, {it['stockout_probability']}% risk). Recommended reorder: **{it['recommended_reorder_qty']} units**."
+            )
+        return "\n".join(lines)
