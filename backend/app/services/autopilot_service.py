@@ -335,3 +335,43 @@ def run_autopilot_cycle(db: Session, *, trigger_source: str = "manual") -> dict:
         "confidence_pct": conf_pct,
         "fallback_active": fallback_active,
     }
+
+
+def get_autopilot_overview(db: Session) -> dict:
+    cfg = get_or_create_autopilot_config(db)
+    risks = predict_stockout_probabilities(db)
+    provenance_str, conf_pct, fallback_active = _compute_provenance_and_confidence(db, risks)
+    decisions = db.query(AutopilotDecision).order_by(AutopilotDecision.id.desc()).limit(20).all()
+
+    return {
+        "config": {
+            "id": cfg.id,
+            "enabled": cfg.enabled,
+            "objective": cfg.objective,
+            "max_cycle_budget": float(cfg.max_cycle_budget),
+            "interval_minutes": cfg.interval_minutes,
+            "auto_stage_po": cfg.auto_stage_po,
+            "auto_stage_transfers": cfg.auto_stage_transfers,
+            "require_approval": cfg.require_approval,
+            "last_run_at": cfg.last_run_at,
+        },
+        "model_provenance": provenance_str,
+        "confidence_pct": conf_pct,
+        "fallback_active": fallback_active,
+        "decisions": [
+            {
+                "id": d.id,
+                "decision_type": d.decision_type,
+                "title": d.title,
+                "explanation": d.explanation,
+                "expected_consequence": d.expected_consequence,
+                "model_provenance": d.model_provenance,
+                "confidence_pct": d.confidence_pct,
+                "estimated_cost": float(d.estimated_cost),
+                "status": d.status,
+                "approval_request_id": d.approval_request_id,
+                "created_at": d.created_at,
+            }
+            for d in decisions
+        ],
+    }
