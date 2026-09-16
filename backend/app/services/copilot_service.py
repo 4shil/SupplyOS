@@ -44,3 +44,15 @@ def load_copilot_config() -> dict:
             "api_key": "",
             "model": "gpt-4o-mini",
         }
+
+
+def save_copilot_config(api_endpoint: str, api_key: Optional[str], model: str) -> dict:
+    current = load_copilot_config()
+    raw_key = current["api_key"] if (api_key is None or api_key.strip() == "") else api_key.strip()
+    payload = {
+        "api_endpoint": api_endpoint.strip(),
+        "api_key": encrypt_secret(raw_key) if raw_key else "",
+        "model": model.strip(),
+    }
+    settings.copilot_config_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return get_public_copilot_config()
