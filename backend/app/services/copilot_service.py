@@ -66,3 +66,29 @@ def get_public_copilot_config() -> dict:
         "has_api_key": bool(cfg["api_key"]),
         "masked_key": _mask_key(cfg["api_key"]),
     }
+
+
+def build_grounded_context(db: Session, warehouse_id: Optional[int] = None) -> dict:
+    risks = predict_stockout_probabilities(db, evaluate_inventory_risks(db, warehouse_id=warehouse_id))
+    warehouses = db.query(Warehouse).all()
+    latest_runs = get_latest_trained_runs(db)
+    open_orders = db.query(Order).filter(Order.status.in_(["pending", "confirmed", "in_transit"])).all()
+    fin = get_financial_overview(db, warehouse_id=warehouse_id)
+    anomalies = db.query(AnomalyAlert).filter(AnomalyAlert.status == "open").order_by(AnomalyAlert.detected_at.desc()).limit(8).all()
+
+    critical = [r for r in risks if r["severity"] == "critical"]
+    high = [r for r in risks if r["severity"] == "high"]
+    excess = [r for r in risks if r["severity"] == "excess"]
+    restock_needed = sorted([r for r in risks if r["recommended_reorder_qty"] > 0], key=lambda x: x["recommended_reorder_qty"], reverse=True)
+
+    increasing = []
+    for r in risks:
+        run: Optional[ForecastModelRun] = latest_runs.get(r["product_id"])
+        if run and run.status == "trained" and run.trend_direction == "increasing":
+            increasing.append({
+                "sku": r["sku"],
+                "product_name": r["product_name"],
+                "warehouse": r["warehouse_code"],
+                "trend_slope": run.trend_slope,
+                "forecast_30d_demand": r["forecast_30d_demand"],
+            })
