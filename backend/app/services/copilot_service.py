@@ -21,3 +21,26 @@ def _mask_key(key: str) -> str:
     if len(key) <= 8:
         return "*" * len(key)
     return f"{key[:4]}...{key[-4:]}"
+
+
+def load_copilot_config() -> dict:
+    path = settings.copilot_config_path
+    if not path.exists():
+        return {
+            "api_endpoint": "https://api.openai.com/v1/chat/completions",
+            "api_key": "",
+            "model": "gpt-4o-mini",
+        }
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {
+            "api_endpoint": data.get("api_endpoint", "https://api.openai.com/v1/chat/completions"),
+            "api_key": decrypt_secret(data.get("api_key", "")),
+            "model": data.get("model", "gpt-4o-mini"),
+        }
+    except Exception:
+        return {
+            "api_endpoint": "https://api.openai.com/v1/chat/completions",
+            "api_key": "",
+            "model": "gpt-4o-mini",
+        }
