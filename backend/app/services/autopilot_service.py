@@ -135,3 +135,79 @@ def run_autopilot_cycle(db: Session, *, trigger_source: str = "manual") -> dict:
     )
 
     decisions_created: list[AutopilotDecision] = []
+
+    # 1. Determine objective-adjusted cycle budget
+    avail_budget = float(fin["budget"]["available_budget"])
+    cycle_cap = float(cfg.max_cycle_budget)
+    if cfg.objective == "conserve_cash":
+        effective_budget = min(avail_budget, cycle_cap * 0.65)
+    elif cfg.objective == "prevent_stockouts":
+        effective_budget = min(avail_budget, cycle_cap * 1.25)
+    else:
+        effective_budget = min(avail_budget, cycle_cap)
+    effective_budget = max(0.0, round(effective_budget, 2))
+
+    # 2. Run real MILP purchasing plan
+    plan = optimize_purchasing_plan(db, budget_limit=effective_budget)
+    at_risk_skus = [r for r in risks if r["rack_color"] in ("red", "yellow")]
+
+    if cfg.auto_stage_po and plan["recommended_items"] and existing_pending_po is None:
+        max_drafts = 4 if cfg.objective == "conserve_cash" else 6
+        draft_ids: list[int] = []
+        draft_summaries: list[str] = []
+        total_cost = 0.0
+        for item in plan["recommended_items"][:max_drafts]:
+            d = PurchaseOrderDraft(
+                draft_number=f"APO-{uuid.uuid4().hex[:6].upper()}",
+                warehouse_id=item["warehouse_id"],
+                product_id=item["product_id"],
+                supplier_id=item.get("supplier_id"),
+                quantity=item["optimized_qty"],
+                unit_cost=item["unit_cost"],
+                total_cost=item["estimated_cost"],
+                status="pending_approval",
+                source="autopilot",
+                reason=f"[{cfg.objective}] {item['priority_reason']}",
+            )
+            db.add(d)
+            db.flush()
+            draft_ids.append(d.id)
+            draft_summaries.append(f"{item['sku']} ×{item['optimized_qty']} (₹{item['estimated_cost']:,.0f})")
+            total_cost += float(item["estimated_cost"])
+
+        total_cost = round(total_cost, 2)
+        app_req = ApprovalRequest(
+            approval_type="purchase_order",
+            title=f"Autopilot Plan: Order {len(draft_ids)} Priority SKU(s) (₹{total_cost:,.0f})",
+            description=(
+                f"Prepared under '{cfg.objective.replace('_', ' ')}' objective within ₹{effective_budget:,.0f} cycle cap: "
+                + ", ".join(draft_summaries)
+            ),
+            status="pending",
+            estimated_cost=total_cost,
+            payload_json=json.dumps({"draft_ids": draft_ids}),
+        )
+        db.add(app_req)
+        db.flush()
+
+        dec = AutopilotDecision(
+            decision_type="replenishment_plan",
+            title=f"Prepared {len(draft_ids)} Purchase Order Draft(s) (₹{total_cost:,.0f})",
+            explanation=(
+                f"Prophet & LightGBM identified {len(at_risk_skus)} low/critical shelf position(s). "
+                f"SciPy MILP selected the top {len(draft_ids)} items ({', '.join(draft_summaries[:3])}) "
+                f"and deferred {len(plan['deferred_items'])} lower-urgency SKU(s) to obey your ₹{effective_budget:,.0f} cap."
+            ),
+            expected_consequence=(
+                f"Protects ~₹{plan['expected_profit_protected']:,.0f} in expected contribution margin; "
+                f"leaves ₹{max(0.0, avail_budget - total_cost):,.0f} of monthly budget available after commit."
+            ),
+            model_provenance=provenance_str,
+            confidence_pct=conf_pct,
+            estimated_cost=total_cost,
+            status="prepared",
+            approval_request_id=app_req.id,
+            payload_json=json.dumps({"draft_ids": draft_ids, "deferred_count": len(plan["deferred_items"])}),
+        )
+        db.add(dec)
+        decisions_created.append(dec)
