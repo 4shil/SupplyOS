@@ -313,3 +313,25 @@ def run_autopilot_cycle(db: Session, *, trigger_source: str = "manual") -> dict:
         )
         db.add(dec_a)
         decisions_created.append(dec_a)
+
+    cfg.last_run_at = utcnow()
+    db.add(
+        AuditLog(
+            actor="supplyos_autopilot",
+            action="autopilot_cycle",
+            entity_type="autopilot_config",
+            entity_id=str(cfg.id),
+            summary=f"Autopilot ({trigger_source}) prepared {len(decisions_created)} decision(s) [{provenance_str}]",
+        )
+    )
+    db.commit()
+    return {
+        "trigger_source": trigger_source,
+        "decisions_created": len(decisions_created),
+        "effective_budget": effective_budget,
+        "at_risk_skus": len(at_risk_skus),
+        "anomalies_flagged": anom_res["anomalies_flagged"],
+        "model_provenance": provenance_str,
+        "confidence_pct": conf_pct,
+        "fallback_active": fallback_active,
+    }
