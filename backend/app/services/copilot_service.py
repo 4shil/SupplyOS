@@ -272,3 +272,29 @@ def _run_controlled_tool_if_matched(db: Session, question: str, ctx: dict) -> Op
                 "workflow": wf_draft,
             },
         }
+
+    # Tool 3: Unusual inventory / anomaly activity
+    if any(k in q for k in ("unusual", "anomal", "suspicious", "spike", "discrepanc")):
+        anomalies = ctx["open_anomalies"]
+        if not anomalies:
+            res = run_anomaly_detection(db)
+            anomalies = res["alerts"]
+        if not anomalies:
+            return {"answer": "Isolation Forest scanned recent movements, demand, and expenses—no unusual activity alerts are open right now."}
+        lines = ["**Reviewable Unusual Activity Alerts (Isolation Forest):**"]
+        for a in anomalies[:6]:
+            lines.append(f"- **[{a['severity'].upper()}] {a['title']}** — {a['explanation']}")
+        return {
+            "answer": "\n".join(lines),
+            "cards": [
+                {
+                    "title": a["title"],
+                    "subtitle": a["explanation"],
+                    "badge": a["severity"],
+                    "badge_color": "red" if a["severity"] == "high" else "yellow",
+                    "navigate_tab": "intelligence",
+                }
+                for a in anomalies[:4]
+            ],
+            "navigate_to": "intelligence",
+        }
