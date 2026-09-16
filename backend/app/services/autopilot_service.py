@@ -39,3 +39,47 @@ def get_or_create_autopilot_config(db: Session) -> AutopilotConfig:
         db.commit()
         db.refresh(cfg)
     return cfg
+
+
+def update_autopilot_config(
+    db: Session,
+    *,
+    enabled: Optional[bool] = None,
+    objective: Optional[str] = None,
+    max_cycle_budget: Optional[float] = None,
+    interval_minutes: Optional[int] = None,
+    auto_stage_po: Optional[bool] = None,
+    auto_stage_transfers: Optional[bool] = None,
+    require_approval: Optional[bool] = None,
+) -> AutopilotConfig:
+    cfg = get_or_create_autopilot_config(db)
+    if enabled is not None:
+        cfg.enabled = enabled
+    if objective in ("prevent_stockouts", "conserve_cash", "balanced"):
+        cfg.objective = objective
+    if max_cycle_budget is not None:
+        if max_cycle_budget <= 0 or max_cycle_budget > 100_000_000:
+            raise ValueError("Autopilot max_cycle_budget must be between 1 and 100,000,000")
+        cfg.max_cycle_budget = round(float(max_cycle_budget), 2)
+    if interval_minutes is not None:
+        cfg.interval_minutes = max(1, min(1440, int(interval_minutes)))
+    if auto_stage_po is not None:
+        cfg.auto_stage_po = auto_stage_po
+    if auto_stage_transfers is not None:
+        cfg.auto_stage_transfers = auto_stage_transfers
+    if require_approval is not None:
+        cfg.require_approval = require_approval
+
+    cfg.updated_at = utcnow()
+    db.add(
+        AuditLog(
+            actor="user",
+            action="autopilot_configured",
+            entity_type="autopilot_config",
+            entity_id=str(cfg.id),
+            summary=f"Autopilot updated: {'ON' if cfg.enabled else 'OFF'} · objective={cfg.objective} · cap ₹{float(cfg.max_cycle_budget):,.0f}",
+        )
+    )
+    db.commit()
+    db.refresh(cfg)
+    return cfg
