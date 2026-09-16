@@ -112,3 +112,26 @@ def _compute_provenance_and_confidence(db: Session, risks: list[dict]) -> tuple[
     lgb_score = float(risk_run.pr_auc or 0.65) if lgb_ok else 0.55
     conf_pct = round(min(96.0, max(42.0, (0.55 * fc_ratio + 0.45 * lgb_score) * 100.0)), 1)
     return " + ".join(parts), conf_pct, fallback_active
+
+
+def run_autopilot_cycle(db: Session, *, trigger_source: str = "manual") -> dict:
+    """
+    Continuous/periodic SupplyOS Autopilot monitoring pass.
+    Observes Prophet forecasts, LightGBM risk, Isolation Forest anomalies, SupplyFinance budget,
+    and same-SKU transfer pairs; stages explainable decisions & approval checkpoints without unauthorized spend.
+    """
+    cfg = get_or_create_autopilot_config(db)
+    fin = get_financial_overview(db)
+    raw_risks = evaluate_inventory_risks(db)
+    risks = predict_stockout_probabilities(db, raw_risks)
+    provenance_str, conf_pct, fallback_active = _compute_provenance_and_confidence(db, risks)
+
+    # Clear previous unapproved 'prepared' decisions cleanly only if not linked to pending user approval
+    # Avoid duplicating pending decisions if pending approvals already cover an identical replenishment cycle
+    existing_pending_po = (
+        db.query(ApprovalRequest)
+        .filter(ApprovalRequest.approval_type == "purchase_order", ApprovalRequest.status == "pending")
+        .first()
+    )
+
+    decisions_created: list[AutopilotDecision] = []
