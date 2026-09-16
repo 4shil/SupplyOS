@@ -134,3 +134,27 @@ def dispatch_event_workflows(db: Session, trigger_type: str, event_tag: str = ""
         )
         db.commit()
     return executed_ids
+
+
+async def scheduler_background_loop(stop_event: asyncio.Event) -> None:
+    """Lightweight asyncio scheduler loop executed cleanly inside FastAPI lifespan."""
+    # Short startup delay avoids running scheduled cycles during ephemeral test fixtures
+    try:
+        await asyncio.wait_for(stop_event.wait(), timeout=4.0)
+        return
+    except asyncio.TimeoutError:
+        pass
+
+    while not stop_event.is_set():
+        db = SessionLocal()
+        try:
+            run_scheduler_tick(db)
+        except Exception as exc:
+            logger.warning("Scheduler tick error: %s", exc)
+        finally:
+            db.close()
+
+        try:
+            await asyncio.wait_for(stop_event.wait(), timeout=30.0)
+        except asyncio.TimeoutError:
+            continue
