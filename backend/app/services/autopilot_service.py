@@ -211,3 +211,71 @@ def run_autopilot_cycle(db: Session, *, trigger_source: str = "manual") -> dict:
         )
         db.add(dec)
         decisions_created.append(dec)
+
+    # 3. Same-SKU cross-warehouse stock transfer check
+    if cfg.auto_stage_transfers:
+        by_pid: dict[int, list[dict]] = {}
+        for r in risks:
+            if r.get("is_active"):
+                by_pid.setdefault(r["product_id"], []).append(r)
+
+        existing_pending_tr = (
+            db.query(ApprovalRequest)
+            .filter(ApprovalRequest.approval_type == "stock_transfer", ApprovalRequest.status == "pending")
+            .first()
+        )
+        if existing_pending_tr is None:
+            staged_tr_ids: list[int] = []
+            tr_notes: list[str] = []
+            for pid, slots in by_pid.items():
+                if len(slots) < 2:
+                    continue
+                donors = [s for s in slots if s["rack_color"] == "blue" or s["current_available"] > max(60, s["min_stock_threshold"] * 2)]
+                recips = [s for s in slots if s["rack_color"] in ("red", "yellow") and s["recommended_reorder_qty"] > 0]
+                for dst in recips:
+                    donor = next((d for d in donors if d["warehouse_id"] != dst["warehouse_id"] and d["current_available"] > 20), None)
+                    if donor:
+                        move_qty = min(
+                            max(0, donor["current_available"] - max(donor["min_stock_threshold"], 25)),
+                            dst["recommended_reorder_qty"],
+                            max(10, donor["current_available"] // 3),
+                        )
+                        if move_qty >= 5:
+                            tr = StockTransferRequest(
+                                transfer_number=f"ATRF-{uuid.uuid4().hex[:6].upper()}",
+                                from_warehouse_id=donor["warehouse_id"],
+                                to_warehouse_id=dst["warehouse_id"],
+                                product_id=pid,
+                                quantity=int(move_qty),
+                                status="pending_approval",
+                                reason=f"Autopilot zero-spend rebalance for matching SKU {dst['sku']}",
+                            )
+                            db.add(tr)
+                            db.flush()
+                            staged_tr_ids.append(tr.id)
+                            tr_notes.append(f"{dst['sku']}: {move_qty}u {donor['warehouse_code']}->{dst['warehouse_code']}")
+            if staged_tr_ids:
+                app_tr = ApprovalRequest(
+                    approval_type="stock_transfer",
+                    title=f"Autopilot Transfer: Rebalance {len(staged_tr_ids)} Same-SKU Lot(s) (₹0 Spend)",
+                    description="; ".join(tr_notes),
+                    status="pending",
+                    estimated_cost=0.0,
+                    payload_json=json.dumps({"transfer_ids": staged_tr_ids}),
+                )
+                db.add(app_tr)
+                db.flush()
+                dec_tr = AutopilotDecision(
+                    decision_type="stock_transfer",
+                    title=f"Proposed {len(staged_tr_ids)} Cash-Free Warehouse Transfer(s)",
+                    explanation=f"Identical SKUs showed simultaneous excess and shortage across sites ({'; '.join(tr_notes)}).",
+                    expected_consequence="Relieves shortage risk without consuming monthly purchasing budget.",
+                    model_provenance=provenance_str,
+                    confidence_pct=conf_pct,
+                    estimated_cost=0.0,
+                    status="prepared",
+                    approval_request_id=app_tr.id,
+                    payload_json=json.dumps({"transfer_ids": staged_tr_ids}),
+                )
+                db.add(dec_tr)
+                decisions_created.append(dec_tr)
