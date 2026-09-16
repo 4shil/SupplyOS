@@ -156,3 +156,49 @@ def build_grounded_context(db: Session, warehouse_id: Optional[int] = None) -> d
         ],
         "increasing_demand_products": increasing[:10],
     }
+
+
+def _run_controlled_tool_if_matched(db: Session, question: str, ctx: dict) -> Optional[dict]:
+    """
+    Controlled backend tool dispatcher for SupplyOS 2.0 Copilot.
+    Never invents numbers; computes optimization, anomaly queries, or workflow drafts via real backend engines.
+    Consequential actions return a `proposed_action` requiring explicit user confirmation.
+    """
+    q = question.lower()
+
+    # Tool 1: Budget-aware MILP optimization ("Optimize purchases using a budget of ₹50,000")
+    if "optimize" in q and ("budget" in q or "purchas" in q or "₹" in q or "rs" in q or re.search(r"\d{4,}", q)):
+        nums = re.findall(r"[\d,]+(?:\.\d+)?", q.replace("₹", ""))
+        budget_val = float(nums[0].replace(",", "")) if nums else float(ctx["finance"]["budget"]["available_budget"])
+        plan = optimize_purchasing_plan(db, budget_limit=budget_val)
+        lines = [
+            f"**MILP Purchase Optimization for ₹{plan['budget_limit']:,.0f} Budget:**",
+            f"- **Recommended Spend:** ₹{plan['total_recommended_cost']:,.0f} across **{len(plan['recommended_items'])}** prioritized SKU(s)",
+            f"- **Remaining Budget:** ₹{plan['remaining_budget']:,.0f} | **Deferred SKUs:** {len(plan['deferred_items'])}",
+            f"- **Expected Margin Protected:** ₹{plan['expected_profit_protected']:,.0f}",
+        ]
+        for it in plan["recommended_items"][:6]:
+            lines.append(
+                f"  - **{it['sku']} ({it['product_name']})**: Order **{it['optimized_qty']} units** "
+                f"(₹{it['estimated_cost']:,.0f}, {it['stockout_probability']}% stockout risk)"
+            )
+        cards = [
+            {
+                "title": f"{it['sku']} · {it['product_name']}",
+                "subtitle": f"Order {it['optimized_qty']} units (₹{it['estimated_cost']:,.0f})",
+                "badge": f"{it['stockout_probability']}% risk",
+                "badge_color": "red" if it["stockout_probability"] >= 60 else "yellow",
+                "navigate_tab": "finance",
+            }
+            for it in plan["recommended_items"][:4]
+        ]
+        return {
+            "answer": "\n".join(lines),
+            "proposed_action": {
+                "type": "run_replenishment_workflow",
+                "label": f"Stage PO Drafts for ₹{plan['budget_limit']:,.0f} Plan (Requires Approval)",
+                "budget_limit": plan["budget_limit"],
+            },
+            "cards": cards,
+            "navigate_to": "finance",
+        }
