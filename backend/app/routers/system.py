@@ -201,3 +201,31 @@ def run_isolated_scenario_simulation(payload: ScenarioInput, db: Session = Depen
     mult = 1.0 + (payload.magnitude_pct / 100.0)
 
     sim_alerts = []
+    affected_racks = []
+    workflow_reaction = ""
+
+    if payload.scenario == "demand_surge":
+        new_daily = round(target_risk["avg_daily_forecast"] * mult, 1)
+        new_cov = round(target_risk["current_available"] / max(0.1, new_daily), 1)
+        new_color = "red" if new_cov <= target_risk["supplier_lead_time_days"] else "yellow"
+        sim_alerts.append(f"Simulated +{payload.magnitude_pct:.0f}% demand spike on {target_risk['sku']}: coverage drops from {target_risk['coverage_days']}d to {new_cov}d.")
+        affected_racks.append({"warehouse": target_risk["warehouse_code"], "rack": f"{target_risk['aisle']}{target_risk['rack']}", "from": target_risk["rack_color"], "to": new_color})
+        workflow_reaction = "Intelligent Replenishment triggers MILP re-optimization and drafts urgent POs for manager approval."
+    elif payload.scenario == "price_increase":
+        sim_alerts.append(f"Simulated +{payload.magnitude_pct:.0f}% supplier unit cost increase: Isolation Forest flags price_anomaly alert.")
+        sim_budget = max(5000.0, base_budget / mult)
+        workflow_reaction = "Supplier Intelligence flags invoice variance; Budget Guardian checks margin compression."
+    elif payload.scenario == "shipment_delay":
+        extra_days = max(3, int(round(payload.magnitude_pct / 15.0)))
+        new_cov = round(max(0.0, (target_risk["coverage_days"] or 7.0) - extra_days), 1)
+        affected_racks.append({"warehouse": target_risk["warehouse_code"], "rack": f"{target_risk['aisle']}{target_risk['rack']}", "from": target_risk["rack_color"], "to": "red"})
+        sim_alerts.append(f"Simulated +{extra_days}-day inbound delay: {target_risk['sku']} faces stockout window ({new_cov}d effective buffer).")
+        workflow_reaction = "Overstock Prevention proposes emergency inter-warehouse transfer; manager confirmation required."
+    elif payload.scenario == "budget_reduction":
+        sim_budget = round(base_budget * max(0.15, 1.0 - payload.magnitude_pct / 100.0), 2)
+        sim_alerts.append(f"Simulated budget reduction to ₹{sim_budget:,.0f}.")
+        workflow_reaction = "Budget Guardian triggers shortfall warning and SciPy MILP defers lower-margin SKUs."
+    elif payload.scenario == "inventory_discrepancy":
+        sim_alerts.append(f"Simulated unexpected -{int(payload.magnitude_pct)} unit count discrepancy on {target_risk['sku']}: Isolation Forest flags discrepancy alert.")
+        affected_racks.append({"warehouse": target_risk["warehouse_code"], "rack": f"{target_risk['aisle']}{target_risk['rack']}", "from": target_risk["rack_color"], "to": "red"})
+        workflow_reaction = "Inventory Watchdog alerts manager to recount shelf before automated purchasing."
