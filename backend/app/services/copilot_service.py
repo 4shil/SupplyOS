@@ -459,3 +459,37 @@ async def ask_copilot(
         "temperature": 0.2,
         "max_tokens": 600,
     }
+
+    try:
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            resp = await client.post(cfg["api_endpoint"], headers=headers, json=body)
+            resp.raise_for_status()
+            data = resp.json()
+            return {
+                "answer": data["choices"][0]["message"]["content"],
+                "mode": "external_llm",
+                "model_used": cfg["model"],
+                "context_summary": {
+                    "skus_monitored": ctx["total_skus_monitored"],
+                    "trained_models": ctx["trained_models_count"],
+                    "critical_stockouts": len(ctx["critical_stockouts"]),
+                },
+                "proposed_action": None,
+                "cards": [],
+                "navigate_to": None,
+            }
+    except Exception as exc:
+        fallback = _local_grounded_answer(question, ctx)
+        return {
+            "answer": f"*External LLM unavailable ({exc}); using SupplyOS grounded explainer:*\n\n{fallback}",
+            "mode": "local_grounded_fallback",
+            "model_used": "supplyos-local-explainer",
+            "context_summary": {
+                "skus_monitored": ctx["total_skus_monitored"],
+                "trained_models": ctx["trained_models_count"],
+                "critical_stockouts": len(ctx["critical_stockouts"]),
+            },
+            "proposed_action": None,
+            "cards": [],
+            "navigate_to": None,
+        }
