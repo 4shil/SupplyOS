@@ -122,3 +122,36 @@ def get_system_diagnostics(db: Session = Depends(get_db)):
         },
         "active_jobs": db.query(TrainingJob).filter(TrainingJob.status.in_(["queued", "running"])).count(),
     }
+
+
+@router.post("/onboarding/warehouse")
+def onboarding_create_warehouse(payload: WarehouseCreateSimple, db: Session = Depends(get_db)):
+    code = f"WH-{payload.city[:3].upper()}"
+    idx = 1
+    while db.query(Warehouse).filter(Warehouse.code == code).first():
+        idx += 1
+        code = f"WH-{payload.city[:2].upper()}{idx}"
+
+    wh = Warehouse(
+        code=code,
+        name=payload.name.strip(),
+        city=payload.city.strip(),
+        country=payload.country.strip(),
+        address=f"{payload.city.strip()}, {payload.country.strip()}",
+        capacity_units=payload.capacity_units,
+        dock_count=6,
+    )
+    db.add(wh)
+    if db.query(Supplier).count() == 0:
+        db.add(
+            Supplier(
+                code="SUP-LOCAL",
+                name="Primary Local Supplier",
+                country=payload.country.strip(),
+                lead_time_days=5,
+                reliability_score=95.0,
+            )
+        )
+    db.commit()
+    db.refresh(wh)
+    return {"id": wh.id, "code": wh.code, "name": wh.name}
