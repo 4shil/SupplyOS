@@ -173,3 +173,14 @@ def duplicate_workflow(workflow_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(copy_wf)
     return _serialize_workflow(copy_wf)
+
+
+@router.post("/{workflow_id}/toggle")
+def toggle_workflow(workflow_id: int, db: Session = Depends(get_db)):
+    wf = db.query(Workflow).filter(Workflow.id == workflow_id).first()
+    if not wf:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+    wf.is_active = not wf.is_active
+    db.commit()
+    db.refresh(wf)
+    return {"id": wf.id, "is_active": wf.is_active}
