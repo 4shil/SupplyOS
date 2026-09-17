@@ -51,3 +51,13 @@ def save_autopilot_config(payload: AutopilotConfigIn, db: Session = Depends(get_
 @router.post("/run")
 def trigger_autopilot_run(db: Session = Depends(get_db)):
     return run_autopilot_cycle(db, trigger_source="manual")
+
+
+@router.post("/decisions/{decision_id}/dismiss")
+def dismiss_autopilot_decision(decision_id: int, db: Session = Depends(get_db)):
+    dec = db.query(AutopilotDecision).filter(AutopilotDecision.id == decision_id).first()
+    if not dec:
+        raise HTTPException(status_code=404, detail="Autopilot decision not found")
+    dec.status = "dismissed"
+    db.commit()
+    return {"id": dec.id, "status": dec.status}
