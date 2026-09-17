@@ -63,3 +63,21 @@ class ScenarioInput(BaseModel):
     magnitude_pct: float = Field(default=45.0, ge=5.0, le=300.0)
     budget_override: Optional[float] = Field(default=None, gt=0)
     product_id: Optional[int] = None
+
+
+@router.get("/status")
+def get_system_status(db: Session = Depends(get_db)):
+    wh_count = db.query(Warehouse).count()
+    prod_count = db.query(Product).count()
+    demo_count = db.query(Product).filter(Product.is_demo == True).count()
+    trained_count = db.query(func.count(func.distinct(ForecastModelRun.product_id))).filter(
+        ForecastModelRun.status == "trained"
+    ).scalar() or 0
+    return {
+        "initialized": wh_count > 0,
+        "warehouse_count": wh_count,
+        "product_count": prod_count,
+        "is_demo_mode": demo_count > 0,
+        "trained_models_count": int(trained_count),
+        "hardware": get_compute_hardware_status(),
+    }
