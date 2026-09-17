@@ -39,3 +39,34 @@ class WorkflowExecuteIn(BaseModel):
 
 class ApprovalDecisionIn(BaseModel):
     approve: bool
+
+
+def _serialize_workflow(wf: Workflow) -> dict:
+    last_exec = (
+        sorted(wf.executions, key=lambda e: e.id, reverse=True)[0]
+        if wf.executions
+        else None
+    )
+    return {
+        "id": wf.id,
+        "slug": wf.slug,
+        "name": wf.name,
+        "description": wf.description,
+        "template_key": wf.template_key,
+        "is_active": wf.is_active,
+        "schedule_cron": wf.schedule_cron,
+        "trigger_type": wf.trigger_type,
+        "nodes": json.loads(wf.nodes_json),
+        "edges": json.loads(wf.edges_json),
+        "last_execution": (
+            {
+                "id": last_exec.id,
+                "status": last_exec.status,
+                "summary": last_exec.summary,
+                "started_at": last_exec.started_at,
+            }
+            if last_exec
+            else None
+        ),
+        "updated_at": wf.updated_at,
+    }
