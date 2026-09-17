@@ -50,3 +50,16 @@ class WarehouseCreateSimple(BaseModel):
     city: str = Field(..., min_length=2, max_length=80)
     country: str = Field(default="India", max_length=80)
     capacity_units: int = Field(default=5000, gt=0)
+
+
+class ScenarioInput(BaseModel):
+    scenario: Literal[
+        "demand_surge",
+        "price_increase",
+        "shipment_delay",
+        "budget_reduction",
+        "inventory_discrepancy",
+    ]
+    magnitude_pct: float = Field(default=45.0, ge=5.0, le=300.0)
+    budget_override: Optional[float] = Field(default=None, gt=0)
+    product_id: Optional[int] = None
