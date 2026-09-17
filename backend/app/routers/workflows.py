@@ -234,3 +234,34 @@ def resume_execution(execution_id: int, db: Session = Depends(get_db)):
         return _serialize_execution(resume_paused_execution(db, execution_id))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/approvals")
+def list_approvals(status: Optional[str] = Query(default=None), db: Session = Depends(get_db)):
+    q = db.query(ApprovalRequest).order_by(ApprovalRequest.id.desc())
+    if status and status != "all":
+        q = q.filter(ApprovalRequest.status == status)
+    return [
+        {
+            "id": a.id,
+            "approval_type": a.approval_type,
+            "title": a.title,
+            "description": a.description,
+            "status": a.status,
+            "workflow_execution_id": a.workflow_execution_id,
+            "estimated_cost": a.estimated_cost,
+            "payload": json.loads(a.payload_json or "{}"),
+            "created_at": a.created_at,
+            "decided_at": a.decided_at,
+        }
+        for a in q.all()
+    ]
+
+
+@router.post("/approvals/{approval_id}/decide")
+def decide_approval(approval_id: int, payload: ApprovalDecisionIn, db: Session = Depends(get_db)):
+    try:
+        req = decide_approval_request(db, approval_id, approve=payload.approve)
+        return {"id": req.id, "status": req.status, "title": req.title}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
