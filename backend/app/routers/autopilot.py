@@ -28,3 +28,26 @@ class AutopilotConfigIn(BaseModel):
 @router.get("")
 def get_autopilot_status(db: Session = Depends(get_db)):
     return get_autopilot_overview(db)
+
+
+@router.put("/config")
+def save_autopilot_config(payload: AutopilotConfigIn, db: Session = Depends(get_db)):
+    try:
+        cfg = update_autopilot_config(db, **payload.model_dump(exclude_unset=True))
+        return {
+            "id": cfg.id,
+            "enabled": cfg.enabled,
+            "objective": cfg.objective,
+            "max_cycle_budget": float(cfg.max_cycle_budget),
+            "interval_minutes": cfg.interval_minutes,
+            "auto_stage_po": cfg.auto_stage_po,
+            "auto_stage_transfers": cfg.auto_stage_transfers,
+            "require_approval": cfg.require_approval,
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/run")
+def trigger_autopilot_run(db: Session = Depends(get_db)):
+    return run_autopilot_cycle(db, trigger_source="manual")
