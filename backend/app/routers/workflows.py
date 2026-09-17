@@ -152,3 +152,24 @@ def update_workflow(workflow_id: int, payload: WorkflowSaveIn, db: Session = Dep
     db.commit()
     db.refresh(wf)
     return _serialize_workflow(wf)
+
+
+@router.post("/{workflow_id}/duplicate", status_code=201)
+def duplicate_workflow(workflow_id: int, db: Session = Depends(get_db)):
+    src = db.query(Workflow).filter(Workflow.id == workflow_id).first()
+    if not src:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+    copy_wf = Workflow(
+        slug=f"{src.slug}-copy-{uuid.uuid4().hex[:4]}",
+        name=f"{src.name} (Copy)",
+        description=src.description,
+        trigger_type=src.trigger_type,
+        schedule_cron=src.schedule_cron,
+        is_active=False,
+        nodes_json=src.nodes_json,
+        edges_json=src.edges_json,
+    )
+    db.add(copy_wf)
+    db.commit()
+    db.refresh(copy_wf)
+    return _serialize_workflow(copy_wf)
