@@ -155,3 +155,26 @@ def onboarding_create_warehouse(payload: WarehouseCreateSimple, db: Session = De
     db.commit()
     db.refresh(wh)
     return {"id": wh.id, "code": wh.code, "name": wh.name}
+
+
+@router.post("/demo/load")
+def load_demo_mode(background_tasks: BackgroundTasks, reset: bool = True, db: Session = Depends(get_db)):
+    res = seed_demo_database(db, force_reset=reset)
+    ensure_prebuilt_workflows(db)
+    pids = [p.id for p in db.query(Product.id).all()]
+    if pids:
+        existing_trained = db.query(ForecastModelRun).filter(ForecastModelRun.status == "trained").count()
+        if existing_trained == 0:
+            job = create_training_job(db, pids)
+            hw = get_compute_hardware_status()
+            if hw.get("gpu_available"):
+                background_tasks.add_task(run_gpu_training_job_background, job.id, pids)
+            else:
+                background_tasks.add_task(run_training_job_background, job.id, pids)
+    return {"loaded": True, "seed": res}
+
+
+@router.post("/fresh-start")
+def reset_to_empty_store(db: Session = Depends(get_db)):
+    clear_all_tables(db, keep_workflows=False)
+    return {"cleared": True}
