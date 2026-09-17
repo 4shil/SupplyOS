@@ -184,3 +184,17 @@ def toggle_workflow(workflow_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(wf)
     return {"id": wf.id, "is_active": wf.is_active}
+
+
+@router.post("/{workflow_id}/execute")
+def run_workflow_endpoint(workflow_id: int, payload: WorkflowExecuteIn = WorkflowExecuteIn(), db: Session = Depends(get_db)):
+    try:
+        ex = execute_workflow(
+            db,
+            workflow_id,
+            trigger_source=payload.trigger_source,
+            idempotency_key=payload.idempotency_key,
+        )
+        return _serialize_execution(ex)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
