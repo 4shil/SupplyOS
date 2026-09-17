@@ -178,3 +178,26 @@ def load_demo_mode(background_tasks: BackgroundTasks, reset: bool = True, db: Se
 def reset_to_empty_store(db: Session = Depends(get_db)):
     clear_all_tables(db, keep_workflows=False)
     return {"cleared": True}
+
+
+@router.post("/simulate")
+def run_isolated_scenario_simulation(payload: ScenarioInput, db: Session = Depends(get_db)):
+    """
+    Isolated Scenario Simulator (never mutates actual operational inventory or ledger).
+    Models how SupplyBrain, SupplyFinance, SupplyFlow, and 3D Warehouse respond to disruptions.
+    """
+    fin = get_financial_overview(db)
+    risks = predict_stockout_probabilities(db)
+    target_risk = (
+        next((r for r in risks if r["product_id"] == payload.product_id), risks[0])
+        if risks
+        else None
+    )
+    if not target_risk:
+        raise HTTPException(status_code=400, detail="No products available to simulate")
+
+    base_budget = fin["budget"]["available_budget"]
+    sim_budget = float(payload.budget_override) if payload.budget_override else base_budget
+    mult = 1.0 + (payload.magnitude_pct / 100.0)
+
+    sim_alerts = []
