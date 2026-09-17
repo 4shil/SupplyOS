@@ -198,3 +198,39 @@ def run_workflow_endpoint(workflow_id: int, payload: WorkflowExecuteIn = Workflo
         return _serialize_execution(ex)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/executions")
+def list_executions(
+    workflow_id: Optional[int] = Query(default=None),
+    limit: int = Query(default=25, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    q = db.query(WorkflowExecution).order_by(WorkflowExecution.id.desc())
+    if workflow_id is not None:
+        q = q.filter(WorkflowExecution.workflow_id == workflow_id)
+    return [_serialize_execution(ex) for ex in q.limit(limit).all()]
+
+
+@router.post("/executions/{execution_id}/cancel")
+def cancel_execution(execution_id: int, db: Session = Depends(get_db)):
+    try:
+        return _serialize_execution(cancel_workflow_execution(db, execution_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.post("/executions/{execution_id}/pause")
+def pause_execution(execution_id: int, db: Session = Depends(get_db)):
+    try:
+        return _serialize_execution(pause_workflow_execution(db, execution_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/executions/{execution_id}/resume")
+def resume_execution(execution_id: int, db: Session = Depends(get_db)):
+    try:
+        return _serialize_execution(resume_paused_execution(db, execution_id))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
