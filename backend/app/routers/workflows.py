@@ -131,3 +131,24 @@ def create_workflow(payload: WorkflowSaveIn, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(wf)
     return _serialize_workflow(wf)
+
+
+@router.put("/{workflow_id}")
+def update_workflow(workflow_id: int, payload: WorkflowSaveIn, db: Session = Depends(get_db)):
+    wf = db.query(Workflow).filter(Workflow.id == workflow_id).first()
+    if not wf:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+    errors = validate_workflow_graph(payload.nodes, payload.edges)
+    if errors:
+        raise HTTPException(status_code=400, detail="; ".join(errors))
+    wf.name = payload.name.strip()
+    wf.description = payload.description.strip()
+    wf.trigger_type = payload.trigger_type
+    wf.schedule_cron = payload.schedule_cron
+    wf.is_active = payload.is_active
+    wf.nodes_json = json.dumps(payload.nodes)
+    wf.edges_json = json.dumps(payload.edges)
+    wf.updated_at = utcnow()
+    db.commit()
+    db.refresh(wf)
+    return _serialize_workflow(wf)
