@@ -70,3 +70,42 @@ def _serialize_workflow(wf: Workflow) -> dict:
         ),
         "updated_at": wf.updated_at,
     }
+
+
+def _serialize_execution(ex: WorkflowExecution) -> dict:
+    return {
+        "id": ex.id,
+        "workflow_id": ex.workflow_id,
+        "workflow_name": ex.workflow.name if ex.workflow else "",
+        "trigger_source": ex.trigger_source,
+        "status": ex.status,
+        "summary": ex.summary,
+        "error_message": ex.error_message,
+        "started_at": ex.started_at,
+        "finished_at": ex.finished_at,
+        "node_logs": [
+            {
+                "id": nl.id,
+                "node_id": nl.node_id,
+                "node_label": nl.node_label,
+                "node_category": nl.node_category,
+                "status": nl.status,
+                "output_summary": nl.output_summary,
+                "duration_ms": nl.duration_ms,
+                "executed_at": nl.executed_at,
+            }
+            for nl in sorted(ex.node_logs, key=lambda x: x.id)
+        ],
+    }
+
+
+@router.get("/node-catalog")
+def get_node_catalog():
+    return NODE_CATALOG
+
+
+@router.get("")
+def list_workflows(db: Session = Depends(get_db)):
+    ensure_prebuilt_workflows(db)
+    wfs = db.query(Workflow).order_by(Workflow.id.asc()).all()
+    return [_serialize_workflow(w) for w in wfs]
