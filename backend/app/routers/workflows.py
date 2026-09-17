@@ -109,3 +109,25 @@ def list_workflows(db: Session = Depends(get_db)):
     ensure_prebuilt_workflows(db)
     wfs = db.query(Workflow).order_by(Workflow.id.asc()).all()
     return [_serialize_workflow(w) for w in wfs]
+
+
+@router.post("", status_code=201)
+def create_workflow(payload: WorkflowSaveIn, db: Session = Depends(get_db)):
+    errors = validate_workflow_graph(payload.nodes, payload.edges)
+    if errors:
+        raise HTTPException(status_code=400, detail="; ".join(errors))
+    slug = f"wf-{uuid.uuid4().hex[:8]}"
+    wf = Workflow(
+        slug=slug,
+        name=payload.name.strip(),
+        description=payload.description.strip(),
+        trigger_type=payload.trigger_type,
+        schedule_cron=payload.schedule_cron,
+        is_active=payload.is_active,
+        nodes_json=json.dumps(payload.nodes),
+        edges_json=json.dumps(payload.edges),
+    )
+    db.add(wf)
+    db.commit()
+    db.refresh(wf)
+    return _serialize_workflow(wf)
