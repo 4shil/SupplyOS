@@ -436,3 +436,26 @@ async def ask_copilot(
             "cards": local_cards,
             "navigate_to": None,
         }
+
+    system_prompt = (
+        "You are SupplyOS Copilot, an enterprise warehouse operating system assistant. "
+        "Explain ML forecasts, LightGBM stockout risks, Isolation Forest anomalies, and SupplyFinance budgets clearly. "
+        "ONLY cite SKUs, numbers, and metrics present in the JSON context below. Never invent records or execute purchases without confirmation.\n\n"
+        f"LIVE CONTEXT:\n{json.dumps(ctx, indent=2, default=str)}"
+    )
+
+    chat_msgs = [{"role": "system", "content": system_prompt}]
+    for h in (history or [])[-8:]:
+        r = h.get("role")
+        c = h.get("content")
+        if r in ("user", "assistant") and isinstance(c, str) and c.strip():
+            chat_msgs.append({"role": r, "content": c[:1200]})
+    chat_msgs.append({"role": "user", "content": question})
+
+    headers = {"Authorization": f"Bearer {cfg['api_key']}", "Content-Type": "application/json"}
+    body = {
+        "model": cfg["model"],
+        "messages": chat_msgs,
+        "temperature": 0.2,
+        "max_tokens": 600,
+    }
