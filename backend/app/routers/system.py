@@ -81,3 +81,44 @@ def get_system_status(db: Session = Depends(get_db)):
         "trained_models_count": int(trained_count),
         "hardware": get_compute_hardware_status(),
     }
+
+
+@router.get("/diagnostics")
+def get_system_diagnostics(db: Session = Depends(get_db)):
+    hw = get_compute_hardware_status()
+    db_file = Path(settings.database_url.replace("sqlite:///", ""))
+    db_size_kb = round(db_file.stat().st_size / 1024.0, 1) if db_file.exists() else 0.0
+    model_files = list(settings.models_dir.glob("*")) if settings.models_dir.exists() else []
+    models_size_kb = round(sum(f.stat().st_size for f in model_files if f.is_file()) / 1024.0, 1)
+
+    latest_run = db.query(ForecastModelRun).order_by(ForecastModelRun.trained_at.desc()).first()
+    latest_risk = db.query(RiskModelRun).order_by(RiskModelRun.trained_at.desc()).first()
+    latest_anom = db.query(AnomalyModelRun).order_by(AnomalyModelRun.trained_at.desc()).first()
+    return {
+        "status": "healthy",
+        "hardware": hw,
+        "database": {
+            "path": str(db_file),
+            "size_kb": db_size_kb,
+            "warehouses": db.query(Warehouse).count(),
+            "suppliers": db.query(Supplier).count(),
+            "products": db.query(Product).count(),
+            "inventory_slots": db.query(InventoryRecord).count(),
+            "stock_movements": db.query(StockMovement).count(),
+            "demand_history_rows": db.query(DemandHistory).count(),
+            "orders": db.query(Order).count(),
+            "model_runs": db.query(ForecastModelRun).count(),
+            "workflows": db.query(Workflow).count(),
+            "financial_transactions": db.query(FinancialTransaction).count(),
+        },
+        "artifacts": {
+            "models_dir": str(settings.models_dir),
+            "file_count": len(model_files),
+            "total_size_kb": models_size_kb,
+            "last_trained_at": latest_run.trained_at if latest_run else None,
+            "last_model_type": latest_run.model_type if latest_run else None,
+            "risk_model_f1": latest_risk.f1 if latest_risk else None,
+            "anomaly_model_f1": latest_anom.f1 if latest_anom else None,
+        },
+        "active_jobs": db.query(TrainingJob).filter(TrainingJob.status.in_(["queued", "running"])).count(),
+    }
