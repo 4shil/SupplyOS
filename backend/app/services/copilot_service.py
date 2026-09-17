@@ -410,3 +410,29 @@ async def ask_copilot(
             "cards": tool_res.get("cards", []),
             "navigate_to": tool_res.get("navigate_to"),
         }
+
+    cfg = load_copilot_config()
+    if not cfg["api_key"] or not cfg["api_endpoint"]:
+        local_cards = [
+            {
+                "title": f"{it['sku']} · {it['name']}",
+                "subtitle": f"{it['available']} left (~{it['coverage_days']}d) · Suggest +{it['recommended_reorder_qty']}u",
+                "badge": f"{it['stockout_probability']}% risk",
+                "badge_color": "red",
+                "navigate_tab": "warehouse",
+            }
+            for it in ctx["critical_stockouts"][:3]
+        ]
+        return {
+            "answer": _local_grounded_answer(question, ctx),
+            "mode": "local_grounded_fallback",
+            "model_used": "supplyos-local-explainer",
+            "context_summary": {
+                "skus_monitored": ctx["total_skus_monitored"],
+                "trained_models": ctx["trained_models_count"],
+                "critical_stockouts": len(ctx["critical_stockouts"]),
+            },
+            "proposed_action": None,
+            "cards": local_cards,
+            "navigate_to": None,
+        }
