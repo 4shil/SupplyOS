@@ -157,3 +157,61 @@ export interface InventoryItem {
   updated_at: string;
 }
 
+export interface StockMovement {
+  id: number;
+  warehouse_id: number;
+  warehouse_name: string;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  movement_type: string;
+  quantity_delta: number;
+  quantity_after: number;
+  reference: string;
+  notes: string;
+  is_demo: boolean;
+  created_at: string;
+}
+
+export interface Order {
+  id: number;
+  order_number: string;
+  direction: 'inbound' | 'outbound';
+  warehouse_id: number;
+  warehouse_name: string;
+  supplier_id: number | null;
+  counterpart_name: string;
+  destination_city: string;
+  destination_country: string;
+  status: 'pending' | 'confirmed' | 'in_transit' | 'delivered' | 'cancelled';
+  priority: 'normal' | 'urgent';
+  expected_date: string;
+  completed_at: string | null;
+  notes: string;
+  is_demo: boolean;
+  created_at: string;
+  items: {
+    id: number;
+    product_id: number;
+    sku: string;
+    product_name: string;
+    quantity: number;
+    unit_weight_kg: number;
+    total_weight_kg: number;
+  }[];
+  shipment: {
+    id: number;
+    shipment_number: string;
+    carrier: string;
+    dock_number: number;
+    truck_code: string;
+    total_cargo_qty: number;
+    total_weight_kg: number;
+    status: string;
+    destination: string;
+    eta_date: string;
+    dispatched_at: string | null;
+    delivered_at: string | null;
+  } | null;
+}
+
