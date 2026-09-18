@@ -98,3 +98,21 @@ app.include_router(autopilot.router)
 @app.get("/api/health", tags=["System"])
 def health_check():
     return {"status": "ok", "service": "SupplyOS", "version": settings.app_version}
+
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+if (FRONTEND_DIST / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_spa(full_path: str):
+    if full_path.startswith("api/") or full_path == "api":
+        raise HTTPException(status_code=404, detail="API route not found")
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.exists():
+        candidate = (FRONTEND_DIST / full_path).resolve()
+        if full_path and candidate.is_file() and str(candidate).startswith(str(FRONTEND_DIST.resolve())):
+            return FileResponse(candidate)
+        return FileResponse(index_file)
+    return {"message": "SupplyOS API is running. Build frontend/dist or run Vite dev server on port 5173."}
