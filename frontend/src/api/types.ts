@@ -352,3 +352,47 @@ export interface PurchaseOrderDraft {
   created_at: string;
 }
 
+export interface OptimizationPlan {
+  budget_limit: number;
+  total_recommended_cost: number;
+  remaining_budget: number;
+  unconstrained_needed_cost: number;
+  budget_shortfall: number;
+  expected_profit_protected: number;
+  recommended_items: {
+    product_id: number;
+    sku: string;
+    product_name: string;
+    warehouse_id: number;
+    warehouse_name: string;
+    supplier_name: string;
+    unit_cost: number;
+    unit_margin: number;
+    moq: number;
+    desired_qty: number;
+    optimized_qty: number;
+    estimated_cost: number;
+    expected_profit: number;
+    stockout_probability: number;
+    priority_reason: string;
+  }[];
+  deferred_items: {
+    product_id: number;
+    sku: string;
+    product_name: string;
+    desired_qty: number;
+    estimated_cost: number;
+    stockout_probability: number;
+    defer_reason: string;
+  }[];
+  comparison_vs_fixed_threshold: {
+    milp_budget_compliant: boolean;
+    fixed_budget_compliant: boolean;
+    fixed_threshold_cost: number;
+    milp_cost: number;
+    shortage_risk_covered_pct: number;
+    fixed_shortage_risk_covered_pct: number;
+    purchasing_efficiency_gain_pct: number;
+  };
+}
+
