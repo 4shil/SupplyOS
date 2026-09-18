@@ -25,3 +25,50 @@ export interface Warehouse {
   utilization_pct: number;
 }
 
+export interface Supplier {
+  id: number;
+  code: string;
+  name: string;
+  contact_email: string;
+  phone: string;
+  country: string;
+  lead_time_days: number;
+  reliability_score: number;
+}
+
+export interface SceneRackItem {
+  inventory_record_id: number;
+  product_id: number;
+  sku: string;
+  name: string;
+  category: string;
+  level: number;
+  bin: number;
+  quantity_on_hand: number;
+  quantity_reserved: number;
+  available_quantity: number;
+  max_capacity: number;
+  min_stock_threshold: number;
+  supplier_name: string;
+  lead_time_days: number;
+  historical_30d_demand: number;
+  predicted_7d_demand: number;
+  predicted_30d_demand: number;
+  coverage_days: number | null;
+  expected_stockout_date: string | null;
+  rack_color: RackColor;
+  status_label: string;
+  calculation_basis: string;
+  recommended_reorder_qty: number;
+  recommended_action: string;
+  plain_headline?: string;
+  plain_explanation?: string;
+  action_type?: 'create_order' | 'add_stock' | 'pause_reorder' | 'none';
+  supplier_id?: number | null;
+  unit_cost: number;
+  selling_price: number;
+  inventory_value: number;
+  stockout_probability: number;
+  financial_impact: number;
+}
+
