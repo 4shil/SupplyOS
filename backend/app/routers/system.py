@@ -357,3 +357,40 @@ def trigger_mandatory_e2e_scenario(db: Session = Depends(get_db)):
     finally:
         sdb.close()
         eng.dispose()
+
+
+@router.post("/demo/e2e-scenario/approve")
+def approve_mandatory_e2e_scenario(approval_id: Optional[int] = None):
+    """Execute Steps 9–11 of the E2E demo strictly inside the isolated demo sandbox."""
+    if not _get_sandbox_db_path().exists():
+        raise HTTPException(status_code=400, detail="Run Steps 1–8 first to initialize the E2E demo sandbox")
+    eng, sdb = _open_sandbox_session(source_db=None)
+    try:
+        req = (
+            sdb.query(ApprovalRequest).filter(ApprovalRequest.id == approval_id).first()
+            if approval_id is not None
+            else sdb.query(ApprovalRequest).filter(ApprovalRequest.status == "pending").order_by(ApprovalRequest.id.desc()).first()
+        )
+        if not req:
+            raise HTTPException(status_code=404, detail="No pending sandbox approval request found")
+        orders_before = sdb.query(Order).count()
+        decided = decide_approval_request(sdb, req.id, approve=True)
+        orders_after = sdb.query(Order).count()
+        fin_after = get_financial_overview(sdb)
+        ex = (
+            sdb.query(WorkflowExecution).filter(WorkflowExecution.id == req.workflow_execution_id).first()
+            if req.workflow_execution_id
+            else None
+        )
+        return {
+            "isolated_sandbox": True,
+            "steps_completed": 11,
+            "approval_status": decided.status,
+            "orders_created": orders_after - orders_before,
+            "remaining_sandbox_budget": fin_after["budget"]["available_budget"],
+            "workflow_status": ex.status if ex else "completed",
+            "workflow_summary": ex.summary if ex else decided.title,
+        }
+    finally:
+        sdb.close()
+        eng.dispose()
