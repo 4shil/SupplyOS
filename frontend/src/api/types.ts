@@ -122,3 +122,38 @@ export interface SceneSite {
   trucks: SceneTruck[];
 }
 
+export interface InventoryItem {
+  id: number;
+  warehouse_id: number;
+  warehouse_code: string;
+  warehouse_name: string;
+  product_id: number | null;
+  sku: string | null;
+  product_name: string | null;
+  category: string | null;
+  unit: string | null;
+  unit_weight_kg: number | null;
+  unit_cost?: number | null;
+  selling_price?: number | null;
+  min_order_qty?: number | null;
+  min_stock_threshold: number | null;
+  safety_stock: number | null;
+  supplier_id: number | null;
+  supplier_name: string | null;
+  supplier_lead_time_days: number | null;
+  aisle: string;
+  rack: number;
+  level: number;
+  bin: number;
+  quantity_on_hand: number;
+  quantity_reserved: number;
+  available_quantity: number;
+  max_capacity: number;
+  is_active: boolean;
+  is_demo: boolean;
+  is_archived?: boolean;
+  status_color: RackColor;
+  status_label: string;
+  updated_at: string;
+}
+
