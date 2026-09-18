@@ -320,3 +320,35 @@ export interface FinanceOverview {
   };
 }
 
+export interface FinancialTransaction {
+  id: number;
+  tx_type: string;
+  status: string;
+  amount: number;
+  currency: string;
+  category: string;
+  reference: string;
+  description: string;
+  tx_date: string;
+}
+
+export interface PurchaseOrderDraft {
+  id: number;
+  draft_number: string;
+  warehouse_id: number;
+  warehouse_name: string;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  supplier_id: number | null;
+  supplier_name: string;
+  quantity: number;
+  unit_cost: number;
+  total_cost: number;
+  status: string;
+  source: string;
+  reason: string;
+  approved_order_id: number | null;
+  created_at: string;
+}
+
