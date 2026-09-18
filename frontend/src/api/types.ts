@@ -72,3 +72,28 @@ export interface SceneRackItem {
   financial_impact: number;
 }
 
+export interface SceneRack {
+  rack_key: string;
+  aisle: string;
+  rack: number;
+  rack_color: RackColor;
+  status_label: string;
+  total_units: number;
+  items: SceneRackItem[];
+}
+
+export interface SceneDock {
+  dock_number: number;
+  status: 'available' | 'occupied';
+  shipment: {
+    order_number: string;
+    shipment_number: string;
+    direction: string;
+    status: string;
+    truck_code: string;
+    cargo_qty: number;
+    weight_kg: number;
+    destination: string;
+  } | null;
+}
+
