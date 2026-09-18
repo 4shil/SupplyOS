@@ -277,3 +277,83 @@ def _open_sandbox_session(source_db: Optional[Session] = None):
     Base.metadata.create_all(bind=eng)
     SL = sessionmaker(autocommit=False, autoflush=False, bind=eng, future=True)
     return eng, SL()
+
+
+@router.post("/demo/e2e-scenario")
+def trigger_mandatory_e2e_scenario(db: Session = Depends(get_db)):
+    """
+    Isolated 11-step E2E demonstration (Steps 1–8) executed inside `demo_e2e_sandbox.db`
+    so actual operational tables, inventory, orders, and budgets are never mutated.
+    """
+    ensure_prebuilt_workflows(db)
+    db.commit()
+    eng, sdb = _open_sandbox_session(source_db=db)
+    try:
+        prod = sdb.query(Product).filter(Product.sku == "ELEC-101").first() or sdb.query(Product).filter(Product.is_archived == False).first()
+        if not prod:
+            raise HTTPException(status_code=400, detail="Seed demo database first")
+        rec = sdb.query(InventoryRecord).filter(InventoryRecord.product_id == prod.id).first()
+        today = date.today()
+
+        for d_off in range(5, 0, -1):
+            d = today - timedelta(days=d_off)
+            existing = sdb.query(DemandHistory).filter_by(product_id=prod.id, date=d).first()
+            surge_qty = 48 + (5 - d_off) * 4
+            if existing:
+                existing.quantity = surge_qty
+                existing.source = "e2e_surge"
+            else:
+                sdb.add(DemandHistory(warehouse_id=rec.warehouse_id, product_id=prod.id, date=d, quantity=surge_qty, source="e2e_surge"))
+        if rec:
+            rec.quantity_on_hand = min(rec.quantity_on_hand, 28)
+        sdb.commit()
+
+        forecast_run = train_product_model(sdb, prod.id)
+        risk_run = train_lightgbm_risk_model(sdb)
+        anomaly_res = run_anomaly_detection(sdb)
+
+        fin_before = get_financial_overview(sdb)
+        already_used = fin_before["budget"]["completed_expenditure"] + fin_before["budget"]["committed_expenditure"]
+        budget = get_active_budget(sdb)
+        budget.total_budget = round(already_used + 25000.0, 2)
+        sdb.commit()
+        fin = get_financial_overview(sdb)
+
+        wf = sdb.query(Workflow).filter(Workflow.slug == "intelligent-replenishment").first()
+        execution = execute_workflow(sdb, wf.id, trigger_source="e2e_demand_surge")
+
+        pending_approval = (
+            sdb.query(ApprovalRequest)
+            .filter(ApprovalRequest.workflow_execution_id == execution.id, ApprovalRequest.status == "pending")
+            .order_by(ApprovalRequest.id.desc())
+            .first()
+        )
+        all_risks = predict_stockout_probabilities(sdb)
+        affected_racks = [
+            {"warehouse": r["warehouse_code"], "rack": f"{r['aisle']}{r['rack']}", "color": r["rack_color"], "sku": r["sku"]}
+            for r in all_risks
+            if r["rack_color"] in ("red", "yellow")
+        ][:6]
+
+        return {
+            "scenario": "mandatory_11_step_e2e",
+            "isolated_sandbox": True,
+            "steps_completed": 8,
+            "awaiting_manager_approval": pending_approval is not None,
+            "approval_request_id": pending_approval.id if pending_approval else None,
+            "approval_title": pending_approval.title if pending_approval else None,
+            "workflow_execution_id": execution.id,
+            "workflow_status": execution.status,
+            "product_sku": prod.sku,
+            "forecast_30d_status": forecast_run.status,
+            "risk_model_f1": risk_run.f1,
+            "anomalies_flagged": anomaly_res["anomalies_flagged"],
+            "affected_racks": affected_racks,
+            "available_budget": fin["budget"]["available_budget"],
+            "unconstrained_needed": fin["predictive"]["expected_30d_purchase_cost"],
+            "budget_shortfall": fin["predictive"]["budget_shortfall"],
+            "next_step": "Click Approve Sandbox Plan below to finalize Steps 9–11 inside the isolated demo sandbox without modifying operational records.",
+        }
+    finally:
+        sdb.close()
+        eng.dispose()
