@@ -97,3 +97,28 @@ export interface SceneDock {
   } | null;
 }
 
+export interface SceneTruck {
+  truck_code: string;
+  dock_number: number;
+  on_site: boolean;
+  status: string;
+  order_number: string;
+  direction: string;
+  cargo_qty: number;
+  weight_kg: number;
+}
+
+export interface SceneSite {
+  id: number;
+  code: string;
+  name: string;
+  city: string;
+  country: string;
+  capacity_units: number;
+  used_units: number;
+  utilization_pct: number;
+  racks: SceneRack[];
+  docks: SceneDock[];
+  trucks: SceneTruck[];
+}
+
