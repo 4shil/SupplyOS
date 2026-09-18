@@ -251,3 +251,29 @@ def run_isolated_scenario_simulation(payload: ScenarioInput, db: Session = Depen
 
 def _get_sandbox_db_path() -> Path:
     return settings.models_dir.parent / "demo_e2e_sandbox.db"
+
+
+def _open_sandbox_session(source_db: Optional[Session] = None):
+    import sqlite3
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.database import Base
+
+    sandbox_path = _get_sandbox_db_path()
+    if source_db is not None:
+        if sandbox_path.exists():
+            sandbox_path.unlink()
+        bind = source_db.get_bind()
+        raw_src = bind.raw_connection()
+        try:
+            dst_conn = sqlite3.connect(str(sandbox_path))
+            drv = getattr(raw_src, "driver_connection", raw_src.connection)
+            drv.backup(dst_conn)
+            dst_conn.close()
+        finally:
+            raw_src.close()
+
+    eng = create_engine(f"sqlite:///{sandbox_path.as_posix()}", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    SL = sessionmaker(autocommit=False, autoflush=False, bind=eng, future=True)
+    return eng, SL()
