@@ -250,3 +250,25 @@ export interface StockRisk {
   risk_model_basis?: string;
 }
 
+export interface ActionableRecommendation {
+  inventory_record_id: number;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  warehouse_id: number;
+  warehouse_name: string;
+  aisle: string;
+  rack: number;
+  current_available: number;
+  incoming_qty: number;
+  supplier_id: number | null;
+  supplier_name: string;
+  recommended_reorder_qty: number;
+  severity: string;
+  rack_color: RackColor;
+  headline: string;
+  explanation: string;
+  reason: string;
+  action_type: 'create_order' | 'add_stock' | 'pause_reorder' | 'none';
+}
+
