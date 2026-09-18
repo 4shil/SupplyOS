@@ -423,3 +423,39 @@ export interface ApprovalRequestItem {
   decided_at: string | null;
 }
 
+export interface WorkflowNodeDef {
+  id: string;
+  type: string;
+  label: string;
+  position: { x: number; y: number };
+  config: Record<string, unknown>;
+}
+
+export interface WorkflowEdgeDef {
+  id: string;
+  source: string;
+  target: string;
+  condition?: string;
+  label?: string;
+}
+
+export interface WorkflowDef {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  template_key: string | null;
+  is_active: boolean;
+  schedule_cron: string | null;
+  trigger_type: string;
+  nodes: WorkflowNodeDef[];
+  edges: WorkflowEdgeDef[];
+  last_execution: {
+    id: number;
+    status: string;
+    summary: string;
+    started_at: string;
+  } | null;
+  updated_at: string;
+}
+
