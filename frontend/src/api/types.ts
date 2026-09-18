@@ -272,3 +272,51 @@ export interface ActionableRecommendation {
   action_type: 'create_order' | 'add_stock' | 'pause_reorder' | 'none';
 }
 
+export interface UpcomingDelivery {
+  id: number;
+  order_number: string;
+  direction: 'inbound' | 'outbound';
+  warehouse_id: number;
+  warehouse_name: string;
+  counterpart_name: string;
+  destination_city: string;
+  expected_date: string;
+  status: string;
+  total_qty: number;
+  items_summary: string;
+}
+
+export interface FinanceOverview {
+  currency: string;
+  cashflow_series?: { date: string; actual_spend: number; committed: number; revenue: number }[];
+  budget: {
+    id: number;
+    name: string;
+    period_type: string;
+    start_date: string;
+    end_date: string;
+    total_budget: number;
+    completed_expenditure: number;
+    committed_expenditure: number;
+    available_budget: number;
+    utilization_pct: number;
+  };
+  performance: {
+    sales_revenue: number;
+    gross_profit: number;
+    inventory_valuation: number;
+    potential_retail_value: number;
+  };
+  predictive: {
+    expected_30d_purchase_cost: number;
+    budget_shortfall: number;
+    is_budget_insufficient: boolean;
+    overstock_capital_exposure: number;
+    stockout_margin_at_risk: number;
+    days_until_budget_exhaustion: number | null;
+    predicted_exhaustion_date: string | null;
+    pending_drafts_count: number;
+    pending_drafts_value: number;
+  };
+}
+
