@@ -42,3 +42,41 @@ async def lifespan(_app: FastAPI):
             await sched_task
         except asyncio.CancelledError:
             pass
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description=(
+        "SupplyOS — AI-Powered Warehouse & Logistics Intelligence System. "
+        "Combines SQLite operational inventory, Prophet demand forecasting, stockout risk scoring, "
+        "intelligent restocking, and an optional external LLM Copilot."
+    ),
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.middleware("http")
+async def remote_auth_middleware(request: Request, call_next):
+    path = request.url.path
+    if (
+        path.startswith("/api/")
+        and path != "/api/health"
+        and not path.startswith("/api/auth/")
+        and is_remote_request(request)
+    ):
+        token = request.cookies.get("supplyos_session", "")
+        if not token:
+            auth_hdr = request.headers.get("authorization", "")
+            if auth_hdr.lower().startswith("bearer "):
+                token = auth_hdr[7:].strip()
+        if not token or not verify_auth_token(token):
+            return JSONResponse(status_code=401, content={"detail": "Authentication required for remote access"})
+    return await call_next(request)
