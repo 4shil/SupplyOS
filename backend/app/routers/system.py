@@ -229,3 +229,25 @@ def run_isolated_scenario_simulation(payload: ScenarioInput, db: Session = Depen
         sim_alerts.append(f"Simulated unexpected -{int(payload.magnitude_pct)} unit count discrepancy on {target_risk['sku']}: Isolation Forest flags discrepancy alert.")
         affected_racks.append({"warehouse": target_risk["warehouse_code"], "rack": f"{target_risk['aisle']}{target_risk['rack']}", "from": target_risk["rack_color"], "to": "red"})
         workflow_reaction = "Inventory Watchdog alerts manager to recount shelf before automated purchasing."
+
+    sim_plan = optimize_purchasing_plan(db, budget_limit=sim_budget)
+    return {
+        "isolated_simulation": True,
+        "scenario": payload.scenario,
+        "simulated_budget": round(sim_budget, 2),
+        "baseline_budget": round(base_budget, 2),
+        "alerts": sim_alerts,
+        "affected_racks": affected_racks,
+        "workflow_reaction": workflow_reaction,
+        "optimized_plan": {
+            "recommended_count": len(sim_plan["recommended_items"]),
+            "deferred_count": len(sim_plan["deferred_items"]),
+            "total_recommended_cost": sim_plan["total_recommended_cost"],
+            "remaining_budget": sim_plan["remaining_budget"],
+            "top_items": sim_plan["recommended_items"][:5],
+        },
+    }
+
+
+def _get_sandbox_db_path() -> Path:
+    return settings.models_dir.parent / "demo_e2e_sandbox.db"
