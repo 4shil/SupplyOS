@@ -215,3 +215,38 @@ export interface Order {
   } | null;
 }
 
+export interface StockRisk {
+  inventory_record_id: number;
+  product_id: number;
+  sku: string;
+  product_name: string;
+  category: string;
+  warehouse_id: number;
+  warehouse_code: string;
+  warehouse_name: string;
+  aisle: string;
+  rack: number;
+  current_available: number;
+  incoming_qty: number;
+  min_stock_threshold: number;
+  safety_stock: number;
+  supplier_lead_time_days: number;
+  avg_daily_forecast: number;
+  forecast_7d_demand: number;
+  forecast_30d_demand: number;
+  coverage_days: number | null;
+  expected_stockout_date: string | null;
+  severity: 'critical' | 'high' | 'medium' | 'healthy' | 'excess' | 'inactive';
+  rack_color: RackColor;
+  status_label: string;
+  calculation_basis: string;
+  recommended_reorder_qty: number;
+  recommendation_reason: string;
+  plain_headline?: string;
+  plain_explanation?: string;
+  action_type?: string;
+  trend_direction?: string;
+  stockout_probability?: number;
+  risk_model_basis?: string;
+}
+
