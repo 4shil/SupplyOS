@@ -80,3 +80,21 @@ async def remote_auth_middleware(request: Request, call_next):
         if not token or not verify_auth_token(token):
             return JSONResponse(status_code=401, content={"detail": "Authentication required for remote access"})
     return await call_next(request)
+
+
+app.include_router(auth.router)
+app.include_router(dashboard.router)
+app.include_router(warehouses.router)
+app.include_router(inventory.router)
+app.include_router(orders.router)
+app.include_router(ml.router)
+app.include_router(copilot.router)
+app.include_router(system.router)
+app.include_router(finance.router)
+app.include_router(workflows.router)
+app.include_router(autopilot.router)
+
+
+@app.get("/api/health", tags=["System"])
+def health_check():
+    return {"status": "ok", "service": "SupplyOS", "version": settings.app_version}
