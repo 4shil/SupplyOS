@@ -459,3 +459,25 @@ export interface WorkflowDef {
   updated_at: string;
 }
 
+export interface WorkflowExecution {
+  id: number;
+  workflow_id: number;
+  workflow_name: string;
+  trigger_source: string;
+  status: string;
+  summary: string;
+  error_message: string | null;
+  started_at: string;
+  finished_at: string | null;
+  node_logs: {
+    id: number;
+    node_id: string;
+    node_label: string;
+    node_category: string;
+    status: string;
+    output_summary: string;
+    duration_ms: number;
+    executed_at: string;
+  }[];
+}
+
