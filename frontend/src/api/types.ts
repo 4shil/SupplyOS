@@ -396,3 +396,30 @@ export interface OptimizationPlan {
   };
 }
 
+export interface AnomalyAlert {
+  id: number;
+  category: string;
+  severity: string;
+  warehouse_id: number | null;
+  product_id: number | null;
+  anomaly_score: number;
+  title: string;
+  explanation: string;
+  status: string;
+  is_simulated: boolean;
+  detected_at: string;
+}
+
+export interface ApprovalRequestItem {
+  id: number;
+  approval_type: string;
+  title: string;
+  description: string;
+  status: string;
+  workflow_execution_id: number | null;
+  estimated_cost: number;
+  payload: Record<string, unknown>;
+  created_at: string;
+  decided_at: string | null;
+}
+
