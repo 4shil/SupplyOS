@@ -17,3 +17,37 @@ export interface PrefilledOrderRequest {
   supplierName?: string;
 }
 
+interface SupplyState {
+  activeTab: NavTab;
+  activeWarehouseId: number | null;
+  warehouseViewMode: WarehouseViewMode;
+  sites: SceneSite[];
+  selected: SelectedEntity | null;
+  rackColorFilter: RackColor | 'all';
+  loadingScene: boolean;
+  sceneError: string | null;
+  dataVersion: number;
+  systemStatus: SystemStatus | null;
+  showOnboarding: boolean;
+  showCopilot: boolean;
+  warehouseFocusProductId: number | null;
+  quickStockModal: { mode: 'add' | 'remove'; productId?: number; warehouseId?: number } | null;
+  quickOrderModal: PrefilledOrderRequest | { mode: 'blank' } | null;
+
+  setActiveTab: (tab: NavTab) => void;
+  setActiveWarehouseId: (id: number | null) => void;
+  setWarehouseViewMode: (mode: WarehouseViewMode) => void;
+  setSelected: (sel: SelectedEntity | null) => void;
+  setRackColorFilter: (color: RackColor | 'all') => void;
+  setShowOnboarding: (open: boolean) => void;
+  setShowCopilot: (open: boolean) => void;
+  setWarehouseFocusProductId: (id: number | null) => void;
+  openQuickStock: (mode: 'add' | 'remove', productId?: number, warehouseId?: number) => void;
+  closeQuickStock: () => void;
+  openQuickOrder: (req?: PrefilledOrderRequest) => void;
+  closeQuickOrder: () => void;
+  fetchScene: () => Promise<void>;
+  fetchSystemStatus: () => Promise<void>;
+  bumpDataVersion: () => void;
+}
+
