@@ -251,3 +251,41 @@ export const api = {
       body: JSON.stringify({ approve }),
     }),
 
+  // Autopilot
+  getAutopilot: () => request<AutopilotOverview>('/api/autopilot'),
+  updateAutopilotConfig: (payload: Partial<AutopilotConfig>) =>
+    request<AutopilotConfig>('/api/autopilot/config', { method: 'PUT', headers: jsonHeaders, body: JSON.stringify(payload) }),
+  runAutopilot: () =>
+    request<{
+      trigger_source: string;
+      decisions_created: number;
+      effective_budget: number;
+      at_risk_skus: number;
+      anomalies_flagged: number;
+      model_provenance: string;
+      confidence_pct: number;
+      fallback_active: boolean;
+    }>('/api/autopilot/run', { method: 'POST' }),
+  dismissAutopilotDecision: (id: number) =>
+    request<{ id: number; status: string }>(`/api/autopilot/decisions/${id}/dismiss`, { method: 'POST' }),
+
+  // Copilot
+  getCopilotConfig: () => request<CopilotConfig>('/api/copilot/config'),
+  saveCopilotConfig: (payload: { api_endpoint: string; api_key?: string; model: string }) =>
+    request<CopilotConfig>('/api/copilot/config', { method: 'PUT', headers: jsonHeaders, body: JSON.stringify(payload) }),
+  queryCopilot: (
+    question: string,
+    warehouseId?: number | null,
+    opts?: { pageContext?: string; history?: { role: 'user' | 'assistant'; content: string }[] },
+  ) =>
+    request<CopilotReply>('/api/copilot/query', {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({
+        question,
+        warehouse_id: warehouseId ?? null,
+        page_context: opts?.pageContext ?? null,
+        history: opts?.history ?? [],
+      }),
+    }),
+
