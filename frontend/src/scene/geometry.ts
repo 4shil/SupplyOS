@@ -169,3 +169,37 @@ export function buildWarehouseGeometry(
     }
   }
 
+  // On-site trucks at active loading docks
+  for (const truck of layout.trucks) {
+    const key = `truck:${layout.site.id}:${truck.truckCode}`;
+    const box = (local: Vec3, size: Vec3, color: string, emissive?: string) =>
+      add(key, at(truck.position, local), size, color, { emissive });
+    box([0, 1.7, -1.8], [3.1, 2.7, 9.6], '#cfd4ce');
+    box([0, 0.65, 0], [2.7, 0.35, 12], '#242e35');
+    box([0, 1.45, 4.5], [3.15, 2.3, 2.6], '#df9f3c');
+    box([0, 2.0, 5.82], [2.65, 0.85, 0.05], '#213a45');
+    box([0, 0.8, 5.85], [3.2, 0.25, 0.15], '#5e6b73');
+    for (const x of [-1.55, 1.55]) {
+      for (const z of [-4.6, -3.3, 4.5]) wheel(key, at(truck.position, [x, 0.55, z]), 0.55);
+    }
+    for (const x of [-1.12, 1.12]) {
+      box([x, 1.1, 5.85], [0.45, 0.2, 0.1], '#ffe2a0', '#ffd077');
+    }
+  }
+
+  // Site border perimeter strips
+  for (const side of [-1, 1]) {
+    add(siteKey, [0, 0.04, side * (MAP_HALF_SIZE - 0.5)], [MAP_HALF_SIZE * 2 - 1, 0.08, 0.15], '#a87f3c', flat);
+    add(siteKey, [side * (MAP_HALF_SIZE - 0.5), 0.04, 0], [0.15, 0.08, MAP_HALF_SIZE * 2 - 1], '#a87f3c', flat);
+  }
+
+  return {
+    parts,
+    labels: layout.site.docks.map(d => ({
+      key: `dock:${layout.site.id}:${d.dock_number}`,
+      number: d.dock_number,
+      position: [dockX(d.dock_number), 4.85, DOCK_Z + 0.6],
+    })),
+  };
+}
+
