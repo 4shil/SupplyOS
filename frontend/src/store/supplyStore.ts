@@ -97,3 +97,18 @@ export const useSupplyStore = create<SupplyState>((set, get) => ({
     }
   },
 
+  fetchSystemStatus: async () => {
+    try {
+      const status = await api.getSystemStatus();
+      set({ systemStatus: status, showOnboarding: !status.initialized });
+    } catch {
+      // ignore
+    }
+  },
+
+  bumpDataVersion: () => {
+    set(state => ({ dataVersion: state.dataVersion + 1 }));
+    void get().fetchScene();
+    void get().fetchSystemStatus();
+  },
+}));
