@@ -593,3 +593,37 @@ export interface MLOverview {
   }[];
 }
 
+export interface ProductForecast {
+  product_id: number;
+  sku: string;
+  product_name: string;
+  category: string;
+  model_status: string;
+  model_type: string;
+  trained_at: string | null;
+  train_rows: number;
+  test_rows: number;
+  mae: number | null;
+  rmse: number | null;
+  wape: number | null;
+  baseline_mae: number | null;
+  baseline_rmse: number | null;
+  baseline_wape: number | null;
+  trend_direction: string;
+  trend_slope: number;
+  forecast_7d_total: number;
+  forecast_30d_total: number;
+  baseline_7d_total: number;
+  baseline_30d_total: number;
+  warning_message: string | null;
+  points: {
+    date: string;
+    kind: 'test_eval' | 'forecast';
+    actual: number | null;
+    yhat: number;
+    yhat_lower: number;
+    yhat_upper: number;
+    baseline_yhat: number | null;
+  }[];
+}
+
