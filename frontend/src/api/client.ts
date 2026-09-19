@@ -95,3 +95,52 @@ export const api = {
     return request<{ created: number; updated: number }>('/api/inventory/import.csv', { method: 'POST', body: fd });
   },
 
+  getOrders: (params?: { warehouseId?: number | null; direction?: string; status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.warehouseId) q.set('warehouse_id', String(params.warehouseId));
+    if (params?.direction && params.direction !== 'all') q.set('direction', params.direction);
+    if (params?.status && params.status !== 'all') q.set('status', params.status);
+    const qs = q.toString();
+    return request<Order[]>(`/api/orders${qs ? `?${qs}` : ''}`);
+  },
+  createOrder: (payload: Record<string, unknown>) =>
+    request<Order>('/api/orders', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(payload) }),
+  updateOrderStatus: (orderId: number, status: string, shipmentStatus?: string) =>
+    request<Order>(`/api/orders/${orderId}/status`, {
+      method: 'PATCH',
+      headers: jsonHeaders,
+      body: JSON.stringify({ status, shipment_status: shipmentStatus }),
+    }),
+
+  // SupplyFinance
+  getFinanceOverview: (warehouseId?: number | null) =>
+    request<FinanceOverview>(warehouseId ? `/api/finance/overview?warehouse_id=${warehouseId}` : '/api/finance/overview'),
+  setBudget: (payload: { name: string; total_budget: number; period_type?: string }) =>
+    request('/api/finance/budget', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(payload) }),
+  getTransactions: (txType = 'all') =>
+    request<FinancialTransaction[]>(`/api/finance/transactions?tx_type=${txType}`),
+  createTransaction: (payload: Record<string, unknown>) =>
+    request('/api/finance/transactions', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(payload) }),
+  getProfitability: () =>
+    request<
+      {
+        product_id: number;
+        sku: string;
+        name: string;
+        category: string;
+        unit_cost: number;
+        selling_price: number;
+        unit_margin: number;
+        margin_pct: number;
+        stock_units: number;
+        stock_cost_value: number;
+        stock_retail_value: number;
+      }[]
+    >('/api/finance/profitability'),
+  getPoDrafts: (status = 'all') => request<PurchaseOrderDraft[]>(`/api/finance/po-drafts?status=${status}`),
+  importFinanceCsv: (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<{ imported: number }>('/api/finance/import.csv', { method: 'POST', body: fd });
+  },
+
