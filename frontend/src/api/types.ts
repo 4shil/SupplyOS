@@ -627,3 +627,35 @@ export interface ProductForecast {
   }[];
 }
 
+export interface CopilotConfig {
+  api_endpoint: string;
+  model: string;
+  has_api_key: boolean;
+  masked_key: string;
+}
+
+export interface CopilotReply {
+  answer: string;
+  mode: 'external_llm' | 'local_grounded_fallback';
+  model_used: string;
+  context_summary: {
+    skus_monitored: number;
+    trained_models: number;
+    critical_stockouts: number;
+  };
+  proposed_action?: {
+    type: string;
+    label: string;
+    budget_limit?: number;
+    workflow?: Record<string, unknown>;
+  } | null;
+  cards?: {
+    title: string;
+    subtitle: string;
+    badge: string;
+    badge_color: string;
+    navigate_tab: NavTab;
+  }[];
+  navigate_to?: NavTab | null;
+}
+
