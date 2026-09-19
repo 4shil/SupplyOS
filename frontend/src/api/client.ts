@@ -144,3 +144,77 @@ export const api = {
     return request<{ imported: number }>('/api/finance/import.csv', { method: 'POST', body: fd });
   },
 
+  // SupplyBrain ML & Optimization
+  getMLOverview: () => request<MLOverview>('/api/ml/overview'),
+  trainModels: (productIds?: number[], modelType: 'prophet' | 'pytorch_gpu' = 'prophet') =>
+    request<{ job_id: string; status: string; model_type: string; total_products: number; message: string }>('/api/ml/train', {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({ product_ids: productIds ?? null, model_type: modelType }),
+    }),
+  getTrainingJob: (jobId: string) =>
+    request<{ id: string; status: string; total_products: number; completed_products: number; failed_products: number; message: string }>(`/api/ml/jobs/${jobId}`),
+  getProductForecast: (productId: number) => request<ProductForecast>(`/api/ml/products/${productId}/forecast`),
+  getProductModelHistory: (productId: number) =>
+    request<{ id: number; model_type: string; status: string; mae: number | null; rmse: number | null; wape: number | null; baseline_wape: number | null; trend_direction: string; trained_at: string }[]>(
+      `/api/ml/products/${productId}/history`,
+    ),
+  getStockRisks: (warehouseId?: number | null) =>
+    request<StockRisk[]>(warehouseId ? `/api/ml/risks?warehouse_id=${warehouseId}` : '/api/ml/risks'),
+  getForecastWinners: () => request<{ prophet_wins: number; baseline_wins: number; total: number }>('/api/ml/forecast-winners'),
+  trainRiskClassifier: () =>
+    request<{
+      id: number;
+      status: string;
+      train_rows: number;
+      test_rows: number;
+      precision: number | null;
+      recall: number | null;
+      f1: number | null;
+      pr_auc: number | null;
+      feature_importances: Record<string, number>;
+      warning_message: string | null;
+    }>('/api/ml/risk/train', { method: 'POST' }),
+  getRiskSummary: () =>
+    request<{
+      latest_run: {
+        id: number;
+        status: string;
+        train_rows: number;
+        test_rows: number;
+        precision: number | null;
+        recall: number | null;
+        f1: number | null;
+        pr_auc: number | null;
+        feature_importances: Record<string, number>;
+        warning_message: string | null;
+        trained_at: string;
+      } | null;
+    }>('/api/ml/risk/summary'),
+  scanAnomalies: () =>
+    request<{ samples_evaluated: number; anomalies_flagged: number; benchmark_precision: number; benchmark_recall: number; benchmark_f1: number; alerts: AnomalyAlert[] }>(
+      '/api/ml/anomalies/scan',
+      { method: 'POST' },
+    ),
+  getAnomalies: (status = 'open') =>
+    request<{
+      benchmark: { samples_evaluated: number; anomalies_flagged: number; precision: number; recall: number; f1: number; trained_at: string } | null;
+      alerts: AnomalyAlert[];
+    }>(`/api/ml/anomalies?status=${status}`),
+  resolveAnomaly: (alertId: number, status = 'reviewed') =>
+    request(`/api/ml/anomalies/${alertId}/resolve?status=${status}`, { method: 'POST' }),
+  optimizePurchasing: (budgetLimit?: number | null, warehouseId?: number | null) => {
+    const q = new URLSearchParams();
+    if (budgetLimit != null) q.set('budget_limit', String(budgetLimit));
+    if (warehouseId != null) q.set('warehouse_id', String(warehouseId));
+    const qs = q.toString();
+    return request<OptimizationPlan>(`/api/ml/optimize${qs ? `?${qs}` : ''}`);
+  },
+  getStrategyComparison: (days = 60, cycleBudget = 55000) =>
+    request<StrategyBacktestReport>(`/api/ml/strategy-comparison?days=${days}&cycle_budget=${cycleBudget}`),
+  importDemandCsv: (file: File, replaceExisting = false) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<{ imported_rows: number; products_updated: number }>(`/api/ml/demand/import.csv?replace_existing=${replaceExisting}`, { method: 'POST', body: fd });
+  },
+
