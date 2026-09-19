@@ -538,3 +538,58 @@ export interface DashboardOverview {
   recent_workflows?: { id: number; workflow_name: string; status: string; summary: string; started_at: string }[];
 }
 
+export interface MLOverview {
+  hardware?: {
+    gpu_available: boolean;
+    device: string;
+    device_name: string;
+    torch_version: string | null;
+    prophet_note: string;
+  };
+  dataset: {
+    total_demand_rows: number;
+    start_date: string | null;
+    end_date: string | null;
+    total_products: number;
+    demand_sources?: Record<string, number>;
+    snapshot_sources?: Record<string, number>;
+  };
+  summary: {
+    trained_count: number;
+    insufficient_count: number;
+    untrained_count: number;
+    avg_prophet_mae: number | null;
+    avg_prophet_rmse: number | null;
+    avg_prophet_wape: number | null;
+    avg_baseline_mae: number | null;
+    avg_baseline_rmse: number | null;
+    avg_baseline_wape: number | null;
+  };
+  products: {
+    product_id: number;
+    sku: string;
+    name: string;
+    category: string;
+    history_days: number;
+    model_type?: string;
+    model_status: string;
+    mae: number | null;
+    rmse: number | null;
+    wape: number | null;
+    baseline_wape: number | null;
+    trend_direction: string;
+    trained_at: string | null;
+    warning_message: string | null;
+  }[];
+  recent_jobs: {
+    id: string;
+    status: string;
+    total_products: number;
+    completed_products: number;
+    failed_products: number;
+    message: string;
+    started_at: string;
+    finished_at: string | null;
+  }[];
+}
+
