@@ -659,3 +659,29 @@ export interface CopilotReply {
   navigate_to?: NavTab | null;
 }
 
+export interface AutopilotConfig {
+  id: number;
+  enabled: boolean;
+  objective: 'prevent_stockouts' | 'conserve_cash' | 'balanced';
+  max_cycle_budget: number;
+  interval_minutes: number;
+  auto_stage_po: boolean;
+  auto_stage_transfers: boolean;
+  require_approval: boolean;
+  last_run_at: string | null;
+}
+
+export interface AutopilotDecision {
+  id: number;
+  decision_type: string;
+  title: string;
+  explanation: string;
+  expected_consequence: string;
+  model_provenance: string;
+  confidence_pct: number;
+  estimated_cost: number;
+  status: string;
+  approval_request_id: number | null;
+  created_at: string;
+}
+
