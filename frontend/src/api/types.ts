@@ -685,3 +685,29 @@ export interface AutopilotDecision {
   created_at: string;
 }
 
+export interface AutopilotOverview {
+  config: AutopilotConfig;
+  model_provenance: string;
+  confidence_pct: number;
+  fallback_active: boolean;
+  decisions: AutopilotDecision[];
+}
+
+export interface StrategyBacktestReport {
+  days: number;
+  skus_evaluated: number;
+  cycle_budget: number;
+  provenance_note: string;
+  strategies: {
+    strategy_id: string;
+    strategy_label: string;
+    stockout_events: number;
+    stockout_frequency_pct: number;
+    unmet_demand_units: number;
+    inventory_availability_pct: number;
+    total_purchasing_spend: number;
+    avg_excess_inventory_units: number;
+    simulated_realized_profit: number;
+  }[];
+}
+
