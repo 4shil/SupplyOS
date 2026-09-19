@@ -711,3 +711,51 @@ export interface StrategyBacktestReport {
   }[];
 }
 
+export interface SystemStatus {
+  initialized: boolean;
+  warehouse_count: number;
+  product_count: number;
+  is_demo_mode: boolean;
+  trained_models_count: number;
+  hardware: {
+    gpu_available: boolean;
+    device: string;
+    device_name: string;
+    torch_version: string | null;
+  };
+}
+
+export interface SystemDiagnostics {
+  status: string;
+  hardware: {
+    gpu_available: boolean;
+    device: string;
+    device_name: string;
+    torch_version: string | null;
+    prophet_note: string;
+  };
+  database: {
+    path: string;
+    size_kb: number;
+    warehouses: number;
+    suppliers: number;
+    products: number;
+    inventory_slots: number;
+    stock_movements: number;
+    demand_history_rows: number;
+    orders: number;
+    model_runs: number;
+    workflows?: number;
+    financial_transactions?: number;
+  };
+  artifacts: {
+    models_dir: string;
+    file_count: number;
+    total_size_kb: number;
+    last_trained_at: string | null;
+    last_model_type: string | null;
+    risk_model_f1?: number | null;
+    anomaly_model_f1?: number | null;
+  };
+  active_jobs: number;
+}
