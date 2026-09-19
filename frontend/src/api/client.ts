@@ -289,3 +289,65 @@ export const api = {
       }),
     }),
 
+  // System, Onboarding, Simulator, Mandatory E2E
+  getSystemStatus: () => request<SystemStatus>('/api/system/status'),
+  getSystemDiagnostics: () => request<SystemDiagnostics>('/api/system/diagnostics'),
+  onboardingCreateWarehouse: (payload: { name: string; city: string; country: string; capacity_units: number }) =>
+    request<{ id: number; code: string; name: string }>('/api/system/onboarding/warehouse', {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify(payload),
+    }),
+  loadDemoMode: (reset = true) =>
+    request<{ loaded: boolean }>(`/api/system/demo/load?reset=${reset}`, { method: 'POST' }),
+  freshStart: () => request<{ cleared: boolean }>('/api/system/fresh-start', { method: 'POST' }),
+  runSimulation: (payload: { scenario: string; magnitude_pct: number; budget_override?: number | null; product_id?: number | null }) =>
+    request<{
+      isolated_simulation: boolean;
+      scenario: string;
+      simulated_budget: number;
+      baseline_budget: number;
+      alerts: string[];
+      affected_racks: { warehouse: string; rack: string; from: string; to: string }[];
+      workflow_reaction: string;
+      optimized_plan: {
+        recommended_count: number;
+        deferred_count: number;
+        total_recommended_cost: number;
+        remaining_budget: number;
+        top_items: { sku: string; product_name: string; optimized_qty: number; estimated_cost: number; stockout_probability: number }[];
+      };
+    }>('/api/system/simulate', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(payload) }),
+  runMandatoryE2EScenario: () =>
+    request<{
+      scenario: string;
+      isolated_sandbox?: boolean;
+      steps_completed: number;
+      awaiting_manager_approval: boolean;
+      approval_request_id: number | null;
+      approval_title: string | null;
+      workflow_execution_id: number;
+      workflow_status: string;
+      product_sku: string;
+      forecast_30d_status: string;
+      risk_model_f1: number | null;
+      anomalies_flagged: number;
+      affected_racks?: { warehouse: string; rack: string; color: string; sku: string }[];
+      available_budget: number;
+      unconstrained_needed: number;
+      budget_shortfall: number;
+      next_step: string;
+    }>('/api/system/demo/e2e-scenario', { method: 'POST' }),
+  approveMandatoryE2EScenario: (approvalId?: number | null) =>
+    request<{
+      isolated_sandbox: boolean;
+      steps_completed: number;
+      approval_status: string;
+      orders_created: number;
+      remaining_sandbox_budget: number;
+      workflow_status: string;
+      workflow_summary: string;
+    }>(approvalId ? `/api/system/demo/e2e-scenario/approve?approval_id=${approvalId}` : '/api/system/demo/e2e-scenario/approve', {
+      method: 'POST',
+    }),
+};
