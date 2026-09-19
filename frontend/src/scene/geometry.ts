@@ -137,3 +137,35 @@ export function buildWarehouseGeometry(
         box([x, 3.1, z], [0.16, 6.2, 0.16], '#2d3b43');
       }
     }
+    // Shelf decks & status-colored front beams
+    for (const y of [0.25, 2.2, 4.15, 6.1]) {
+      box([0, y, 0], [4.4, 0.12, 3.2], '#4b5457');
+      box([0, y, 1.56], [4.5, 0.2, 0.14], frameColor);
+    }
+
+    // Glowing health status beacon atop rack front-right upright
+    if (!dimOut) {
+      box([2.1, 6.45, 1.5], [0.34, 0.34, 0.34], palette.beacon, {
+        emissive: effectiveColor === 'grey' ? undefined : palette.beacon,
+      });
+    }
+
+    // Cartons on shelves
+    for (const item of rack.items) {
+      if (item.quantity_on_hand <= 0) continue;
+      const itemPalette = RACK_HEX[item.rack_color];
+      const base = at(origin, [0, 0.38 + (item.level - 1) * 1.95, 0]);
+      const carton = (pos: Vec3, size: Vec3, color: string) =>
+        add(key, at(base, pos), size, dimOut ? '#3b444b' : color, { rackKey: key });
+
+      carton([0, 0.08, 0], [3.8, 0.16, 2.7], '#7a6345');
+      const count = Math.min(4, Math.max(1, Math.ceil(item.quantity_on_hand / 110)));
+      for (let i = 0; i < count; i++) {
+        const x = -0.96 + (i % 2) * 1.9;
+        const z = 0.66 - Math.floor(i / 2) * 1.32;
+        carton([x, 0.78, z], [1.72, 1.25, 1.12], itemPalette.carton);
+        carton([x, 0.78, z + 0.57], [0.46, 0.28, 0.02], '#e2dfd7');
+      }
+    }
+  }
+
