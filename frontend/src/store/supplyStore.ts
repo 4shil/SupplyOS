@@ -51,3 +51,49 @@ interface SupplyState {
   bumpDataVersion: () => void;
 }
 
+export const useSupplyStore = create<SupplyState>((set, get) => ({
+  activeTab: 'overview',
+  activeWarehouseId: null,
+  warehouseViewMode: 'current_inventory',
+  sites: [],
+  selected: null,
+  rackColorFilter: 'all',
+  loadingScene: false,
+  sceneError: null,
+  dataVersion: 0,
+  systemStatus: null,
+  showOnboarding: false,
+  showCopilot: false,
+  warehouseFocusProductId: null,
+  quickStockModal: null,
+  quickOrderModal: null,
+
+  setActiveTab: activeTab => set({ activeTab }),
+  setActiveWarehouseId: activeWarehouseId => set({ activeWarehouseId, selected: null }),
+  setWarehouseViewMode: warehouseViewMode => set({ warehouseViewMode }),
+  setSelected: selected => set({ selected }),
+  setRackColorFilter: rackColorFilter => set({ rackColorFilter }),
+  setShowOnboarding: showOnboarding => set({ showOnboarding }),
+  setShowCopilot: showCopilot => set({ showCopilot }),
+  setWarehouseFocusProductId: warehouseFocusProductId => set({ warehouseFocusProductId }),
+
+  openQuickStock: (mode, productId, warehouseId) => set({ quickStockModal: { mode, productId, warehouseId } }),
+  closeQuickStock: () => set({ quickStockModal: null }),
+  openQuickOrder: req => set({ quickOrderModal: req ?? { mode: 'blank' } }),
+  closeQuickOrder: () => set({ quickOrderModal: null }),
+
+  fetchScene: async () => {
+    set({ loadingScene: true, sceneError: null });
+    try {
+      const res = await api.getScene();
+      const currentWh = get().activeWarehouseId;
+      const nextWh = currentWh ?? res.sites[0]?.id ?? null;
+      set({ sites: res.sites, activeWarehouseId: nextWh, loadingScene: false });
+    } catch (err) {
+      set({
+        loadingScene: false,
+        sceneError: err instanceof Error ? err.message : 'Failed to load warehouse layout',
+      });
+    }
+  },
+
