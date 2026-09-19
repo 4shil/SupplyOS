@@ -59,3 +59,26 @@ export function resolveRackColorForMode(rack: SceneRack, mode: WarehouseViewMode
     return 'yellow';
   }
 
+  // recommended_movements
+  const recQty = items.reduce((acc, i) => acc + (i.recommended_reorder_qty || 0), 0);
+  if (recQty >= 120) return 'red';
+  if (recQty > 0) return 'yellow';
+  if (rack.rack_color === 'blue') return 'blue';
+  return 'green';
+}
+
+export function buildWarehouseGeometry(
+  layout: SiteLayout,
+  siteKey: string,
+  colorFilter: RackColor | 'all',
+  viewMode: WarehouseViewMode = 'current_inventory',
+): GeometryLayout {
+  const parts: ScenePart[] = [];
+  const add = (key: string, position: Vec3, size: Vec3, color: string, options: Partial<ScenePart> = {}) => {
+    parts.push({ key, position, size, color, kind: 'box', castShadow: true, ...options });
+  };
+  const at = (origin: Vec3, local: Vec3): Vec3 => [origin[0] + local[0], origin[1] + local[1], origin[2] + local[2]];
+  const wheel = (key: string, position: Vec3, radius: number) =>
+    add(key, position, [radius * 2, 0.3, radius * 2], '#141c22', { kind: 'wheel' });
+  const flat = { castShadow: false };
+
