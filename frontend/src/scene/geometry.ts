@@ -113,3 +113,27 @@ export function buildWarehouseGeometry(
     });
     box([0, 4.85, 0.4], [1.1, 0.45, 0.15], '#152128');
 
+    // Yard lane markings
+    for (const offset of [-2.8, 2.8]) {
+      add(key, [origin[0] + offset, 0.035, 20], [0.06, 0.02, 19], '#9f824b', flat);
+    }
+    add(key, [origin[0], 0.035, 29.5], [5.6, 0.02, 0.06], '#9f824b', flat);
+  }
+
+  // Racks & inventory cartons color-coded by active visualization mode
+  for (const rack of layout.site.racks) {
+    const effectiveColor = resolveRackColorForMode(rack, viewMode);
+    const dimOut = colorFilter !== 'all' && effectiveColor !== colorFilter;
+    const palette = RACK_HEX[effectiveColor];
+    const frameColor = dimOut ? '#333e45' : palette.frame;
+    const origin = rackPosition(rack.aisle, rack.rack);
+    const key = rack.rack_key;
+    const box = (pos: Vec3, size: Vec3, color: string, options?: Partial<ScenePart>) =>
+      add(key, at(origin, pos), size, color, options);
+
+    // Uprights
+    for (const x of [-2.1, 2.1]) {
+      for (const z of [-1.5, 1.5]) {
+        box([x, 3.1, z], [0.16, 6.2, 0.16], '#2d3b43');
+      }
+    }
