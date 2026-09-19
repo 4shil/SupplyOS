@@ -481,3 +481,60 @@ export interface WorkflowExecution {
   }[];
 }
 
+export interface DashboardOverview {
+  kpis: {
+    total_inventory_units: number;
+    total_capacity_units: number;
+    capacity_utilization_pct: number;
+    active_orders_count: number;
+    predicted_shortages_count: number;
+    critical_stockouts_count: number;
+    recommended_replenishments_count: number;
+    trained_models_count: number;
+  };
+  shortage_alerts: StockRisk[];
+  recommended_replenishments: StockRisk[];
+  demand_history_30d: { date: string; actual: number }[];
+  demand_forecast_30d: { date: string; yhat: number; yhat_lower: number; yhat_upper: number; baseline_yhat: number }[];
+  recent_activities: {
+    id: number;
+    warehouse_name: string;
+    sku: string;
+    product_name: string;
+    movement_type: string;
+    quantity_delta: number;
+    quantity_after: number;
+    reference: string;
+    created_at: string;
+  }[];
+  operational_insights: { level: 'critical' | 'warning' | 'info' | 'success'; title: string; detail: string }[];
+  actionable_recommendations: ActionableRecommendation[];
+  upcoming_deliveries: UpcomingDelivery[];
+  rack_health_counts: {
+    healthy: number;
+    low_soon: number;
+    running_out: number;
+    overstocked: number;
+    inactive: number;
+  };
+  auto_refresh_active: boolean;
+  is_demo_dataset: boolean;
+  finance_summary?: FinanceOverview;
+  open_anomalies?: { id: number; category: string; severity: string; title: string; explanation: string; detected_at: string }[];
+  pending_approvals?: ApprovalRequestItem[];
+  prepared_po_drafts_count?: number;
+  prepared_po_drafts?: {
+    id: number;
+    draft_number: string;
+    sku: string;
+    product_name: string;
+    warehouse_name: string;
+    quantity: number;
+    total_cost: number;
+    reason: string;
+  }[];
+  autopilot?: AutopilotOverview;
+  activity_timeline?: { id: number; actor: string; action: string; summary: string; created_at: string }[];
+  recent_workflows?: { id: number; workflow_name: string; status: string; summary: string; started_at: string }[];
+}
+
