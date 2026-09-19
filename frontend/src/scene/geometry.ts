@@ -20,3 +20,42 @@ export interface GeometryLayout {
   labels: { key: string; number: number; position: Vec3 }[];
 }
 
+export const RACK_HEX: Record<RackColor, { frame: string; beacon: string; carton: string }> = {
+  green: { frame: '#2da86b', beacon: '#22c55e', carton: '#6fb38a' },
+  yellow: { frame: '#e5a024', beacon: '#f59e0b', carton: '#d6a456' },
+  red: { frame: '#dc4a4a', beacon: '#ef4444', carton: '#c96f6b' },
+  blue: { frame: '#3b82f6', beacon: '#3b82f6', carton: '#6c9cd9' },
+  grey: { frame: '#55636e', beacon: '#64748b', carton: '#5a656d' },
+};
+
+export function resolveRackColorForMode(rack: SceneRack, mode: WarehouseViewMode): RackColor {
+  const items = rack.items;
+  if (!items.length || rack.total_units <= 0) return 'grey';
+
+  if (mode === 'current_inventory') return rack.rack_color;
+
+  if (mode === 'predicted_shortages') {
+    const maxProb = Math.max(...items.map(i => i.stockout_probability ?? 0));
+    if (maxProb >= 65 || rack.rack_color === 'red') return 'red';
+    if (maxProb >= 30 || rack.rack_color === 'yellow') return 'yellow';
+    return 'green';
+  }
+
+  if (mode === 'overstock_risk') {
+    return rack.rack_color === 'blue' ? 'blue' : 'green';
+  }
+
+  if (mode === 'demand_intensity') {
+    const tot30 = items.reduce((acc, i) => acc + (i.historical_30d_demand || 0), 0);
+    if (tot30 >= 550) return 'red';
+    if (tot30 >= 300) return 'yellow';
+    return 'blue';
+  }
+
+  if (mode === 'inventory_value') {
+    const val = items.reduce((acc, i) => acc + (i.inventory_value || 0), 0);
+    if (val >= 75000) return 'blue';
+    if (val >= 25000) return 'green';
+    return 'yellow';
+  }
+
