@@ -218,3 +218,36 @@ export const api = {
     return request<{ imported_rows: number; products_updated: number }>(`/api/ml/demand/import.csv?replace_existing=${replaceExisting}`, { method: 'POST', body: fd });
   },
 
+  // SupplyFlow Automations
+  getNodeCatalog: () => request<{ type: string; category: string; label: string; description: string }[]>('/api/workflows/node-catalog'),
+  getWorkflows: () => request<WorkflowDef[]>('/api/workflows'),
+  createWorkflow: (payload: Record<string, unknown>) =>
+    request<WorkflowDef>('/api/workflows', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(payload) }),
+  updateWorkflow: (workflowId: number, payload: Record<string, unknown>) =>
+    request<WorkflowDef>(`/api/workflows/${workflowId}`, { method: 'PUT', headers: jsonHeaders, body: JSON.stringify(payload) }),
+  duplicateWorkflow: (workflowId: number) =>
+    request<WorkflowDef>(`/api/workflows/${workflowId}/duplicate`, { method: 'POST' }),
+  toggleWorkflow: (workflowId: number) =>
+    request<{ id: number; is_active: boolean }>(`/api/workflows/${workflowId}/toggle`, { method: 'POST' }),
+  executeWorkflow: (workflowId: number, triggerSource = 'manual') =>
+    request<WorkflowExecution>(`/api/workflows/${workflowId}/execute`, {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({ trigger_source: triggerSource }),
+    }),
+  getExecutions: (workflowId?: number) =>
+    request<WorkflowExecution[]>(workflowId ? `/api/workflows/executions?workflow_id=${workflowId}` : '/api/workflows/executions'),
+  cancelExecution: (executionId: number) =>
+    request<WorkflowExecution>(`/api/workflows/executions/${executionId}/cancel`, { method: 'POST' }),
+  pauseExecution: (executionId: number) =>
+    request<WorkflowExecution>(`/api/workflows/executions/${executionId}/pause`, { method: 'POST' }),
+  resumeExecution: (executionId: number) =>
+    request<WorkflowExecution>(`/api/workflows/executions/${executionId}/resume`, { method: 'POST' }),
+  getApprovals: (status = 'pending') => request<ApprovalRequestItem[]>(`/api/workflows/approvals?status=${status}`),
+  decideApproval: (approvalId: number, approve: boolean) =>
+    request<{ id: number; status: string; title: string }>(`/api/workflows/approvals/${approvalId}/decide`, {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({ approve }),
+    }),
+
