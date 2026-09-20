@@ -185,3 +185,41 @@ const Labels = memo(function Labels({ labels, onSelect }: { labels: GeometryLayo
   );
 });
 
+const noop = () => {};
+function OutlineBatch({ parts, edges, material }: { parts: ScenePart[]; edges: BufferGeometry; material: Material }) {
+  const matrices = useMemo(() => partMatrices(parts), [parts]);
+  return (
+    <lineSegments material={material} frustumCulled={false} raycast={noop} renderOrder={1}>
+      <instancedBufferGeometry instanceCount={parts.length}>
+        <bufferAttribute attach="attributes-position" args={[edges.attributes.position.array, 3]} />
+        <instancedBufferAttribute attach="attributes-instanceTransform" args={[matrices, 16]} />
+      </instancedBufferGeometry>
+    </lineSegments>
+  );
+}
+
+export const InstancedWarehouseParts = memo(function InstancedWarehouseParts({
+  geometry,
+  selected,
+  onSelect,
+}: {
+  geometry: GeometryLayout;
+  selected: ScenePart[];
+  onSelect: (key: string) => void;
+}) {
+  const resources = useResources();
+  const batches = useMemo(() => groupParts(geometry.parts), [geometry]);
+  const boxes = useMemo(() => selected.filter(p => p.kind === 'box'), [selected]);
+  const wheels = useMemo(() => selected.filter(p => p.kind === 'wheel'), [selected]);
+
+  return (
+    <>
+      {batches.map(parts => (
+        <PartBatch key={`${parts[0].kind}:${parts[0].emissive}:${parts[0].castShadow}:${parts.length}`} parts={parts} onSelect={onSelect} />
+      ))}
+      {!!geometry.labels.length && <Labels labels={geometry.labels} onSelect={onSelect} />}
+      {!!boxes.length && <OutlineBatch parts={boxes} edges={resources.boxEdges} material={resources.outline} />}
+      {!!wheels.length && <OutlineBatch parts={wheels} edges={resources.wheelEdges} material={resources.outline} />}
+    </>
+  );
+});
