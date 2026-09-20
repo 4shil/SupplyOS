@@ -53,3 +53,47 @@ function CampusLight() {
   );
 }
 
+const WarehouseMesh = memo(function WarehouseMesh({
+  site,
+  selectedKey,
+  colorFilter,
+  viewMode,
+  onSelect,
+}: {
+  site: SceneSite;
+  selectedKey: string | null;
+  colorFilter: RackColor | 'all';
+  viewMode: WarehouseViewMode;
+  onSelect: (key: string) => void;
+}) {
+  const siteKey = `site:${site.id}`;
+  const layout = useMemo(() => buildSiteLayout(site), [site]);
+  const geometry = useMemo(
+    () => buildWarehouseGeometry(layout, siteKey, colorFilter, viewMode),
+    [layout, siteKey, colorFilter, viewMode],
+  );
+  const selected = useMemo(
+    () => selectedParts(geometry.parts, selectedKey, siteKey),
+    [geometry.parts, selectedKey, siteKey],
+  );
+
+  return (
+    <>
+      <InstancedWarehouseParts geometry={geometry} selected={selected} onSelect={onSelect} />
+      <Grid
+        position={[0, 0.015, 0]}
+        args={[144, 144]}
+        cellSize={2}
+        cellThickness={0.5}
+        cellColor="#3e4b52"
+        sectionSize={10}
+        sectionThickness={0.8}
+        sectionColor="#57666e"
+        fadeDistance={180}
+        fadeStrength={1}
+        infiniteGrid={false}
+      />
+    </>
+  );
+});
+
