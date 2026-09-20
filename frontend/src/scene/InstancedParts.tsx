@@ -56,3 +56,33 @@ function makeResources() {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
 
+  const labelMaterial = new ShaderMaterial({
+    uniforms: { atlas: { value: texture } },
+    vertexShader: `attribute float labelIndex; varying vec2 labelUv;
+      void main() { labelUv = vec2((uv.x + labelIndex) / 6.0, uv.y);
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D atlas; varying vec2 labelUv;
+      void main() { gl_FragColor = texture2D(atlas, labelUv);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+
+  const boxEdges = new EdgesGeometry(box);
+  const wheelEdges = new EdgesGeometry(wheel);
+  const outline = new ShaderMaterial({
+    uniforms: { color: { value: new Color('#ffb43c') } },
+    vertexShader: `attribute mat4 instanceTransform;
+      void main() { gl_Position = projectionMatrix * modelViewMatrix * instanceTransform * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+    depthWrite: false,
+  });
+
+  return { box, wheel, label, lit, wheelMaterial, glow, texture, labelMaterial, boxEdges, wheelEdges, outline };
+}
+
+const Resources = createContext<ReturnType<typeof makeResources> | null>(null);
+
