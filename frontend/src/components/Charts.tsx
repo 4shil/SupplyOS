@@ -67,3 +67,42 @@ export function ForecastLineChart({
     return dStr.trim();
   };
 
+  // Confidence band polygon
+  const bandPoints = useMemo(() => {
+    if (!showInterval) return '';
+    const upperPts: string[] = [];
+    const lowerPts: string[] = [];
+    data.forEach((pt, i) => {
+      if (pt.yhatUpper != null && pt.yhatLower != null) {
+        upperPts.push(`${xAt(i).toFixed(1)},${yAt(pt.yhatUpper).toFixed(1)}`);
+        lowerPts.unshift(`${xAt(i).toFixed(1)},${yAt(pt.yhatLower).toFixed(1)}`);
+      }
+    });
+    if (upperPts.length < 2) return '';
+    return [...upperPts, ...lowerPts].join(' ');
+  }, [data, showInterval, maxVal]);
+
+  const actualPath = buildPath(d => d.actual);
+  const yhatPath = buildPath(d => d.yhat);
+  const baselinePath = showBaseline ? buildPath(d => d.baseline) : '';
+  const hovered = hoverIdx != null ? data[hoverIdx] : null;
+
+  return (
+    <div style={{ position: 'relative', width: '100%' }}>
+      <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
+        {ticks.map(t => (
+          <g key={t}>
+            <line
+              x1={pad.left}
+              x2={width - pad.right}
+              y1={yAt(t)}
+              y2={yAt(t)}
+              stroke="#24323b"
+              strokeDasharray="3 3"
+            />
+            <text x={pad.left - 8} y={yAt(t) + 3} textAnchor="end" fill="#8fa2ad" fontSize="10">
+              {t}
+            </text>
+          </g>
+        ))}
+
