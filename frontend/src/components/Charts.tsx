@@ -329,3 +329,48 @@ export function FinanceCashflowChart({
   );
 }
 
+interface AllocationSlice {
+  sku: string;
+  product_name: string;
+  estimated_cost: number;
+  expected_profit: number;
+  stockout_probability: number;
+}
+
+export function BudgetAllocationChart({
+  items,
+  budgetLimit,
+  remainingBudget,
+  deferredCost,
+  currency = '$',
+}: {
+  items: AllocationSlice[];
+  budgetLimit: number;
+  remainingBudget: number;
+  deferredCost: number;
+  currency?: string;
+}) {
+  const top = [...items].sort((a, b) => b.estimated_cost - a.estimated_cost).slice(0, 7);
+  const safeLimit = Math.max(1, budgetLimit);
+  const spentPct = Math.min(100, Math.max(0, ((budgetLimit - remainingBudget) / safeLimit) * 100));
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 4 }}>
+          <span className="muted">Allocated Budget Share ({spentPct.toFixed(1)}%)</span>
+          <span className="num">
+            {currency}{Math.round(budgetLimit - remainingBudget).toLocaleString()} / {currency}{Math.round(budgetLimit).toLocaleString()}
+          </span>
+        </div>
+        <div style={{ height: 10, background: '#111a20', borderRadius: 999, overflow: 'hidden', border: '1px solid #22303a', display: 'flex' }}>
+          <div style={{ width: `${spentPct}%`, background: 'linear-gradient(90deg, #ffb43c, #4ade80)' }} />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#8fa2ad', marginTop: 4 }}>
+          <span>Unspent reserve: {currency}{Math.round(remainingBudget).toLocaleString()}</span>
+          {deferredCost > 0 && (
+            <span style={{ color: '#fbbf24' }}>Deferred excess demand: {currency}{Math.round(deferredCost).toLocaleString()}</span>
+          )}
+        </div>
+      </div>
+
