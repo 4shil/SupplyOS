@@ -97,3 +97,32 @@ const WarehouseMesh = memo(function WarehouseMesh({
   );
 });
 
+function Apron({
+  sitesCount,
+  onSelectSite,
+}: {
+  sitesCount: number;
+  onSelectSite: () => void;
+}) {
+  const { gl, invalidate } = useThree();
+  useLayoutEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+  }, [gl, invalidate]);
+
+  return (
+    <mesh
+      position={[Math.max(0, sitesCount - 1) * 90, -0.55, 0]}
+      receiveShadow
+      onClick={e => {
+        e.stopPropagation();
+        if (e.delta <= 5) onSelectSite();
+      }}
+    >
+      <boxGeometry args={[Math.max(1, sitesCount - 1) * 180 + MAP_HALF_SIZE * 2, 0.5, 144]} />
+      <meshStandardMaterial color="#243036" roughness={0.8} metalness={0.1} />
+    </mesh>
+  );
+}
+
