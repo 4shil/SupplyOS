@@ -44,3 +44,26 @@ export function ForecastLineChart({
     };
   }, [data, showInterval, showBaseline]);
 
+  if (!data.length) {
+    return <div className="empty-state">No time-series points available yet.</div>;
+  }
+
+  const xAt = (i: number) => pad.left + (data.length <= 1 ? innerW / 2 : (i / (data.length - 1)) * innerW);
+  const yAt = (v: number) => pad.top + innerH - (Math.max(0, v) / maxVal) * innerH;
+
+  const buildPath = (getter: (d: SeriesPoint) => number | null | undefined) => {
+    let dStr = '';
+    let penDown = false;
+    data.forEach((pt, i) => {
+      const val = getter(pt);
+      if (val == null) {
+        penDown = false;
+        return;
+      }
+      const cmd = penDown ? 'L' : 'M';
+      dStr += `${cmd}${xAt(i).toFixed(1)},${yAt(val).toFixed(1)} `;
+      penDown = true;
+    });
+    return dStr.trim();
+  };
+
