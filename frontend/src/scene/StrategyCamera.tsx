@@ -95,3 +95,17 @@ export function StrategyCamera({ focus }: { focus: [number, number, number] }) {
     c.target.set(nextX, 0, nextZ);
   }, -0.5);
 
+  return (
+    <MapControls
+      ref={controls}
+      makeDefault
+      enableRotate={false}
+      enableDamping={false}
+      screenSpacePanning={false}
+      zoomSpeed={0.85}
+      panSpeed={0.85}
+      mouseButtons={{ LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }}
+      touches={{ ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN }}
+    />
+  );
+}
