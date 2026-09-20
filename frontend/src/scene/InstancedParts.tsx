@@ -110,3 +110,37 @@ function useResources() {
   return res;
 }
 
+function clickPart(event: ThreeEvent<MouseEvent>, key: string | undefined, onSelect: (key: string) => void) {
+  event.stopPropagation();
+  if (key && event.delta <= 5) onSelect(key);
+}
+
+const PartBatch = memo(function PartBatch({ parts, onSelect }: { parts: ScenePart[]; onSelect: (key: string) => void }) {
+  const resources = useResources();
+  const mesh = useRef<InstancedMesh>(null);
+  const { gl, invalidate } = useThree();
+  const first = parts[0];
+  const geometry = first.kind === 'box' ? resources.box : resources.wheel;
+  const material = first.emissive
+    ? (resources.glow.get(first.emissive) ?? resources.lit)
+    : first.kind === 'wheel'
+      ? resources.wheelMaterial
+      : resources.lit;
+
+  useLayoutEffect(() => {
+    const object = mesh.current!;
+    const matrices = partMatrices(parts);
+    const matrix = new Matrix4();
+    const color = new Color();
+    parts.forEach((part, index) => {
+      object.setMatrixAt(index, matrix.fromArray(matrices, index * 16));
+      object.setColorAt(index, color.set(part.color));
+    });
+    object.instanceMatrix.needsUpdate = true;
+    if (object.instanceColor) object.instanceColor.needsUpdate = true;
+    object.computeBoundingBox();
+    object.computeBoundingSphere();
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+  }, [parts, gl, invalidate]);
+
