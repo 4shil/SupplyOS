@@ -142,3 +142,38 @@ export function ForecastLineChart({
           />
         )}
 
+        {/* Invisible hover targets */}
+        {data.map((_, i) => (
+          <rect
+            key={i}
+            x={xAt(i) - innerW / Math.max(1, data.length) / 2}
+            y={pad.top}
+            width={Math.max(4, innerW / Math.max(1, data.length))}
+            height={innerH}
+            fill="transparent"
+            onMouseEnter={() => setHoverIdx(i)}
+            onMouseLeave={() => setHoverIdx(null)}
+          />
+        ))}
+      </svg>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#8fa2ad', marginTop: 4, flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <span style={{ color: '#4ade80' }}>● Actual</span>
+          <span style={{ color: '#ffb43c' }}>● {modelLabel}</span>
+          {showInterval && <span style={{ color: '#d4a353' }}>■ 80% Uncertainty Band</span>}
+          {showBaseline && <span style={{ color: '#60a5fa' }}>-- Moving-Avg Baseline</span>}
+        </div>
+        {hovered && (
+          <span style={{ color: '#e2e8ec', fontVariantNumeric: 'tabular-nums' }}>
+            {hovered.label}
+            {hovered.actual != null ? ` · Actual: ${hovered.actual}` : ''}
+            {hovered.yhat != null ? ` · Forecast: ${hovered.yhat}` : ''}
+            {hovered.baseline != null ? ` · Baseline: ${hovered.baseline}` : ''}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
