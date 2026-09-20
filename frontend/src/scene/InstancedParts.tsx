@@ -86,3 +86,27 @@ function makeResources() {
 
 const Resources = createContext<ReturnType<typeof makeResources> | null>(null);
 
+export function GeometryResources({ children }: { children: ReactNode }) {
+  const [resources] = useState(makeResources);
+  useEffect(() => () => {
+    resources.box.dispose();
+    resources.wheel.dispose();
+    resources.label.dispose();
+    resources.wheelMaterial.dispose();
+    resources.boxEdges.dispose();
+    resources.wheelEdges.dispose();
+    resources.lit.dispose();
+    resources.glow.forEach(m => m.dispose());
+    resources.texture.dispose();
+    resources.labelMaterial.dispose();
+    resources.outline.dispose();
+  }, [resources]);
+  return <Resources.Provider value={resources}>{children}</Resources.Provider>;
+}
+
+function useResources() {
+  const res = useContext(Resources);
+  if (!res) throw new Error('GeometryResources must wrap InstancedWarehouseParts');
+  return res;
+}
+
