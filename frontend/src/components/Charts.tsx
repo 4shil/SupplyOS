@@ -106,3 +106,39 @@ export function ForecastLineChart({
           </g>
         ))}
 
+        {bandPoints && <polygon points={bandPoints} fill="#ffb43c22" />}
+        {baselinePath && (
+          <path d={baselinePath} fill="none" stroke="#60a5fa" strokeWidth="1.6" strokeDasharray="4 4" />
+        )}
+        {actualPath && <path d={actualPath} fill="none" stroke="#4ade80" strokeWidth="2" />}
+        {yhatPath && <path d={yhatPath} fill="none" stroke="#ffb43c" strokeWidth="2.2" />}
+
+        {/* X-axis sparse labels */}
+        {data.map((pt, i) => {
+          const step = Math.max(1, Math.floor(data.length / 6));
+          if (i % step !== 0 && i !== data.length - 1) return null;
+          return (
+            <text
+              key={`${pt.label}-${i}`}
+              x={xAt(i)}
+              y={height - 10}
+              textAnchor="middle"
+              fill="#8fa2ad"
+              fontSize="10"
+            >
+              {pt.label.slice(5)}
+            </text>
+          );
+        })}
+
+        {hoverIdx != null && (
+          <line
+            x1={xAt(hoverIdx)}
+            x2={xAt(hoverIdx)}
+            y1={pad.top}
+            y2={pad.top + innerH}
+            stroke="#ffb43c88"
+            strokeWidth="1"
+          />
+        )}
+
