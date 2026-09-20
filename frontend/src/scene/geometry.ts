@@ -203,3 +203,37 @@ export function buildWarehouseGeometry(
   };
 }
 
+export function groupParts(parts: ScenePart[]) {
+  const groups = new Map<string, ScenePart[]>();
+  for (const part of parts) {
+    const key = `${part.kind}:${part.emissive ?? 'lit'}:${part.castShadow}`;
+    const group = groups.get(key) ?? [];
+    group.push(part);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+export function selectedParts(parts: ScenePart[], selectedKey: string | null, siteKey: string) {
+  return selectedKey
+    ? parts.filter(p => selectedKey === siteKey || p.key === selectedKey || p.rackKey === selectedKey)
+    : [];
+}
+
+export function partMatrices(parts: ScenePart[]) {
+  const buffer = new Float32Array(parts.length * 16);
+  const matrix = new Matrix4();
+  const position = new Vector3();
+  const scale = new Vector3();
+  const wheelRotation = new Quaternion().setFromEuler(new Euler(0, 0, Math.PI / 2));
+  const identity = new Quaternion();
+  parts.forEach((part, i) => {
+    matrix.compose(
+      position.fromArray(part.position),
+      part.kind === 'wheel' ? wheelRotation : identity,
+      scale.fromArray(part.size),
+    );
+    matrix.toArray(buffer, i * 16);
+  });
+  return buffer;
+}
