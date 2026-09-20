@@ -374,3 +374,35 @@ export function BudgetAllocationChart({
         </div>
       </div>
 
+      {top.length === 0 ? (
+        <div className="muted" style={{ fontSize: 12, padding: '8px 0' }}>
+          No SKU allocations required within current budget cap.
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {top.map((item) => {
+            const share = Math.min(100, (item.estimated_cost / safeLimit) * 100);
+            const probPct = item.stockout_probability > 1 ? item.stockout_probability : item.stockout_probability * 100;
+            const barColor = probPct >= 70 ? '#f87171' : probPct >= 40 ? '#fbbf24' : '#4ade80';
+            return (
+              <div key={item.sku} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
+                  <span>
+                    <strong style={{ color: '#e2e8ec' }}>{item.sku}</strong>{' '}
+                    <span className="muted">{item.product_name}</span>
+                  </span>
+                  <span className="num">
+                    {currency}{Math.round(item.estimated_cost).toLocaleString()} ({Math.round(probPct)}% risk)
+                  </span>
+                </div>
+                <div style={{ height: 6, background: '#131d24', borderRadius: 4, overflow: 'hidden' }}>
+                  <div style={{ width: `${Math.max(3, share)}%`, height: '100%', background: barColor, borderRadius: 4 }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
