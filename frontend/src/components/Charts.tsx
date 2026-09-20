@@ -222,3 +222,69 @@ export function FinanceCashflowChart({
   const hovered = hoverIdx !== null ? series[hoverIdx] : null;
   const fmtMoney = (v: number) => `${currency}${Math.round(v).toLocaleString()}`;
 
+  return (
+    <div style={{ width: '100%' }}>
+      <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
+        {ticks.map((t, i) => {
+          const v = maxVal * t;
+          const y = yAt(v);
+          return (
+            <g key={i}>
+              <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="#1d2b33" strokeWidth="1" />
+              <text x={pad.left - 8} y={y + 3} textAnchor="end" fontSize="10" fill="#708592">
+                {v >= 1000 ? `${currency}${(v / 1000).toFixed(1)}k` : fmtMoney(v)}
+              </text>
+            </g>
+          );
+        })}
+
+        {series.map((d, i) => {
+          const cx = xAt(i);
+          const actualH = Math.max(0, (d.actual_spend / maxVal) * innerH);
+          const committedH = Math.max(0, (d.committed / maxVal) * innerH);
+          const actualY = pad.top + innerH - actualH;
+          const committedY = actualY - committedH;
+          const isHover = hoverIdx === i;
+          const showLabel =
+            series.length <= 10 || i === 0 || i === series.length - 1 || i % Math.ceil(series.length / 6) === 0;
+          return (
+            <g key={d.date}>
+              {isHover && (
+                <rect
+                  x={cx - slotW / 2}
+                  y={pad.top}
+                  width={slotW}
+                  height={innerH}
+                  fill="rgba(255, 180, 60, 0.06)"
+                />
+              )}
+              {d.actual_spend > 0 && (
+                <rect
+                  x={cx - barW / 2}
+                  y={actualY}
+                  width={barW}
+                  height={actualH}
+                  rx="2"
+                  fill={isHover ? '#fbbf24' : '#f59e0b'}
+                />
+              )}
+              {d.committed > 0 && (
+                <rect
+                  x={cx - barW / 2}
+                  y={committedY}
+                  width={barW}
+                  height={committedH}
+                  rx="2"
+                  fill={isHover ? '#60a5fa' : '#3b82f6'}
+                  opacity="0.88"
+                />
+              )}
+              {showLabel && (
+                <text x={cx} y={height - 7} textAnchor="middle" fontSize="9.5" fill="#708592">
+                  {d.date.slice(5)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+
