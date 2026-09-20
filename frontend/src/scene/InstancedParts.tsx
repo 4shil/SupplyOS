@@ -144,3 +144,44 @@ const PartBatch = memo(function PartBatch({ parts, onSelect }: { parts: ScenePar
     invalidate();
   }, [parts, gl, invalidate]);
 
+  return (
+    <instancedMesh
+      ref={mesh}
+      args={[geometry, material, parts.length]}
+      castShadow={first.castShadow}
+      receiveShadow
+      onClick={event => clickPart(event, parts[event.instanceId ?? -1]?.key, onSelect)}
+    />
+  );
+});
+
+const Labels = memo(function Labels({ labels, onSelect }: { labels: GeometryLayout['labels']; onSelect: (key: string) => void }) {
+  const resources = useResources();
+  const mesh = useRef<InstancedMesh>(null);
+  const geometry = useMemo(
+    () =>
+      resources.label
+        .clone()
+        .setAttribute('labelIndex', new InstancedBufferAttribute(new Float32Array(labels.map(l => l.number - 1)), 1)),
+    [resources.label, labels],
+  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const invalidate = useThree(s => s.invalidate);
+
+  useLayoutEffect(() => {
+    const matrix = new Matrix4();
+    labels.forEach((label, i) => mesh.current!.setMatrixAt(i, matrix.makeTranslation(...label.position)));
+    mesh.current!.instanceMatrix.needsUpdate = true;
+    mesh.current!.computeBoundingSphere();
+    invalidate();
+  }, [labels, invalidate]);
+
+  return (
+    <instancedMesh
+      ref={mesh}
+      args={[geometry, resources.labelMaterial, labels.length]}
+      onClick={event => clickPart(event, labels[event.instanceId ?? -1]?.key, onSelect)}
+    />
+  );
+});
+
