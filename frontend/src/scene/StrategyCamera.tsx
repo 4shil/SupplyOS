@@ -54,3 +54,44 @@ export function StrategyCamera({ focus }: { focus: [number, number, number] }) {
     invalidate();
   }, [camera, x, y, z, get, invalidate, offset]);
 
+  useFrame(() => {
+    const { size } = get();
+    const c = controls.current;
+    if (!c || !(camera instanceof OrthographicCamera)) return;
+
+    if (flight.current) {
+      const f = flight.current;
+      const t = Math.min(1, (performance.now() / 1000 - f.startedAt) / 1.0);
+      const eased = t * t * (3 - 2 * t);
+      c.target.lerpVectors(f.from, f.to, eased);
+      boundCenter.current.copy(c.target);
+      camera.position.copy(c.target).add(offset);
+      camera.zoom = f.fromZoom + (f.toZoom - f.fromZoom) * eased;
+      camera.updateProjectionMatrix();
+      if (t === 1) {
+        flight.current = null;
+        boundCenter.current.copy(f.to);
+        c.enabled = true;
+      } else {
+        invalidate();
+      }
+    }
+
+    const bounds = cameraLimits(size.width, size.height, camera.zoom);
+    c.minZoom = Math.max(7, bounds.minimumZoom);
+    c.maxZoom = Math.max(34, c.minZoom * 2);
+    const zoom = Math.min(c.maxZoom, Math.max(c.minZoom, camera.zoom));
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+    }
+    const limit = cameraLimits(size.width, size.height, camera.zoom).maxTarget;
+    const center = boundCenter.current;
+    const nextX = Math.max(center.x - limit, Math.min(center.x + limit, c.target.x));
+    const nextZ = Math.max(center.z - limit, Math.min(center.z + limit, c.target.z));
+    camera.position.x += nextX - c.target.x;
+    camera.position.y -= c.target.y;
+    camera.position.z += nextZ - c.target.z;
+    c.target.set(nextX, 0, nextZ);
+  }, -0.5);
+
