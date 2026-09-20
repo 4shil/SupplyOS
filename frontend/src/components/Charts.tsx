@@ -288,3 +288,44 @@ export function FinanceCashflowChart({
           );
         })}
 
+        <path d={revPath} fill="none" stroke="#4ade80" strokeWidth="2" />
+        {series.map((d, i) => (
+          <circle
+            key={`rev-${d.date}`}
+            cx={xAt(i)}
+            cy={yAt(d.revenue)}
+            r={hoverIdx === i ? 4 : 2.3}
+            fill="#4ade80"
+          />
+        ))}
+
+        {series.map((d, i) => (
+          <rect
+            key={`hit-${d.date}`}
+            x={xAt(i) - slotW / 2}
+            y={pad.top}
+            width={Math.max(4, slotW)}
+            height={innerH}
+            fill="transparent"
+            onMouseEnter={() => setHoverIdx(i)}
+            onMouseLeave={() => setHoverIdx(null)}
+          />
+        ))}
+      </svg>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#8fa2ad', marginTop: 6, flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <span style={{ color: '#f59e0b' }}>■ Settled Expenditure</span>
+          <span style={{ color: '#60a5fa' }}>■ Committed Orders</span>
+          <span style={{ color: '#4ade80' }}>● Sales Revenue</span>
+        </div>
+        {hovered && (
+          <span style={{ color: '#e2e8ec', fontVariantNumeric: 'tabular-nums' }}>
+            {hovered.date} · Settled: {fmtMoney(hovered.actual_spend)} · Committed: {fmtMoney(hovered.committed)} · Revenue: {fmtMoney(hovered.revenue)}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
