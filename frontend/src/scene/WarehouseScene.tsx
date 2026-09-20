@@ -126,3 +126,72 @@ function Apron({
   );
 }
 
+export const WarehouseScene = memo(function WarehouseScene({
+  sites,
+  activeSiteId,
+  selectedKey,
+  colorFilter,
+  viewMode = 'current_inventory',
+  onSelectKey,
+}: {
+  sites: SceneSite[];
+  activeSiteId: number | null;
+  selectedKey: string | null;
+  colorFilter: RackColor | 'all';
+  viewMode?: WarehouseViewMode;
+  onSelectKey: (key: string) => void;
+}) {
+  const activeIdx = Math.max(
+    0,
+    sites.findIndex(s => s.id === activeSiteId),
+  );
+  let cameraTarget: [number, number, number] = [activeIdx * 180, 0, 0];
+  if (selectedKey && selectedKey.startsWith('rack:')) {
+    const parts = selectedKey.slice(5).split('/');
+    const sid = Number(parts[0]);
+    const aisle = parts[1];
+    const rackNum = Number(parts[2]);
+    const activeSite = sites[activeIdx];
+    if (activeSite && activeSite.id === sid && aisle && !Number.isNaN(rackNum)) {
+      const [rx, , rz] = rackPosition(aisle, rackNum);
+      cameraTarget = [activeIdx * 180 + rx * 0.75, 0, rz * 0.75];
+    }
+  }
+
+  return (
+    <Canvas
+      orthographic
+      frameloop="demand"
+      shadows={{ type: PCFSoftShadowMap }}
+      dpr={[1, 1.5]}
+      camera={{ position: [52, 52, 52], zoom: 12, near: 0.1, far: 350 }}
+      gl={{ antialias: true, powerPreference: 'default' }}
+      fallback={<div className="empty-state">WebGL is required to render the 3D warehouse scene.</div>}
+    >
+      <color attach="background" args={['#11191e']} />
+      <hemisphereLight args={['#d8e6ec', '#424743', 2.0]} />
+      <CampusLight />
+      <Apron
+        sitesCount={sites.length}
+        onSelectSite={() => {
+          const site = sites[activeIdx];
+          if (site) onSelectKey(`site:${site.id}`);
+        }}
+      />
+      <GeometryResources>
+        {sites.map((site, idx) => (
+          <group key={site.id} position={[idx * 180, 0, 0]}>
+            <WarehouseMesh
+              site={site}
+              selectedKey={selectedKey}
+              colorFilter={colorFilter}
+              viewMode={viewMode}
+              onSelect={onSelectKey}
+            />
+          </group>
+        ))}
+      </GeometryResources>
+      <StrategyCamera focus={cameraTarget} />
+    </Canvas>
+  );
+});
