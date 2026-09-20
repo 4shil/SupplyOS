@@ -177,3 +177,48 @@ export function ForecastLineChart({
   );
 }
 
+interface CashflowPoint {
+  date: string;
+  actual_spend: number;
+  committed: number;
+  revenue: number;
+}
+
+export function FinanceCashflowChart({
+  series,
+  currency = '$',
+  height = 220,
+}: {
+  series: CashflowPoint[];
+  currency?: string;
+  height?: number;
+}) {
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  if (!series || series.length === 0) {
+    return (
+      <div className="muted" style={{ padding: 24, textAlign: 'center', fontSize: 12 }}>
+        No cashflow ledger entries recorded in this window yet.
+      </div>
+    );
+  }
+
+  const width = 660;
+  const pad = { top: 14, right: 16, bottom: 26, left: 54 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+
+  const maxVal = Math.max(
+    100,
+    ...series.map((d) => Math.max(d.actual_spend + d.committed, d.revenue))
+  );
+  const slotW = innerW / Math.max(1, series.length);
+  const barW = Math.max(5, Math.min(18, slotW * 0.56));
+  const xAt = (i: number) => pad.left + slotW * i + slotW / 2;
+  const yAt = (v: number) => pad.top + innerH - (v / maxVal) * innerH;
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const revPath = series
+    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(d.revenue).toFixed(1)}`)
+    .join(' ');
+  const hovered = hoverIdx !== null ? series[hoverIdx] : null;
+  const fmtMoney = (v: number) => `${currency}${Math.round(v).toLocaleString()}`;
+
