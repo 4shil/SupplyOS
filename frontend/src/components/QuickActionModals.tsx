@@ -160,3 +160,76 @@ export function QuickActionModals() {
               </button>
             </div>
 
+            {stockErr && <div className="notice-banner notice-error">{stockErr}</div>}
+
+            {!confirmStep ? (
+              <>
+                <label className="field">
+                  Choose Product
+                  <select
+                    value={selectedItemId}
+                    onChange={e => setSelectedItemId(Number(e.target.value))}
+                  >
+                    {items.map(i => (
+                      <option key={i.id} value={i.id}>
+                        {i.product_name} ({i.warehouse_name} · Currently {i.quantity_on_hand})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  How many units to {quickStockModal.mode === 'add' ? 'add' : 'remove'}?
+                  <input
+                    type="number"
+                    min={1}
+                    value={stockQty}
+                    onChange={e => setStockQty(Math.max(1, Number(e.target.value)))}
+                  />
+                </label>
+                <label className="field">
+                  Note (optional)
+                  <input
+                    value={stockNote}
+                    onChange={e => setStockNote(e.target.value)}
+                    placeholder={quickStockModal.mode === 'add' ? 'e.g. Morning delivery arrived' : 'e.g. Walk-in sale or damaged units'}
+                  />
+                </label>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                  <button type="button" className="btn btn-primary" onClick={() => setConfirmStep(true)}>
+                    Review &amp; Confirm
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="notice-banner notice-warn">
+                  <strong>Please confirm this inventory update:</strong>
+                  <div style={{ marginTop: 6 }}>
+                    {quickStockModal.mode === 'add' ? 'Add' : 'Remove'} <strong>{stockQty} units</strong> of{' '}
+                    <strong>{currentStockItem?.product_name}</strong> at {currentStockItem?.warehouse_name}.
+                  </div>
+                  <div style={{ marginTop: 4, fontSize: 11 }}>
+                    Stock will change from{' '}
+                    <strong>{currentStockItem?.quantity_on_hand ?? 0}</strong> to{' '}
+                    <strong>
+                      {quickStockModal.mode === 'add'
+                        ? (currentStockItem?.quantity_on_hand ?? 0) + stockQty
+                        : Math.max(0, (currentStockItem?.quantity_on_hand ?? 0) - stockQty)}
+                    </strong>{' '}
+                    units.
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                  <button type="button" className="btn" onClick={() => setConfirmStep(false)}>
+                    Back
+                  </button>
+                  <button type="button" className="btn btn-primary" disabled={submitting} onClick={() => void handleConfirmStock()}>
+                    {submitting ? 'Saving...' : 'Confirm Update'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
