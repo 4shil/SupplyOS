@@ -160,3 +160,71 @@ export function CopilotDrawer() {
           </button>
         </div>
 
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {SAMPLE_PROMPTS.map(p => (
+            <button key={p} type="button" className="btn btn-sm" disabled={sending} onClick={() => void sendQuery(p)}>
+              {p}
+            </button>
+          ))}
+        </div>
+
+        <div className="chat-log" style={{ flex: 1, minHeight: 0, maxHeight: 'none' }}>
+          {messages.map((m, idx) => (
+            <div key={idx} className={`chat-msg ${m.role}`}>
+              <FormattedCopilotText content={m.content} />
+              {m.cards && m.cards.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+                  {m.cards.map((card, cIdx) => (
+                    <button
+                      key={cIdx}
+                      type="button"
+                      className="rack-item-card"
+                      style={{ textAlign: 'left', cursor: 'pointer', padding: '8px 10px' }}
+                      onClick={() => {
+                        setActiveTab(card.navigate_tab as NavTab);
+                        setShowCopilot(false);
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <strong style={{ fontSize: 12 }}>{card.title}</strong>
+                        <span className={`badge badge-${card.badge_color || 'yellow'}`}>{card.badge}</span>
+                      </div>
+                      <div style={{ fontSize: 11, color: '#8fa2ad', marginTop: 2 }}>{card.subtitle}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {m.navigateTo && (
+                <div style={{ marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setActiveTab(m.navigateTo!);
+                      setShowCopilot(false);
+                    }}
+                  >
+                    Open {m.navigateTo} <ArrowRight size={12} />
+                  </button>
+                </div>
+              )}
+              {m.proposedAction && !m.actionDone && (
+                <div style={{ marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    onClick={() => void handleConfirmAction(idx, m.proposedAction!)}
+                  >
+                    <Check size={12} /> {m.proposedAction.label}
+                  </button>
+                </div>
+              )}
+              {m.actionDone && (
+                <div className="notice-banner notice-ok" style={{ marginTop: 8, fontSize: 11 }}>
+                  {m.actionDone}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
