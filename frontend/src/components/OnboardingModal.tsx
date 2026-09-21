@@ -222,3 +222,40 @@ export function OnboardingModal() {
               </label>
             </div>
 
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn" onClick={() => setStep('done')}>
+                Skip for Now
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {busy ? 'Saving...' : 'Save & Continue'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {step === 'done' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#4ade80', fontWeight: 650 }}>
+              <CheckCircle2 size={18} />
+              Step 3 of 3 — Your warehouse is ready!
+            </div>
+            <p style={{ margin: 0, fontSize: 13, color: '#9ab0bc', lineHeight: 1.5 }}>
+              You can add products, record stock additions or removals, track orders, and explore your 3D warehouse anytime. AI recommendations automatically activate once products have 30+ days of demand history.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                bumpDataVersion();
+                setShowOnboarding(false);
+                setActiveTab('overview');
+              }}
+            >
+              Start Operations
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
