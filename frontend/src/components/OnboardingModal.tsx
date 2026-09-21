@@ -140,3 +140,45 @@ export function OnboardingModal() {
               </button>
             </div>
 
+            <div className="rack-item-card">
+              <strong>Set Up Your Own Store or Warehouse</strong>
+              <p style={{ margin: 0, fontSize: 12, color: '#9ab0bc', lineHeight: 1.5 }}>
+                Start clean by naming your warehouse, importing a CSV spreadsheet or adding your first product, and tracking stock right away.
+              </p>
+              <button type="button" className="btn" onClick={() => setStep('warehouse')}>
+                Start Guided Setup (3 Short Steps)
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 'warehouse' && (
+          <form onSubmit={handleStartFreshWarehouse} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ fontSize: 12, color: '#ffb43c', fontWeight: 600 }}>Step 1 of 3 — Name your warehouse</div>
+            <div className="form-grid">
+              <label className="field field-full">
+                Warehouse / Shop Name
+                <input required value={whName} onChange={e => setWhName(e.target.value)} />
+              </label>
+              <label className="field">
+                City
+                <input required value={whCity} onChange={e => setWhCity(e.target.value)} />
+              </label>
+              <label className="field">
+                Country
+                <input required value={whCountry} onChange={e => setWhCountry(e.target.value)} />
+              </label>
+              <label className="field field-full">
+                Storage Capacity (total units)
+                <input type="number" min={100} value={whCap} onChange={e => setWhCap(Number(e.target.value))} />
+              </label>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <button type="button" className="btn" onClick={() => setStep('choose')}>Back</button>
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {busy ? 'Creating...' : 'Next: Add Inventory'}
+              </button>
+            </div>
+          </form>
+        )}
+
