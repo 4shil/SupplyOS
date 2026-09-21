@@ -44,3 +44,55 @@ export function OnboardingModal() {
     }
   };
 
+  const handleStartFreshWarehouse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.freshStart();
+      const wh = await api.onboardingCreateWarehouse({
+        name: whName,
+        city: whCity,
+        country: whCountry,
+        capacity_units: whCap,
+      });
+      setCreatedWhId(wh.id);
+      setStep('inventory');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Failed to create warehouse');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAddFirstItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firstProductName.trim()) {
+      setStep('done');
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const sku = firstProductName
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '-')
+        .slice(0, 12);
+      await api.createProduct({
+        sku: sku || 'ITEM-001',
+        name: firstProductName.trim(),
+        category: 'consumer',
+        warehouse_id: createdWhId ?? undefined,
+        initial_quantity: firstProductQty,
+        min_stock_threshold: Math.max(10, Math.round(firstProductQty * 0.25)),
+        safety_stock: Math.max(5, Math.round(firstProductQty * 0.15)),
+      });
+      setStep('done');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Could not add product');
+    } finally {
+      setBusy(false);
+    }
+  };
+
