@@ -289,3 +289,23 @@ export function QuickActionModals() {
               </label>
             </div>
 
+            <div className="notice-banner">
+              <strong>Summary:</strong> {orderDir === 'inbound' ? 'Order' : 'Ship'}{' '}
+              <strong>{orderQty} units</strong> of <strong>{currentOrderItem?.product_name ?? 'selected item'}</strong>.
+              Stock levels update automatically when marked delivered.
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn" onClick={closeQuickOrder}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={submitting}>
+                {submitting ? 'Creating...' : 'Confirm & Create Order'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
