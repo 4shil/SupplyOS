@@ -182,3 +182,43 @@ export function OnboardingModal() {
           </form>
         )}
 
+        {step === 'inventory' && (
+          <form onSubmit={handleAddFirstItem} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ fontSize: 12, color: '#ffb43c', fontWeight: 600 }}>Step 2 of 3 — Add or import your inventory</div>
+            <div className="form-grid">
+              <label className="field">
+                First Product Name
+                <input
+                  value={firstProductName}
+                  onChange={e => setFirstProductName(e.target.value)}
+                  placeholder="e.g. Packaging Boxes 40x30"
+                />
+              </label>
+              <label className="field">
+                Starting Quantity
+                <input
+                  type="number"
+                  min={0}
+                  value={firstProductQty}
+                  onChange={e => setFirstProductQty(Number(e.target.value))}
+                />
+              </label>
+            </div>
+
+            <div className="notice-banner" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 12 }}>Have a spreadsheet? Import a CSV file instead.</span>
+              <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+                <Upload size={13} /> Import Inventory CSV
+                <input
+                  type="file"
+                  accept=".csv"
+                  style={{ display: 'none' }}
+                  onChange={e => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleCsvImport(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+
