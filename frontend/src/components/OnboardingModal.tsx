@@ -96,3 +96,47 @@ export function OnboardingModal() {
     }
   };
 
+  const handleCsvImport = async (file: File) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await api.importInventoryCsv(file);
+      setNotice(`Imported ${res.created} new product(s) and updated ${res.updated}.`);
+      setStep('done');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'CSV import failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop">
+      <div className="modal-card" style={{ width: 560 }}>
+        <div className="section-header" style={{ marginBottom: 0 }}>
+          <div>
+            <h2 style={{ fontSize: 16 }}>Welcome to SupplyOS</h2>
+            <small>Get your warehouse up and running in under a minute</small>
+          </div>
+          <button type="button" className="btn btn-sm" onClick={() => setShowOnboarding(false)}>
+            Close
+          </button>
+        </div>
+
+        {notice && <div className="notice-banner notice-warn">{notice}</div>}
+
+        {step === 'choose' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="rack-item-card" style={{ borderColor: '#ffb43c66' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <strong>Try Demo Mode (Recommended for Exploring)</strong>
+                <span className="badge badge-yellow">Demo Data</span>
+              </div>
+              <p style={{ margin: 0, fontSize: 12, color: '#9ab0bc', lineHeight: 1.5 }}>
+                Instantly load 3 realistic warehouses, 50 products, 12 months of demand history, active shipments, and AI stock recommendations. Clearly labeled as demonstration data.
+              </p>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void handleLoadDemo()}>
+                <Sparkles size={14} /> {busy ? 'Loading Demo Store...' : 'One-Click Demo Mode'}
+              </button>
+            </div>
+
