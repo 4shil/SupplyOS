@@ -233,3 +233,59 @@ export function QuickActionModals() {
         </div>
       )}
 
+      {quickOrderModal && (
+        <div className="modal-backdrop">
+          <form className="modal-card" onSubmit={handleConfirmOrder}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <h2>{'mode' in quickOrderModal ? 'Create New Order' : 'Confirm Suggested Restock Order'}</h2>
+              <button type="button" className="btn btn-sm" onClick={closeQuickOrder}>
+                Cancel
+              </button>
+            </div>
+
+            {orderErr && <div className="notice-banner notice-error">{orderErr}</div>}
+
+            <div className="form-grid">
+              <label className="field">
+                Order Type
+                <select value={orderDir} onChange={e => setOrderDir(e.target.value as 'inbound' | 'outbound')}>
+                  <option value="inbound">Order from Supplier (Incoming)</option>
+                  <option value="outbound">Ship to Customer (Outgoing)</option>
+                </select>
+              </label>
+              <label className="field">
+                Warehouse
+                <select value={orderWhId} onChange={e => setOrderWhId(Number(e.target.value))}>
+                  {warehouses.map(w => (
+                    <option key={w.id} value={w.id}>{w.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field field-full">
+                Product
+                <select value={orderProdId} onChange={e => setOrderProdId(Number(e.target.value))}>
+                  {items.map(i => (
+                    <option key={i.id} value={i.product_id ?? 0}>
+                      {i.product_name} (Available: {i.available_quantity} @ {i.warehouse_name})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Quantity
+                <input type="number" min={1} required value={orderQty} onChange={e => setOrderQty(Number(e.target.value))} />
+              </label>
+              <label className="field">
+                Expected Arrival / Delivery
+                <input type="date" required value={orderDate} onChange={e => setOrderDate(e.target.value)} />
+              </label>
+              <label className="field">
+                {orderDir === 'inbound' ? 'Supplier Name' : 'Customer Name'}
+                <input required value={orderPartner} onChange={e => setOrderPartner(e.target.value)} />
+              </label>
+              <label className="field">
+                City
+                <input required value={orderCity} onChange={e => setOrderCity(e.target.value)} />
+              </label>
+            </div>
+
