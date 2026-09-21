@@ -68,3 +68,55 @@ export function QuickActionModals() {
         setStockErr(null);
       }
 
+      if (quickOrderModal) {
+        setOrderErr(null);
+        if ('mode' in quickOrderModal) {
+          const defaultWh = activeWarehouseId ?? whs[0]?.id ?? 1;
+          const firstItem = validInv.find(i => i.warehouse_id === defaultWh) ?? validInv[0];
+          setOrderDir('inbound');
+          setOrderWhId(defaultWh);
+          setOrderProdId(firstItem?.product_id ?? 0);
+          setOrderQty(40);
+          setOrderPartner(firstItem?.supplier_name ?? 'Primary Supplier');
+          setOrderCity(whs.find(w => w.id === defaultWh)?.city ?? 'Singapore');
+        } else {
+          setOrderDir(quickOrderModal.direction);
+          setOrderWhId(quickOrderModal.warehouseId);
+          setOrderProdId(quickOrderModal.productId);
+          setOrderQty(Math.max(1, quickOrderModal.quantity));
+          const matchItem = validInv.find(i => i.product_id === quickOrderModal.productId);
+          setOrderPartner(quickOrderModal.supplierName ?? matchItem?.supplier_name ?? 'Primary Supplier');
+          setOrderCity(whs.find(w => w.id === quickOrderModal.warehouseId)?.city ?? 'Singapore');
+        }
+      }
+    });
+  }, [quickStockModal, quickOrderModal, activeWarehouseId]);
+
+  const currentStockItem = items.find(i => i.id === selectedItemId);
+  const currentOrderItem = items.find(i => i.product_id === orderProdId);
+
+  const handleConfirmStock = async () => {
+    if (!quickStockModal || !currentStockItem?.product_id) return;
+    if (stockQty <= 0) {
+      setStockErr('Please enter a quantity greater than zero.');
+      return;
+    }
+    setSubmitting(true);
+    setStockErr(null);
+    try {
+      const delta = quickStockModal.mode === 'add' ? stockQty : -stockQty;
+      await api.adjustStock(currentStockItem.product_id, {
+        warehouse_id: currentStockItem.warehouse_id,
+        delta,
+        reference: quickStockModal.mode === 'add' ? 'QUICK-ADD' : 'QUICK-REMOVE',
+        notes: stockNote.trim() || (quickStockModal.mode === 'add' ? 'Quick stock received' : 'Quick stock removed'),
+      });
+      bumpDataVersion();
+      closeQuickStock();
+    } catch (err) {
+      setStockErr(err instanceof Error ? err.message : 'Could not update stock');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
