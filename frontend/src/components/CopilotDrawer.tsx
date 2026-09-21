@@ -228,3 +228,24 @@ export function CopilotDrawer() {
           ))}
         </div>
 
+        <form
+          style={{ display: 'flex', gap: 8 }}
+          onSubmit={e => {
+            e.preventDefault();
+            void sendQuery(input);
+          }}
+        >
+          <input
+            style={{ flex: 1, padding: '9px 11px' }}
+            placeholder="Ask Copilot or give an instruction..."
+            value={input}
+            onChange={e => setInput(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary" disabled={sending || !input.trim()}>
+            <Send size={14} />
+          </button>
+        </form>
+      </aside>
+    </div>
+  );
+}
