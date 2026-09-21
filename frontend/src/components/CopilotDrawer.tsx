@@ -52,3 +52,58 @@ const SAMPLE_PROMPTS = [
   "How can I reduce next month's purchasing expenses?",
 ];
 
+export function CopilotDrawer() {
+  const { showCopilot, setShowCopilot, bumpDataVersion, setActiveTab, activeTab, activeWarehouseId } = useSupplyStore();
+  const [messages, setMessages] = useState<ChatMsg[]>([
+    {
+      role: 'assistant',
+      content:
+        'Hi! I am your SupplyOS Copilot. Ask me to explain stockout risks, optimize purchases for any budget, review unusual movements, or draft a workflow automation.',
+    },
+  ]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (!showCopilot) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowCopilot(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showCopilot, setShowCopilot]);
+
+  if (!showCopilot) return null;
+
+  const sendQuery = async (text: string) => {
+    const q = text.trim();
+    if (!q || sending) return;
+    const historySlice = messages.slice(-8).map((m) => ({ role: m.role, content: m.content }));
+    setMessages(prev => [...prev, { role: 'user', content: q }]);
+    setInput('');
+    setSending(true);
+    try {
+      const reply = await api.queryCopilot(q, activeWarehouseId, {
+        pageContext: activeTab,
+        history: historySlice,
+      });
+      setMessages(prev => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: reply.answer,
+          proposedAction: reply.proposed_action,
+          cards: reply.cards,
+          navigateTo: reply.navigate_to,
+        },
+      ]);
+    } catch (err) {
+      setMessages(prev => [
+        ...prev,
+        { role: 'assistant', content: `Unable to complete query: ${err instanceof Error ? err.message : 'error'}` },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  };
+
