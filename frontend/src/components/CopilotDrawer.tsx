@@ -107,3 +107,56 @@ export function CopilotDrawer() {
     }
   };
 
+  const handleConfirmAction = async (idx: number, action: NonNullable<CopilotReply['proposed_action']>) => {
+    try {
+      if (action.type === 'save_workflow_draft' && action.workflow) {
+        await api.createWorkflow(action.workflow);
+        setMessages(prev =>
+          prev.map((m, i) => (i === idx ? { ...m, actionDone: 'Workflow saved to SupplyFlow Automations!' } : m)),
+        );
+        bumpDataVersion();
+        setActiveTab('automations');
+      } else if (action.type === 'run_replenishment_workflow') {
+        const wfs = await api.getWorkflows();
+        const target = wfs.find(w => w.slug === 'intelligent-replenishment') ?? wfs[0];
+        if (target) {
+          await api.executeWorkflow(target.id, 'copilot_confirmed');
+          setMessages(prev =>
+            prev.map((m, i) => (i === idx ? { ...m, actionDone: 'Replenishment workflow executed — PO drafts staged for approval!' } : m)),
+          );
+          bumpDataVersion();
+        }
+      }
+    } catch (err) {
+      setMessages(prev => [
+        ...prev,
+        { role: 'assistant', content: `Action failed: ${err instanceof Error ? err.message : 'error'}` },
+      ]);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" style={{ justifyItems: 'end', padding: 0 }}>
+      <aside
+        className="panel"
+        style={{
+          width: 460,
+          maxWidth: '100%',
+          height: '100dvh',
+          borderRadius: 0,
+          borderLeft: '2px solid #ffb43c',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <div className="section-header" style={{ marginBottom: 0 }}>
+          <div>
+            <h2>SupplyOS AI Copilot</h2>
+            <small>Controlled backend tools · Confirmation required for changes</small>
+          </div>
+          <button type="button" className="btn btn-sm" onClick={() => setShowCopilot(false)}>
+            <X size={14} />
+          </button>
+        </div>
+
