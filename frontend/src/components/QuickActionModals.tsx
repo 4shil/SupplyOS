@@ -120,3 +120,43 @@ export function QuickActionModals() {
     }
   };
 
+  const handleConfirmOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!orderProdId || orderQty <= 0) {
+      setOrderErr('Please select a product and enter a valid quantity.');
+      return;
+    }
+    setSubmitting(true);
+    setOrderErr(null);
+    try {
+      await api.createOrder({
+        direction: orderDir,
+        warehouse_id: orderWhId,
+        counterpart_name: orderPartner.trim() || (orderDir === 'inbound' ? 'Supplier Restock' : 'Customer Delivery'),
+        destination_city: orderCity.trim() || 'Local',
+        destination_country: '',
+        priority: 'normal',
+        expected_date: orderDate,
+        items: [{ product_id: orderProdId, quantity: Number(orderQty) }],
+      });
+      bumpDataVersion();
+      closeQuickOrder();
+    } catch (err) {
+      setOrderErr(err instanceof Error ? err.message : 'Could not create order');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      {quickStockModal && (
+        <div className="modal-backdrop">
+          <div className="modal-card">
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <h2>{quickStockModal.mode === 'add' ? 'Add Stock to Shelf' : 'Remove Stock from Shelf'}</h2>
+              <button type="button" className="btn btn-sm" onClick={closeQuickStock}>
+                Cancel
+              </button>
+            </div>
+
