@@ -566,3 +566,36 @@ tr:hover td {
   gap: 12px;
 }
 
+.rack-item-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+button.rack-item-card {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+}
+
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 11px;
+}
+
+.kv-cell span {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.kv-cell strong {
+  font-variant-numeric: tabular-nums;
+}
+
