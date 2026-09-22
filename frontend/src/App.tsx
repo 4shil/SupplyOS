@@ -23,3 +23,67 @@ const TAB_HEADER: Record<string, { title: string; subtitle: string }> = {
   intelligence: { title: 'Intelligence', subtitle: 'SupplyBrain — anomaly alerts, scenario simulator & academic evaluation' },
 };
 
+export function App() {
+  const { activeTab, fetchSystemStatus, setShowCopilot } = useSupplyStore();
+  const meta = TAB_HEADER[activeTab] ?? TAB_HEADER.overview;
+  const [authChecked, setAuthChecked] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [passcode, setPasscode] = useState('');
+  const [authErr, setAuthErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    void api
+      .getAuthStatus()
+      .then(st => {
+        setLocked(st.auth_required && !st.authenticated);
+        setAuthChecked(true);
+        if (!st.auth_required || st.authenticated) {
+          void fetchSystemStatus();
+        }
+      })
+      .catch(() => {
+        setAuthChecked(true);
+        void fetchSystemStatus();
+      });
+  }, [fetchSystemStatus]);
+
+  if (!authChecked) {
+    return <div className="app-shell"><div className="empty-state" style={{ margin: 'auto' }}>Connecting to SupplyOS...</div></div>;
+  }
+
+  if (locked) {
+    return (
+      <div className="app-shell" style={{ display: 'grid', placeItems: 'center', padding: 20 }}>
+        <form
+          className="modal-card"
+          style={{ width: 380 }}
+          onSubmit={async e => {
+            e.preventDefault();
+            setAuthErr(null);
+            try {
+              await api.loginAuth(passcode);
+              setLocked(false);
+              void fetchSystemStatus();
+            } catch (err) {
+              setAuthErr(err instanceof Error ? err.message : 'Invalid passcode');
+            }
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="brand-mark"><Lock size={15} /></div>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 16 }}>SupplyOS Remote Access</h2>
+              <small style={{ color: '#8fa2ad' }}>Passcode required for remote / tunnel sessions</small>
+            </div>
+          </div>
+          {authErr && <div className="notice-banner notice-error">{authErr}</div>}
+          <label className="field">
+            Access Passcode (from <code>backend/data/.admin_passcode</code>)
+            <input type="password" required autoFocus value={passcode} onChange={e => setPasscode(e.target.value)} placeholder="supply-..." />
+          </label>
+          <button type="submit" className="btn btn-primary">Unlock SupplyOS</button>
+        </form>
+      </div>
+    );
+  }
+
