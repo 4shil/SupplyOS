@@ -676,3 +676,40 @@ button.rack-item-card {
   font-size: 12px;
 }
 
+/* Copilot chat */
+.chat-log {
+  flex: 1;
+  min-height: 280px;
+  max-height: 520px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background: #0d1418;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.chat-msg {
+  padding: 11px 14px;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.chat-msg.user {
+  align-self: flex-end;
+  max-width: 78%;
+  background: #ffb43c1a;
+  border: 1px solid #ffb43c55;
+}
+
+.chat-msg.assistant {
+  align-self: flex-start;
+  max-width: 90%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
