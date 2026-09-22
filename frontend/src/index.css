@@ -111,3 +111,36 @@ body,
   color: var(--text);
 }
 
+.nav-btn.active {
+  background: #ffb43c14;
+  border-color: #ffb43c44;
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.demo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+  background: #ffb43c12;
+  border: 1px solid #ffb43c40;
+  border-radius: 4px;
+  padding: 4px 8px;
+  width: fit-content;
+}
+
