@@ -800,3 +800,43 @@ button.rack-item-card {
   color: var(--muted) !important;
 }
 
+/* SupplyOS 3.0 additions: Full-screen SupplyFlow, toggles, daily inbox & rack search */
+.supplyflow-editor-grid.collapsed-left {
+  grid-template-columns: 0fr 1fr 270px;
+}
+.supplyflow-editor-grid.collapsed-right {
+  grid-template-columns: 220px 1fr 0fr;
+}
+.supplyflow-editor-grid.collapsed-both {
+  grid-template-columns: 0fr 1fr 0fr;
+}
+
+.supplyflow-editor-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: var(--bg);
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.supplyflow-editor-fullscreen .supplyflow-editor-grid {
+  flex: 1;
+  height: calc(100vh - 90px);
+}
+
+.switch-pill {
+  position: relative;
+  width: 42px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #1a262e;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.16s ease, border-color 0.16s ease;
+  flex-shrink: 0;
+}
+
