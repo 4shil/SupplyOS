@@ -449,3 +449,44 @@ tr:hover td {
   color: #60a5fa;
 }
 
+.badge-grey {
+  background: #64748b1f;
+  border: 1px solid #64748b55;
+  color: #94a3b8;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* 3D Warehouse Viewport */
+.scene-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.scene-stage canvas {
+  touch-action: none;
+  cursor: grab;
+}
+
+.scene-stage canvas:active {
+  cursor: grabbing;
+}
+
+.hud-top-left {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 2;
+  max-width: calc(100% - 32px);
+}
+
