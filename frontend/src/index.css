@@ -178,3 +178,28 @@ body,
   letter-spacing: 0.01em;
 }
 
+.topbar-title span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 22px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.page-scroll > * {
+  flex-shrink: 0;
+}
+
