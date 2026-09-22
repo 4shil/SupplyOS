@@ -764,3 +764,39 @@ button.rack-item-card {
   }
 }
 
+.supplyflow-editor-grid {
+  display: grid;
+  grid-template-columns: 200px 1fr 245px;
+  gap: 12px;
+  height: 540px;
+}
+
+.react-flow__controls {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.react-flow__controls-button {
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--border) !important;
+  fill: var(--text) !important;
+  color: var(--text) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--surface-2) !important;
+}
+
+.react-flow__minimap {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.react-flow__attribution {
+  background: rgba(15, 23, 28, 0.75) !important;
+  color: var(--muted) !important;
+}
+
