@@ -87,3 +87,38 @@ export function App() {
     );
   }
 
+  return (
+    <div className="app-shell">
+      <Sidebar />
+      <main className="workspace">
+        <header className="topbar">
+          <div className="topbar-title">
+            <h1>{meta.title}</h1>
+            <span>{meta.subtitle}</span>
+          </div>
+          <div className="topbar-controls">
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => setShowCopilot(true)}>
+              <MessageSquareCode size={14} /> Ask Copilot
+            </button>
+          </div>
+        </header>
+
+        {activeTab === 'overview' ? (
+          <OverviewPage />
+        ) : (
+          <Suspense fallback={<div className="empty-state">Loading...</div>}>
+            {activeTab === 'warehouse' && <WarehousePage />}
+            {activeTab === 'inventory' && <InventoryPage />}
+            {activeTab === 'finance' && <FinancePage />}
+            {activeTab === 'automations' && <AutomationsPage />}
+            {activeTab === 'intelligence' && <IntelligencePage />}
+          </Suspense>
+        )}
+      </main>
+
+      <QuickActionModals />
+      <OnboardingModal />
+      <CopilotDrawer />
+    </div>
+  );
+}
