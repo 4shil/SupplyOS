@@ -639,3 +639,40 @@ button.rack-item-card {
   color: var(--muted);
 }
 
+.field-full {
+  grid-column: 1 / -1;
+}
+
+.notice-banner {
+  padding: 9px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+.notice-warn {
+  border-color: #f59e0b66;
+  background: #f59e0b14;
+  color: #fcd34d;
+}
+
+.notice-error {
+  border-color: #ef444466;
+  background: #ef444414;
+  color: #fca5a5;
+}
+
+.notice-ok {
+  border-color: #22c55e55;
+  background: #22c55e14;
+  color: #86efac;
+}
+
+.empty-state {
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
