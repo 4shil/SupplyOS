@@ -241,3 +241,39 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+.btn:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #11191e;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #ffc35e;
+  color: #11191e;
+}
+
+.btn-danger {
+  border-color: #ef444466;
+  color: #f87171;
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--red);
+  background: #ef44441a;
+}
+
+.btn-sm {
+  padding: 4px 9px;
+  font-size: 11px;
+}
+
