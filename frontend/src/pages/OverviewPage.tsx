@@ -399,3 +399,69 @@ export function OverviewPage() {
               </div>
             )}
 
+            {open_anomalies.slice(0, 2).map((anom) => (
+              <div key={`anom-${anom.id}`} className="task-card task-card-warning">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <AlertTriangle size={13} color="#fbbf24" />
+                      <strong style={{ fontSize: 13 }}>{anom.title}</strong>
+                      <span className="badge badge-yellow">{anom.severity}</span>
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#9ab0bc', marginTop: 3 }}>{anom.explanation}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={async () => {
+                      await api.resolveAnomaly(anom.id, 'reviewed');
+                      bumpDataVersion();
+                    }}
+                  >
+                    Mark Reviewed
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            {urgentRecs.length === 0 && !fin?.predictive.is_budget_insufficient && open_anomalies.length === 0 ? (
+              <div className="empty-state" style={{ padding: 14 }}>
+                No urgent shortage alerts right now. All monitored warehouse racks have adequate stock coverage.
+              </div>
+            ) : (
+              urgentRecs.map((rec) => {
+                const isOpen = Boolean(expandedWhy[rec.product_id]);
+                const cls = rec.rack_color === 'red' ? 'task-card-critical' : 'task-card-warning';
+                return (
+                  <div key={`${rec.warehouse_id}-${rec.product_id}`} className={`task-card ${cls}`}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+                      <div style={{ flex: 1, minWidth: 220 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: 13 }}>{rec.headline}</strong>
+                          <span className="badge badge-grey">{rec.warehouse_name}</span>
+                        </div>
+                        <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 3 }}>{rec.explanation}</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => setExpandedWhy((m) => ({ ...m, [rec.product_id]: !m[rec.product_id] }))}
+                        >
+                          Why? {isOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                        </button>
+                        <button type="button" className="btn btn-sm btn-primary" onClick={() => handleRecAction(rec)}>
+                          {rec.recommended_reorder_qty > 0 ? `Order ${rec.recommended_reorder_qty}` : 'Inspect'}
+                        </button>
+                      </div>
+                    </div>
+                    {isOpen && (
+                      <div className="notice-banner" style={{ fontSize: 11.5 }}>
+                        {rec.reason} · Shelf {rec.aisle}-{rec.rack} · Available: {rec.current_available} units · On order: {rec.incoming_qty} units.
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+
