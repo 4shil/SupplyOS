@@ -149,3 +149,38 @@ export function WarehousePage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [setSelected]);
 
+  const activeSite = useMemo(
+    () => sites.find(s => s.id === activeWarehouseId) ?? sites[0] ?? null,
+    [sites, activeWarehouseId],
+  );
+
+  const selectedKey = useMemo(() => {
+    if (!selected) return null;
+    if (selected.kind === 'site') return `site:${selected.siteId}`;
+    if (selected.kind === 'rack') return selected.rackKey;
+    if (selected.kind === 'dock') return `dock:${selected.siteId}:${selected.dockNumber}`;
+    return `truck:${selected.siteId}:${selected.truckCode}`;
+  }, [selected]);
+
+  const onSelectKey = useCallback(
+    (key: string) => {
+      if (key.startsWith('site:')) setSelected({ kind: 'site', siteId: Number(key.slice(5)) });
+      else if (key.startsWith('rack:')) {
+        const parts = key.slice(5).split('/');
+        setSelected({ kind: 'rack', siteId: Number(parts[0]), aisle: parts[1], rack: Number(parts[2]), rackKey: key });
+      } else if (key.startsWith('dock:')) {
+        const [, sid, dnum] = key.split(':');
+        setSelected({ kind: 'dock', siteId: Number(sid), dockNumber: Number(dnum) });
+      } else if (key.startsWith('truck:')) {
+        const [, sid, code] = key.split(':');
+        setSelected({ kind: 'truck', siteId: Number(sid), truckCode: code });
+      }
+    },
+    [setSelected],
+  );
+
+  const inspectedSite = useMemo(
+    () => (selected ? sites.find(s => s.id === selected.siteId) ?? null : null),
+    [sites, selected],
+  );
+
