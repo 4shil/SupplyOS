@@ -152,3 +152,29 @@ export function OverviewPage() {
     );
   }
 
+  const {
+    kpis,
+    finance_summary: fin,
+    pending_approvals = [],
+    prepared_po_drafts = [],
+    open_anomalies = [],
+    activity_timeline = [],
+    autopilot,
+  } = data;
+
+  const urgentRecs = data.actionable_recommendations
+    .filter((r) => r.rack_color === 'red' || r.rack_color === 'yellow')
+    .slice(0, 6);
+  const surplusRecs = data.actionable_recommendations.filter((r) => r.rack_color === 'blue').slice(0, 2);
+
+  const attentionCount =
+    kpis.critical_stockouts_count +
+    open_anomalies.length +
+    (fin?.predictive.is_budget_insufficient ? 1 : 0);
+
+  return (
+    <div className="page-scroll">
+      {notice && (
+        <div className={`notice-banner ${notice.kind === 'ok' ? 'notice-ok' : 'notice-error'}`}>{notice.text}</div>
+      )}
+
