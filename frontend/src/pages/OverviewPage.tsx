@@ -465,3 +465,43 @@ export function OverviewPage() {
               })
             )}
 
+            {surplusRecs.length > 0 && (
+              <div style={{ fontSize: 11.5, color: '#9ab0bc', paddingTop: 2 }}>
+                <strong>Cash-saving note:</strong> {surplusRecs.map((s) => `${s.product_name} (${s.warehouse_name}) has excess stock`).join(' · ')}.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT: Upcoming Deliveries + Automated Activity Timeline */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <h2>Upcoming Deliveries</h2>
+              <button type="button" className="btn btn-sm" onClick={() => setActiveTab('inventory')}>
+                All Orders
+              </button>
+            </div>
+            {data.upcoming_deliveries.length === 0 ? (
+              <div className="empty-state" style={{ padding: 14 }}>No pending deliveries scheduled.</div>
+            ) : (
+              data.upcoming_deliveries.slice(0, 5).map((d) => (
+                <div key={d.id} className="rack-item-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <div>
+                      <strong style={{ fontSize: 12.5 }}>
+                        {d.direction === 'inbound' ? 'Inbound from' : 'Outbound to'} {d.counterpart_name}
+                      </strong>
+                      <div style={{ fontSize: 11, color: '#8fa2ad', marginTop: 2 }}>
+                        {d.items_summary} · Due {d.expected_date}
+                      </div>
+                    </div>
+                    <button type="button" className="btn btn-sm btn-primary" onClick={() => setConfirmDelivery(d)}>
+                      {d.direction === 'inbound' ? 'Receive' : 'Deliver'}
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
