@@ -68,3 +68,39 @@ export function OverviewPage() {
     };
   }, [dataVersion]);
 
+  const handleRecAction = (rec: ActionableRecommendation) => {
+    if (rec.action_type === 'create_order' && rec.recommended_reorder_qty > 0) {
+      openQuickOrder({
+        direction: 'inbound',
+        warehouseId: rec.warehouse_id,
+        productId: rec.product_id,
+        productName: rec.product_name,
+        quantity: rec.recommended_reorder_qty,
+        supplierName: rec.supplier_name,
+      });
+    } else if (rec.action_type === 'add_stock') {
+      openQuickStock('add', rec.product_id, rec.warehouse_id);
+    } else {
+      setActiveWarehouseId(rec.warehouse_id);
+      setWarehouseFocusProductId(rec.product_id);
+      setSelected({
+        kind: 'rack',
+        siteId: rec.warehouse_id,
+        aisle: rec.aisle,
+        rack: rec.rack,
+        rackKey: `rack:${rec.warehouse_id}/${rec.aisle}/${rec.rack}`,
+      });
+      setActiveTab('warehouse');
+    }
+  };
+
+  const handleApproval = async (id: number, approve: boolean) => {
+    try {
+      const res = await api.decideApproval(id, approve);
+      setNotice({ kind: 'ok', text: `${res.status === 'approved' ? 'Approved' : 'Rejected'}: ${res.title}` });
+      bumpDataVersion();
+    } catch (err) {
+      setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Approval action failed' });
+    }
+  };
+
