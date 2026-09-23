@@ -248,3 +248,38 @@ export function WarehousePage() {
     return hits.slice(0, 8);
   }, [searchText, sites]);
 
+  const inspectedDock = useMemo(() => {
+    if (!selected || selected.kind !== 'dock' || !inspectedSite) return null;
+    return inspectedSite.docks.find(d => d.dock_number === selected.dockNumber) ?? null;
+  }, [selected, inspectedSite]);
+
+  const inspectedTruck = useMemo(() => {
+    if (!selected || selected.kind !== 'truck' || !inspectedSite) return null;
+    return inspectedSite.trucks.find(t => t.truck_code === selected.truckCode) ?? null;
+  }, [selected, inspectedSite]);
+
+  const activeLegend = useMemo(
+    () => VIEW_MODES.find(m => m.id === warehouseViewMode)?.legend ?? VIEW_MODES[0].legend,
+    [warehouseViewMode],
+  );
+
+  const filtered2DRacks = useMemo(() => {
+    if (!activeSite) return [];
+    return activeSite.racks
+      .map(r => ({
+        ...r,
+        effectiveColor: resolveRackColorForMode(r, warehouseViewMode),
+        items: [...r.items].sort((a, b) => COLOR_PRIORITY[b.rack_color] - COLOR_PRIORITY[a.rack_color]),
+      }))
+      .filter(r => rackColorFilter === 'all' || r.effectiveColor === rackColorFilter);
+  }, [activeSite, rackColorFilter, warehouseViewMode]);
+
+  const inspectorNode = selected && inspectedSite && (
+    <aside className={renderMode === '3d' ? 'inspector-drawer' : 'inspector-docked'} aria-label="Shelf details">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontSize: 11, color: '#8fa2ad' }}>{inspectedSite.name}</span>
+        <button type="button" className="btn btn-sm" aria-label="Close panel" onClick={() => setSelected(null)}>
+          <X size={14} />
+        </button>
+      </div>
+
