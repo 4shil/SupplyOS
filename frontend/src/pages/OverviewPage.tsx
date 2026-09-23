@@ -178,3 +178,33 @@ export function OverviewPage() {
         <div className={`notice-banner ${notice.kind === 'ok' ? 'notice-ok' : 'notice-error'}`}>{notice.text}</div>
       )}
 
+      {/* Daily Header + Common Actions */}
+      <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <strong style={{ fontSize: 16 }}>Today's Operational Task Inbox</strong>
+            {data.is_demo_dataset && <span className="badge badge-yellow">Demo Data</span>}
+          </div>
+          <div style={{ fontSize: 12.5, color: '#9ab0bc', marginTop: 3 }}>
+            {attentionCount > 0 || pending_approvals.length > 0
+              ? `${attentionCount} operational item(s) need attention today · ${pending_approvals.length} prepared decision(s) waiting for your approval.`
+              : 'All stock shelves, budgets, and scheduled workflows are operating normally today.'}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => openQuickStock('add')}>
+            <Plus size={13} /> Receive Stock
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => openQuickStock('remove')}>
+            <Minus size={13} /> Remove Stock
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => openQuickOrder()}>
+            <ShoppingCart size={13} /> New Order
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => setActiveTab('warehouse')}>
+            <Box size={13} /> 3D Warehouse
+          </button>
+        </div>
+      </div>
+
