@@ -297,3 +297,60 @@ export function OverviewPage() {
         </div>
       </div>
 
+      {/* Main 2-Column Daily Inbox */}
+      <div className="task-inbox-grid">
+        {/* LEFT: Prepared Approvals + Needs Attention Now */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Decisions Awaiting Approval */}
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <ShieldCheck size={15} color="#ffb43c" />
+                <h2>Prepared Decisions Awaiting Your Approval</h2>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={() => setActiveTab('automations')}>
+                Open SupplyFlow
+              </button>
+            </div>
+
+            {pending_approvals.length === 0 ? (
+              <div className="empty-state" style={{ padding: 14 }}>
+                No pending approvals right now. Run Autopilot or an automated workflow to stage replenishment drafts safely.
+              </div>
+            ) : (
+              pending_approvals.map((app) => {
+                const matchingDecision = autopilot?.decisions.find((d) => d.approval_request_id === app.id);
+                return (
+                  <div key={app.id} className="task-card task-card-warning">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+                      <div style={{ flex: 1, minWidth: 230 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: 13.5 }}>{app.title}</strong>
+                          {app.estimated_cost > 0 && (
+                            <span className="badge badge-yellow">Cost: ₹{app.estimated_cost.toLocaleString()}</span>
+                          )}
+                          {matchingDecision && (
+                            <span className="badge badge-grey">Confidence {matchingDecision.confidence_pct}%</span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 4 }}>{app.description}</div>
+                        {matchingDecision && (
+                          <div style={{ fontSize: 11.5, color: '#9ab0bc', marginTop: 4 }}>
+                            <strong>If approved:</strong> {matchingDecision.expected_consequence}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button type="button" className="btn btn-sm btn-primary" onClick={() => void handleApproval(app.id, true)}>
+                          <Check size={12} /> Approve
+                        </button>
+                        <button type="button" className="btn btn-sm btn-danger" onClick={() => void handleApproval(app.id, false)}>
+                          <X size={12} /> Reject
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+
