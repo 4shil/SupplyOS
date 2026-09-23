@@ -208,3 +208,40 @@ export function OverviewPage() {
         </div>
       </div>
 
+      {/* Autopilot Operational Strip */}
+      {autopilot && (
+        <div
+          className="panel"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12,
+            borderColor: autopilot.config.enabled ? 'rgba(74, 222, 128, 0.35)' : undefined,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button
+              type="button"
+              aria-label="Toggle Autopilot"
+              className={`switch-pill ${autopilot.config.enabled ? 'active' : ''}`}
+              onClick={() => void handleToggleAutopilot()}
+            >
+              <span className="switch-thumb" />
+            </button>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Bot size={14} color="#ffb43c" />
+                <strong style={{ fontSize: 13.5 }}>Autopilot:</strong>
+                <span>{OBJECTIVE_LABELS[autopilot.config.objective] ?? autopilot.config.objective}</span>
+                <span className={`badge ${autopilot.fallback_active ? 'badge-yellow' : 'badge-green'}`}>
+                  {autopilot.fallback_active ? 'Rule Fallback' : `ML Ready (${autopilot.confidence_pct}%)`}
+                </span>
+              </div>
+              <div style={{ fontSize: 11.5, color: '#8fa2ad', marginTop: 2 }}>
+                {autopilot.model_provenance}
+              </div>
+            </div>
+          </div>
+
