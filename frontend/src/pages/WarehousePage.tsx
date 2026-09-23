@@ -475,3 +475,57 @@ export function WarehousePage() {
     </aside>
   );
 
+  return (
+    <div className="scene-stage" style={{ display: 'flex', flexDirection: 'column' }}>
+      <div className="hud-top-left" style={renderMode === '2d' ? { position: 'static', padding: '16px 22px 0', maxWidth: '100%' } : undefined}>
+        <div className="hud-bar">
+          <div style={{ position: 'relative', minWidth: 210 }}>
+            <div style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
+              <Search size={13} style={{ position: 'absolute', left: 9, color: '#8fa2ad', pointerEvents: 'none' }} />
+              <input
+                type="search"
+                aria-label="Find product or SKU in 3D warehouse"
+                placeholder="Locate SKU or product..."
+                value={searchText}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                onChange={(e) => {
+                  setSearchText(e.target.value);
+                  setSearchFocused(true);
+                }}
+                style={{ paddingLeft: 28, width: '100%', fontSize: 12 }}
+              />
+            </div>
+            {searchFocused && searchHits.length > 0 && (
+              <div className="search-results-dropdown">
+                {searchHits.map((hit) => (
+                  <button
+                    key={`${hit.siteId}-${hit.rackKey}-${hit.sku}`}
+                    type="button"
+                    className="search-result-item"
+                    onMouseDown={() => {
+                      setActiveWarehouseId(hit.siteId);
+                      setSelected({
+                        kind: 'rack',
+                        siteId: hit.siteId,
+                        aisle: hit.aisle,
+                        rack: hit.rack,
+                        rackKey: hit.rackKey,
+                      });
+                      setSearchText(hit.sku);
+                      setSearchFocused(false);
+                    }}
+                  >
+                    <div>
+                      <strong>{hit.sku}</strong> — {hit.productName}
+                      <div style={{ fontSize: 10.5, color: '#8fa2ad' }}>
+                        {hit.siteName} · Aisle {hit.aisle}-{hit.rack}
+                      </div>
+                    </div>
+                    <span className={`badge badge-${hit.rackColor}`}>{hit.available} u</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
