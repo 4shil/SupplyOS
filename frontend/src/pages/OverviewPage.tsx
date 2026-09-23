@@ -104,3 +104,51 @@ export function OverviewPage() {
     }
   };
 
+  const handleToggleAutopilot = async () => {
+    if (!data?.autopilot) return;
+    const next = !data.autopilot.config.enabled;
+    try {
+      await api.updateAutopilotConfig({ enabled: next });
+      setNotice({ kind: 'ok', text: next ? 'Autopilot turned on.' : 'Autopilot paused.' });
+      bumpDataVersion();
+    } catch (err) {
+      setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Could not update Autopilot' });
+    }
+  };
+
+  const handleRunAutopilot = async () => {
+    setRunningAutopilot(true);
+    try {
+      const res = await api.runAutopilot();
+      setNotice({
+        kind: 'ok',
+        text: `Autopilot scan finished: ${res.decisions_created} recommendation(s) across ${res.at_risk_skus} at-risk products.`,
+      });
+      bumpDataVersion();
+    } catch (err) {
+      setNotice({ kind: 'err', text: err instanceof Error ? err.message : 'Autopilot run failed' });
+    } finally {
+      setRunningAutopilot(false);
+    }
+  };
+
+  if (loading && !data) {
+    return (
+      <div className="page-scroll">
+        <div className="empty-state">Preparing today's operational task inbox...</div>
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div className="page-scroll">
+        <div className="notice-banner notice-error" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{error ?? 'Unable to load daily briefing.'}</span>
+          <button type="button" className="btn btn-sm" onClick={() => bumpDataVersion()}>
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
