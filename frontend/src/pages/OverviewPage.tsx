@@ -245,3 +245,55 @@ export function OverviewPage() {
             </div>
           </div>
 
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-sm" onClick={() => setActiveTab('automations')}>
+              Configure Goal
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              disabled={runningAutopilot}
+              onClick={() => void handleRunAutopilot()}
+            >
+              <Play size={12} /> {runningAutopilot ? 'Scanning...' : 'Scan Now'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* High-Signal Snapshot Bar */}
+      <div className="kpi-row kpi-row-4">
+        <div className="kpi-card">
+          <div className="kpi-label">Available Cash Budget</div>
+          <div className="kpi-value num">₹{Math.round(fin?.budget.available_budget ?? 0).toLocaleString()}</div>
+          <div style={{ fontSize: 11, color: '#8fa2ad' }}>
+            Committed POs: ₹{Math.round(fin?.budget.committed_expenditure ?? 0).toLocaleString()}
+          </div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Immediate Attention</div>
+          <div className="kpi-value num" style={{ color: kpis.critical_stockouts_count > 0 ? '#f87171' : '#4ade80' }}>
+            {kpis.critical_stockouts_count}
+          </div>
+          <div style={{ fontSize: 11, color: '#8fa2ad' }}>
+            {kpis.predicted_shortages_count} total SKUs low or critical
+          </div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Prepared Replenishments</div>
+          <div className="kpi-value num" style={{ color: '#ffb43c' }}>
+            {prepared_po_drafts.length}
+          </div>
+          <div style={{ fontSize: 11, color: '#8fa2ad' }}>
+            {pending_approvals.length} waiting for your sign-off
+          </div>
+        </div>
+        <div className="kpi-card">
+          <div className="kpi-label">Warehouse Utilization</div>
+          <div className="kpi-value num">{kpis.capacity_utilization_pct.toFixed(0)}%</div>
+          <div style={{ fontSize: 11, color: '#8fa2ad' }}>
+            {kpis.total_inventory_units.toLocaleString()} stored units · {kpis.active_orders_count} active orders
+          </div>
+        </div>
+      </div>
+
