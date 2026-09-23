@@ -184,3 +184,67 @@ export function WarehousePage() {
     [sites, selected],
   );
 
+  const inspectedRack = useMemo(() => {
+    if (!selected || selected.kind !== 'rack' || !inspectedSite) return null;
+    const found = inspectedSite.racks.find(r => r.rack_key === selected.rackKey);
+    if (!found) return null;
+    return {
+      ...found,
+      effectiveColor: resolveRackColorForMode(found, warehouseViewMode),
+      items: [...found.items].sort((a, b) => COLOR_PRIORITY[b.rack_color] - COLOR_PRIORITY[a.rack_color]),
+    };
+  }, [selected, inspectedSite, warehouseViewMode]);
+
+  const inspectedRackProductIds = useMemo(
+    () => (inspectedRack ? [...new Set(inspectedRack.items.map((it) => it.product_id))] : []),
+    [inspectedRack],
+  );
+
+  useEffect(() => {
+    if (inspectedRackProductIds.length === 0) return;
+    for (const pid of inspectedRackProductIds) {
+      if (!forecastCache[pid]) {
+        void api
+          .getProductForecast(pid)
+          .then((fc) => setForecastCache((prev) => ({ ...prev, [pid]: fc })))
+          .catch(() => {});
+      }
+    }
+  }, [inspectedRackProductIds, forecastCache]);
+
+  const searchHits = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return [];
+    const hits: {
+      siteId: number;
+      siteName: string;
+      rackKey: string;
+      aisle: string;
+      rack: number;
+      sku: string;
+      productName: string;
+      available: number;
+      rackColor: RackColor;
+    }[] = [];
+    for (const site of sites) {
+      for (const rack of site.racks) {
+        for (const it of rack.items) {
+          if (it.sku.toLowerCase().includes(q) || it.name.toLowerCase().includes(q)) {
+            hits.push({
+              siteId: site.id,
+              siteName: site.name,
+              rackKey: rack.rack_key,
+              aisle: rack.aisle,
+              rack: rack.rack,
+              sku: it.sku,
+              productName: it.name,
+              available: it.available_quantity,
+              rackColor: it.rack_color,
+            });
+          }
+        }
+      }
+    }
+    return hits.slice(0, 8);
+  }, [searchText, sites]);
+
