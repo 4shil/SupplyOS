@@ -431,3 +431,47 @@ export function WarehousePage() {
         </>
       )}
 
+      {selected.kind === 'dock' && inspectedDock && (
+        <>
+          <h2 style={{ margin: 0, fontSize: 18 }}>Loading Bay {String(inspectedDock.dock_number).padStart(2, '0')}</h2>
+          <span className={`badge ${inspectedDock.status === 'occupied' ? 'badge-yellow' : 'badge-green'}`}>
+            {inspectedDock.status === 'occupied' ? 'Loading Active' : 'Available'}
+          </span>
+          {inspectedDock.shipment ? (
+            <div className="rack-item-card">
+              <strong>{inspectedDock.shipment.order_number}</strong>
+              <div style={{ fontSize: 12, color: '#a8b7c0' }}>
+                {inspectedDock.shipment.direction} · {inspectedDock.shipment.cargo_qty} units ({inspectedDock.shipment.weight_kg} kg)
+              </div>
+              <div style={{ fontSize: 11, color: '#8fa2ad' }}>Destination: {inspectedDock.shipment.destination}</div>
+            </div>
+          ) : (
+            <div className="notice-banner">This bay is free.</div>
+          )}
+        </>
+      )}
+
+      {selected.kind === 'truck' && inspectedTruck && (
+        <>
+          <h2 style={{ margin: 0, fontSize: 18 }}>Truck {inspectedTruck.truck_code}</h2>
+          <div className="rack-item-card">
+            <div style={{ fontSize: 12 }}>Cargo: <strong>{inspectedTruck.cargo_qty} units</strong> ({inspectedTruck.weight_kg} kg)</div>
+            <div style={{ fontSize: 11, color: '#8fa2ad' }}>Order: {inspectedTruck.order_number} · Bay {inspectedTruck.dock_number}</div>
+          </div>
+        </>
+      )}
+
+      {selected.kind === 'site' && (
+        <>
+          <h2 style={{ margin: 0, fontSize: 18 }}>{inspectedSite.name}</h2>
+          <div className="kv-grid">
+            <div className="kv-cell"><span>Location</span><strong>{inspectedSite.city}, {inspectedSite.country}</strong></div>
+            <div className="kv-cell"><span>Space Used</span><strong>{inspectedSite.utilization_pct}%</strong></div>
+            <div className="kv-cell"><span>Racks</span><strong>{inspectedSite.racks.length}</strong></div>
+            <div className="kv-cell"><span>Trucks On-Site</span><strong>{inspectedSite.trucks.filter(t => t.on_site).length}</strong></div>
+          </div>
+        </>
+      )}
+    </aside>
+  );
+
