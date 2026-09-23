@@ -25,3 +25,46 @@ const OBJECTIVE_LABELS: Record<string, string> = {
   conserve_cash: 'Protect Cash & Cut Overstock',
 };
 
+export function OverviewPage() {
+  const {
+    dataVersion,
+    bumpDataVersion,
+    openQuickStock,
+    openQuickOrder,
+    setActiveTab,
+    setActiveWarehouseId,
+    setSelected,
+    setWarehouseFocusProductId,
+  } = useSupplyStore();
+
+  const [data, setData] = useState<DashboardOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedWhy, setExpandedWhy] = useState<Record<number, boolean>>({});
+  const [confirmDelivery, setConfirmDelivery] = useState<UpcomingDelivery | null>(null);
+  const [runningAutopilot, setRunningAutopilot] = useState(false);
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    api
+      .getDashboard()
+      .then((res) => {
+        if (!cancelled) {
+          setData(res);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Unable to load daily briefing.');
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dataVersion]);
+
