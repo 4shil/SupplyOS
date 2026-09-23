@@ -70,3 +70,42 @@ const VIEW_MODES: { id: WarehouseViewMode; label: string; legend: { color: RackC
   },
 ];
 
+const PLAIN_STATUS: Record<RackColor, string> = {
+  green: 'Healthy',
+  yellow: 'Low Soon',
+  red: 'Running Out Soon',
+  blue: 'Overstocked',
+  grey: 'Empty Shelf',
+};
+
+const COLOR_PRIORITY: Record<RackColor, number> = { red: 4, yellow: 3, blue: 2, green: 1, grey: 0 };
+
+export function WarehousePage() {
+  const {
+    sites,
+    activeWarehouseId,
+    warehouseViewMode,
+    selected,
+    rackColorFilter,
+    loadingScene,
+    sceneError,
+    setActiveWarehouseId,
+    setWarehouseViewMode,
+    setSelected,
+    setRackColorFilter,
+    fetchScene,
+    openQuickStock,
+    openQuickOrder,
+    setActiveTab,
+    warehouseFocusProductId,
+    setWarehouseFocusProductId,
+    dataVersion,
+  } = useSupplyStore();
+
+  const [renderMode, setRenderMode] = useState<'3d' | '2d'>('3d');
+  const [showDetails, setShowDetails] = useState<Record<number, boolean>>({});
+  const [searchText, setSearchText] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [poDrafts, setPoDrafts] = useState<PurchaseOrderDraft[]>([]);
+  const [forecastCache, setForecastCache] = useState<Record<number, ProductForecast>>({});
+
