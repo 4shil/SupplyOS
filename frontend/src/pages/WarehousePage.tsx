@@ -1,0 +1,72 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Box, ChevronDown, ChevronUp, List, Minus, Plus, RefreshCw, Search, ShieldCheck, ShoppingCart, X } from 'lucide-react';
+import { api } from '../api/client';
+import type { ProductForecast, PurchaseOrderDraft, RackColor, WarehouseViewMode } from '../api/types';
+import { ForecastLineChart, type SeriesPoint } from '../components/Charts';
+import { resolveRackColorForMode } from '../scene/geometry';
+import { WarehouseScene } from '../scene/WarehouseScene';
+import { useSupplyStore } from '../store/supplyStore';
+
+const VIEW_MODES: { id: WarehouseViewMode; label: string; legend: { color: RackColor; hex: string; text: string }[] }[] = [
+  {
+    id: 'current_inventory',
+    label: 'Current Inventory',
+    legend: [
+      { color: 'green', hex: '#22c55e', text: 'Healthy' },
+      { color: 'yellow', hex: '#f59e0b', text: 'Low Soon' },
+      { color: 'red', hex: '#ef4444', text: 'Running Out' },
+      { color: 'blue', hex: '#3b82f6', text: 'Overstocked' },
+      { color: 'grey', hex: '#64748b', text: 'Empty' },
+    ],
+  },
+  {
+    id: 'predicted_shortages',
+    label: 'Predicted Stock Shortages',
+    legend: [
+      { color: 'red', hex: '#ef4444', text: 'High Risk (>=65%)' },
+      { color: 'yellow', hex: '#f59e0b', text: 'Medium Risk (30-64%)' },
+      { color: 'green', hex: '#22c55e', text: 'Low Risk (<30%)' },
+      { color: 'grey', hex: '#64748b', text: 'Empty' },
+    ],
+  },
+  {
+    id: 'overstock_risk',
+    label: 'Overstock Risk',
+    legend: [
+      { color: 'blue', hex: '#3b82f6', text: 'Excess Capital' },
+      { color: 'green', hex: '#22c55e', text: 'Balanced' },
+      { color: 'grey', hex: '#64748b', text: 'Empty' },
+    ],
+  },
+  {
+    id: 'demand_intensity',
+    label: 'Demand Intensity',
+    legend: [
+      { color: 'red', hex: '#ef4444', text: 'High Velocity' },
+      { color: 'yellow', hex: '#f59e0b', text: 'Moderate' },
+      { color: 'blue', hex: '#3b82f6', text: 'Slow Moving' },
+      { color: 'grey', hex: '#64748b', text: 'Empty' },
+    ],
+  },
+  {
+    id: 'inventory_value',
+    label: 'Inventory Value',
+    legend: [
+      { color: 'blue', hex: '#3b82f6', text: 'High Value (>=₹75k)' },
+      { color: 'green', hex: '#22c55e', text: 'Mid Value (₹25k-75k)' },
+      { color: 'yellow', hex: '#f59e0b', text: 'Low Value (<₹25k)' },
+      { color: 'grey', hex: '#64748b', text: 'Empty' },
+    ],
+  },
+  {
+    id: 'recommended_movements',
+    label: 'Recommended Stock Movements',
+    legend: [
+      { color: 'red', hex: '#ef4444', text: 'Urgent Restock' },
+      { color: 'yellow', hex: '#f59e0b', text: 'Restock Suggested' },
+      { color: 'blue', hex: '#3b82f6', text: 'Transfer Candidate' },
+      { color: 'green', hex: '#22c55e', text: 'No Movement' },
+    ],
+  },
+];
+
