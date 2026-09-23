@@ -505,3 +505,69 @@ export function OverviewPage() {
             )}
           </div>
 
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <h2>Recent Automated &amp; Team Activity</h2>
+              <small>Live audit feed</small>
+            </div>
+            {activity_timeline.length === 0 ? (
+              <div className="empty-state" style={{ padding: 14 }}>No recent operational events recorded.</div>
+            ) : (
+              activity_timeline.slice(0, 8).map((ev) => {
+                const actorColor =
+                  ev.actor === 'autopilot'
+                    ? '#4ade80'
+                    : ev.actor === 'supplyflow'
+                      ? '#ffb43c'
+                      : ev.actor === 'supplybrain'
+                        ? '#60a5fa'
+                        : '#94a3b8';
+                return (
+                  <div key={ev.id} className="rack-item-card" style={{ padding: '8px 10px', gap: 3 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10 }}>
+                      <span style={{ textTransform: 'uppercase', fontWeight: 700, color: actorColor }}>{ev.actor}</span>
+                      <span style={{ color: '#6f8594' }}>{new Date(ev.created_at).toLocaleTimeString()}</span>
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#d7e0e6' }}>{ev.summary}</div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
+
+      {confirmDelivery && (
+        <div className="modal-backdrop">
+          <div className="modal-card">
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <h2>Confirm Delivery</h2>
+              <button type="button" className="btn btn-sm" onClick={() => setConfirmDelivery(null)}>
+                Cancel
+              </button>
+            </div>
+            <div className="notice-banner notice-warn">
+              Confirm {confirmDelivery.order_number} ({confirmDelivery.total_qty} units) is delivered? Stock levels and the financial ledger will update automatically.
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn" onClick={() => setConfirmDelivery(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={async () => {
+                  await api.updateOrderStatus(confirmDelivery.id, 'delivered');
+                  setConfirmDelivery(null);
+                  bumpDataVersion();
+                }}
+              >
+                Confirm &amp; Update
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
