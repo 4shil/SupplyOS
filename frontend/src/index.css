@@ -879,3 +879,58 @@ button.rack-item-card {
   gap: 8px;
 }
 
+.task-card-critical {
+  border-left-color: #f87171;
+}
+
+.task-card-warning {
+  border-left-color: #fbbf24;
+}
+
+.task-card-info {
+  border-left-color: #60a5fa;
+}
+
+.task-card-success {
+  border-left-color: #4ade80;
+}
+
+.search-results-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.search-result-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 8px 11px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.search-result-item:hover {
+  background: rgba(255, 180, 60, 0.08);
+}
+
+@media (max-width: 1050px) {
+  .task-inbox-grid {
+    grid-template-columns: 1fr;
+  }
+}
