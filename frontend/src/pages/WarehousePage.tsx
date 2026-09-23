@@ -109,3 +109,43 @@ export function WarehousePage() {
   const [poDrafts, setPoDrafts] = useState<PurchaseOrderDraft[]>([]);
   const [forecastCache, setForecastCache] = useState<Record<number, ProductForecast>>({});
 
+  useEffect(() => {
+    if (!sites.length) void fetchScene();
+  }, [sites.length, fetchScene]);
+
+  useEffect(() => {
+    void api
+      .getPoDrafts('pending_approval')
+      .then(setPoDrafts)
+      .catch(() => setPoDrafts([]));
+  }, [dataVersion]);
+
+  useEffect(() => {
+    if (!warehouseFocusProductId || sites.length === 0) return;
+    for (const site of sites) {
+      for (const rack of site.racks) {
+        if (rack.items.some((it) => it.product_id === warehouseFocusProductId)) {
+          setActiveWarehouseId(site.id);
+          setSelected({
+            kind: 'rack',
+            siteId: site.id,
+            aisle: rack.aisle,
+            rack: rack.rack,
+            rackKey: rack.rack_key,
+          });
+          setWarehouseFocusProductId(null);
+          return;
+        }
+      }
+    }
+    setWarehouseFocusProductId(null);
+  }, [warehouseFocusProductId, sites, setActiveWarehouseId, setSelected, setWarehouseFocusProductId]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setSelected]);
+
