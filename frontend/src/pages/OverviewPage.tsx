@@ -354,3 +354,48 @@ export function OverviewPage() {
               })
             )}
 
+            {prepared_po_drafts.length > 0 && (
+              <div className="notice-banner" style={{ fontSize: 11.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span>
+                  <strong>Staged PO Drafts:</strong>{' '}
+                  {prepared_po_drafts
+                    .slice(0, 3)
+                    .map((d) => `${d.sku} (+${d.quantity} @ ₹${Math.round(d.total_cost).toLocaleString()})`)
+                    .join(' · ')}
+                </span>
+                <button type="button" className="btn btn-sm" onClick={() => setActiveTab('warehouse')}>
+                  Preview in 3D Twin
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Priority Operational Tasks */}
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Sparkles size={15} color="#ffb43c" />
+                <h2>What Needs Attention Now</h2>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={() => setActiveTab('finance')}>
+                <Wallet size={12} /> Finance Planner
+              </button>
+            </div>
+
+            {fin?.predictive.is_budget_insufficient && (
+              <div className="task-card task-card-critical">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <div>
+                    <strong style={{ fontSize: 13 }}>Purchasing Budget Shortfall Predicted</strong>
+                    <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 2 }}>
+                      Predicted 30-day restocking need (₹{Math.round(fin.predictive.expected_30d_purchase_cost).toLocaleString()}) exceeds available cash by{' '}
+                      <strong>₹{Math.round(fin.predictive.budget_shortfall).toLocaleString()}</strong>.
+                    </div>
+                  </div>
+                  <button type="button" className="btn btn-sm btn-primary" onClick={() => setActiveTab('finance')}>
+                    Optimize Budget
+                  </button>
+                </div>
+              </div>
+            )}
+
