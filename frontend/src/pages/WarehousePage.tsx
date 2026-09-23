@@ -283,3 +283,151 @@ export function WarehousePage() {
         </button>
       </div>
 
+      {selected.kind === 'rack' && inspectedRack && (
+        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 18 }}>
+              Aisle {inspectedRack.aisle} · Shelf {inspectedRack.rack}
+            </h2>
+            <span className={`badge badge-${inspectedRack.effectiveColor}`}>{PLAIN_STATUS[inspectedRack.effectiveColor]}</span>
+          </div>
+
+          {inspectedRack.items.length === 0 ? (
+            <div className="notice-banner">This shelf is empty. Assign products from Inventory.</div>
+          ) : (
+            inspectedRack.items.map(item => {
+              const open = !!showDetails[item.inventory_record_id];
+              const stagedDrafts = poDrafts.filter(
+                (d) => d.product_id === item.product_id && d.warehouse_id === inspectedSite.id,
+              );
+              const draftQty = stagedDrafts.reduce((acc, d) => acc + d.quantity, 0);
+              const itemFc = forecastCache[item.product_id];
+              const fcSeries: SeriesPoint[] = (itemFc?.points ?? []).map((p) => ({
+                label: p.date.slice(5),
+                actual: p.actual,
+                yhat: p.yhat,
+                yhatLower: p.yhat_lower,
+                yhatUpper: p.yhat_upper,
+                baseline: p.baseline_yhat,
+              }));
+
+              return (
+                <div key={item.inventory_record_id} className="rack-item-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                    <div>
+                      <strong style={{ fontSize: 14 }}>{item.name}</strong>
+                      <div style={{ fontSize: 11, color: '#8fa2ad' }}>
+                        {item.sku} · Available: <strong style={{ color: '#e2e8ec' }}>{item.available_quantity}</strong> units · Value:{' '}
+                        <strong style={{ color: '#e2e8ec' }}>₹{item.inventory_value.toLocaleString()}</strong>
+                      </div>
+                    </div>
+                    <span className={`badge badge-${item.rack_color}`}>{item.stockout_probability}% risk</span>
+                  </div>
+
+                  {stagedDrafts.length > 0 && (
+                    <div
+                      className="notice-banner notice-warn"
+                      style={{ fontSize: 11.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}
+                    >
+                      <div>
+                        <strong>Autopilot Draft Preview (+{draftQty} units):</strong> Shelf stock projects from{' '}
+                        <strong>{item.available_quantity}</strong> to <strong>{item.available_quantity + draftQty}</strong> units once approved.
+                      </div>
+                      <button type="button" className="btn btn-sm btn-primary" onClick={() => setActiveTab('automations')}>
+                        <ShieldCheck size={12} /> Review Approval
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="notice-banner" style={{ fontSize: 12 }}>
+                    <strong>{item.plain_headline ?? item.status_label}</strong>
+                    <div style={{ marginTop: 3, fontSize: 11, color: '#a8b7c0' }}>
+                      {item.plain_explanation ?? item.recommended_action}
+                    </div>
+                  </div>
+
+                  <div className="kv-grid">
+                    <div className="kv-cell">
+                      <span>Predicted 30d Demand</span>
+                      <strong>{item.predicted_30d_demand} units</strong>
+                    </div>
+                    <div className="kv-cell">
+                      <span>Est. Shortage Date</span>
+                      <strong>{item.expected_stockout_date ?? 'Healthy (>180d)'}</strong>
+                    </div>
+                    <div className="kv-cell">
+                      <span>Financial Impact</span>
+                      <strong style={{ color: '#ffb43c' }}>₹{item.financial_impact.toLocaleString()}</strong>
+                    </div>
+                    <div className="kv-cell">
+                      <span>Suggested Reorder</span>
+                      <strong>{item.recommended_reorder_qty > 0 ? `${item.recommended_reorder_qty} units` : 'None'}</strong>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {item.recommended_reorder_qty > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() =>
+                          openQuickOrder({
+                            direction: 'inbound',
+                            warehouseId: inspectedSite.id,
+                            productId: item.product_id,
+                            productName: item.name,
+                            quantity: item.recommended_reorder_qty,
+                            supplierName: item.supplier_name,
+                          })
+                        }
+                      >
+                        <ShoppingCart size={12} /> Order {item.recommended_reorder_qty}
+                      </button>
+                    )}
+                    <button type="button" className="btn btn-sm" onClick={() => openQuickStock('add', item.product_id, inspectedSite.id)}>
+                      <Plus size={12} /> Add
+                    </button>
+                    <button type="button" className="btn btn-sm" onClick={() => openQuickStock('remove', item.product_id, inspectedSite.id)}>
+                      <Minus size={12} /> Remove
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    style={{ background: 'transparent', border: 0, padding: 0, color: '#ffb43c', fontSize: 11, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content' }}
+                    onClick={() => setShowDetails(p => ({ ...p, [item.inventory_record_id]: !open }))}
+                  >
+                    {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                    {open ? 'Hide extra details' : 'Show supplier & historical stats'}
+                  </button>
+
+                  {open && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div className="kv-grid">
+                        <div className="kv-cell"><span>Last 30d Sold</span><strong>{item.historical_30d_demand} units</strong></div>
+                        <div className="kv-cell"><span>7d Forecast</span><strong>{item.predicted_7d_demand} units</strong></div>
+                        <div className="kv-cell"><span>Supplier</span><strong>{item.supplier_name} ({item.lead_time_days}d)</strong></div>
+                        <div className="kv-cell"><span>Unit Cost / Price</span><strong>₹{item.unit_cost} / ₹{item.selling_price}</strong></div>
+                      </div>
+                      {fcSeries.length > 0 && (
+                        <div style={{ paddingTop: 4 }}>
+                          <div style={{ fontSize: 11, color: '#8fa2ad', marginBottom: 4 }}>
+                            Demand Trajectory &amp; 30-Day Forecast ({itemFc?.model_type === 'pytorch_gpu' ? 'PyTorch GPU' : 'Prophet'})
+                          </div>
+                          <ForecastLineChart
+                            data={fcSeries}
+                            height={145}
+                            showBaseline={false}
+                            modelLabel="Forecast"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </>
+      )}
+
