@@ -580,3 +580,59 @@ export function WarehousePage() {
         </div>
       </div>
 
+      {renderMode === '3d' ? (
+        <>
+          <div style={{ flex: 1, minHeight: 0 }}>
+            {sites.length > 0 ? (
+              <WarehouseScene
+                sites={sites}
+                activeSiteId={activeSite?.id ?? null}
+                selectedKey={selectedKey}
+                colorFilter={rackColorFilter}
+                viewMode={warehouseViewMode}
+                onSelectKey={onSelectKey}
+              />
+            ) : (
+              <div className="empty-state">{sceneError ? `Scene error: ${sceneError}` : 'Loading 3D warehouse...'}</div>
+            )}
+          </div>
+          <div className="hud-bottom-left">
+            Drag to move · Scroll to zoom · Switch between 6 AI visualization modes above · Click any rack to inspect financial &amp; ML risk
+          </div>
+          {inspectorNode}
+        </>
+      ) : (
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 16, padding: '14px 22px 22px', overflow: 'hidden' }}>
+          <div className="panel table-wrap" style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
+            <table>
+              <thead>
+                <tr><th>Shelf</th><th>Products</th><th>Total Units</th><th>Mode Status</th><th>Top Notice</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                {filtered2DRacks.map(r => (
+                  <tr
+                    key={r.rack_key}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => {
+                      if (activeSite) {
+                        setSelected({ kind: 'rack', siteId: activeSite.id, aisle: r.aisle, rack: r.rack, rackKey: r.rack_key });
+                      }
+                    }}
+                  >
+                    <td style={{ whiteSpace: 'nowrap' }}><strong>Aisle {r.aisle} · Shelf {r.rack}</strong></td>
+                    <td>{r.items.length === 0 ? <span style={{ color: '#8fa2ad' }}>Empty</span> : r.items.map(i => `${i.name} (${i.available_quantity})`).join(', ')}</td>
+                    <td>{r.total_units}</td>
+                    <td><span className={`badge badge-${r.effectiveColor}`}>{PLAIN_STATUS[r.effectiveColor]}</span></td>
+                    <td style={{ fontSize: 11, color: '#a8b7c0' }}>{r.items[0]?.plain_headline ?? 'Empty shelf'}</td>
+                    <td><button type="button" className="btn btn-sm">Inspect</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {inspectorNode}
+        </div>
+      )}
+    </div>
+  );
+}
