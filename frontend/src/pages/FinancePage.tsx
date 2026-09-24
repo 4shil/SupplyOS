@@ -92,3 +92,37 @@ export function FinancePage() {
     }
   };
 
+  const handleStageOptimizedDrafts = async () => {
+    try {
+      const wfs = await api.getWorkflows();
+      const rep = wfs.find(w => w.slug === 'intelligent-replenishment') ?? wfs[0];
+      if (!rep) throw new Error('Intelligent Replenishment workflow not found');
+      await api.executeWorkflow(rep.id, 'finance_optimizer');
+      setConfirmStagePlan(false);
+      setBanner({ kind: 'ok', text: 'Optimized Purchase Order drafts staged and awaiting Manager Approval in Automations.' });
+      bumpDataVersion();
+      setActiveTab('automations');
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Could not stage drafts' });
+      setConfirmStagePlan(false);
+    }
+  };
+
+  const handleCsvUpload = async (file: File) => {
+    try {
+      const res = await api.importFinanceCsv(file);
+      setBanner({ kind: 'ok', text: `Imported ${res.imported} financial record(s).` });
+      bumpDataVersion();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'CSV import failed' });
+    }
+  };
+
+  if (!fin) {
+    return <div className="page-scroll"><div className="empty-state">Loading SupplyFinance...</div></div>;
+  }
+
+  return (
+    <div className="page-scroll">
+      {banner && <div className={`notice-banner ${banner.kind === 'ok' ? 'notice-ok' : 'notice-error'}`}>{banner.text}</div>}
+
