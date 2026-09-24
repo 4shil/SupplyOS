@@ -311,3 +311,41 @@ export function InventoryPage() {
         </div>
       )}
 
+      {subTab === 'drafts' && (
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="section-header" style={{ marginBottom: 0 }}>
+            <div>
+              <h2>Purchase Order Drafts (Prepared by SupplyBrain &amp; SupplyFlow)</h2>
+              <small>Approve drafts in Automations → Pending Approvals or Overview to commit budget and create inbound orders</small>
+            </div>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => setActiveTab('automations')}>
+              Go to Approvals
+            </button>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Draft #</th><th>Product</th><th>Warehouse</th><th>Qty</th><th>Total Cost</th><th>Status</th><th>Reason</th></tr>
+              </thead>
+              <tbody>
+                {drafts.length === 0 ? (
+                  <tr><td colSpan={7} className="empty-state">No PO drafts staged yet.</td></tr>
+                ) : (
+                  drafts.map(d => (
+                    <tr key={d.id}>
+                      <td><strong>{d.draft_number}</strong></td>
+                      <td>{d.sku} · {d.product_name}</td>
+                      <td>{d.warehouse_name}</td>
+                      <td>{d.quantity}</td>
+                      <td>₹{d.total_cost.toLocaleString()}</td>
+                      <td><span className={`badge ${d.status === 'pending_approval' ? 'badge-yellow' : d.status === 'approved' ? 'badge-green' : 'badge-grey'}`}>{d.status.replace('_', ' ')}</span></td>
+                      <td style={{ fontSize: 11, color: '#8fa2ad' }}>{d.reason}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
