@@ -182,3 +182,92 @@ export function InventoryPage() {
         </div>
       </div>
 
+      {subTab === 'products' && (
+        <>
+          <div className="panel" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              type="search"
+              placeholder="Search product name or code..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              style={{ minWidth: 280, flex: '1 1 320px' }}
+            />
+            <select value={whFilter ?? ''} onChange={e => setWhFilter(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">All Locations</option>
+              {warehouses.map(w => (
+                <option key={w.id} value={w.id}>{w.name}</option>
+              ))}
+            </select>
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <option value="all">All Stock Levels</option>
+              <option value="red">Running Out</option>
+              <option value="yellow">Low Soon</option>
+              <option value="green">Healthy</option>
+              <option value="blue">Overstocked</option>
+            </select>
+          </div>
+
+          <div className="panel table-wrap">
+            <table>
+              <thead>
+                <tr><th>Product</th><th>Location &amp; Shelf</th><th>Available</th><th>Supplier</th><th>Status</th><th>Quick Update</th></tr>
+              </thead>
+              <tbody>
+                {loading && items.length === 0 ? (
+                  <tr><td colSpan={6} className="empty-state">Loading products...</td></tr>
+                ) : items.length === 0 ? (
+                  <tr><td colSpan={6} className="empty-state">No products match your search.</td></tr>
+                ) : (
+                  items.map(item => (
+                    <tr key={item.id}>
+                      <td>
+                        <strong>{item.product_name}</strong>
+                        <div style={{ fontSize: 11, color: '#8fa2ad' }}>{item.sku} · {item.category}</div>
+                      </td>
+                      <td>{item.warehouse_name}<div style={{ fontSize: 11, color: '#8fa2ad' }}>Aisle {item.aisle}, Shelf {item.rack}</div></td>
+                      <td><strong>{item.available_quantity}</strong> {item.unit}s</td>
+                      <td>{item.supplier_name ?? 'Default'} ({item.supplier_lead_time_days ?? 7}d)</td>
+                      <td><span className={`badge badge-${item.status_color}`}>{PLAIN_STATUS[item.status_color]}</span></td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button type="button" className="btn btn-sm btn-primary" onClick={() => openQuickStock('add', item.product_id ?? undefined, item.warehouse_id)}>
+                            <Plus size={12} /> Add
+                          </button>
+                          <button type="button" className="btn btn-sm" onClick={() => openQuickStock('remove', item.product_id ?? undefined, item.warehouse_id)}>
+                            <Minus size={12} /> Remove
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => {
+                              setForm(f => ({
+                                ...f,
+                                name: item.product_name ?? '',
+                                sku: item.sku ?? '',
+                                category: item.category ?? 'consumer',
+                                unit_cost: item.unit_cost ?? f.unit_cost,
+                                selling_price: item.selling_price ?? f.selling_price,
+                                min_order_qty: item.min_order_qty ?? f.min_order_qty,
+                                min_stock_threshold: item.min_stock_threshold ?? 25,
+                                safety_stock: item.safety_stock ?? 15,
+                                supplier_id: item.supplier_id ?? (suppliers[0]?.id ?? 1),
+                              }));
+                              setEditing(item);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button type="button" className="btn btn-sm btn-danger" onClick={() => setConfirmDelete(item)}>
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
