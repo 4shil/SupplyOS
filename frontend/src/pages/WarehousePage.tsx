@@ -529,3 +529,54 @@ export function WarehousePage() {
             )}
           </div>
 
+          <select aria-label="Select warehouse" value={activeSite?.id ?? ''} onChange={e => setActiveWarehouseId(Number(e.target.value))}>
+            {sites.map(s => (
+              <option key={s.id} value={s.id}>{s.name} ({s.utilization_pct}% full)</option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Visualization mode"
+            value={warehouseViewMode}
+            onChange={e => {
+              setWarehouseViewMode(e.target.value as WarehouseViewMode);
+              setRackColorFilter('all');
+            }}
+          >
+            {VIEW_MODES.map(m => (
+              <option key={m.id} value={m.id}>Mode: {m.label}</option>
+            ))}
+          </select>
+
+          <div style={{ display: 'flex', gap: 4 }}>
+            <button type="button" className={`btn btn-sm ${renderMode === '3d' ? 'btn-primary' : ''}`} onClick={() => setRenderMode('3d')}>
+              <Box size={13} /> 3D View
+            </button>
+            <button type="button" className={`btn btn-sm ${renderMode === '2d' ? 'btn-primary' : ''}`} onClick={() => setRenderMode('2d')}>
+              <List size={13} /> 2D List
+            </button>
+          </div>
+
+          <button type="button" className="btn btn-sm" onClick={() => void fetchScene()} disabled={loadingScene}>
+            <RefreshCw size={12} /> {loadingScene ? 'Syncing...' : 'Sync'}
+          </button>
+        </div>
+
+        <div className="hud-bar">
+          <button type="button" className={`legend-chip ${rackColorFilter === 'all' ? 'active' : ''}`} onClick={() => setRackColorFilter('all')}>
+            All Shelves
+          </button>
+          {activeLegend.map(item => (
+            <button
+              key={`${item.color}-${item.text}`}
+              type="button"
+              className={`legend-chip ${rackColorFilter === item.color ? 'active' : ''}`}
+              onClick={() => setRackColorFilter(rackColorFilter === item.color ? 'all' : item.color)}
+            >
+              <span className="dot" style={{ background: item.hex }} />
+              {item.text}
+            </button>
+          ))}
+        </div>
+      </div>
+
