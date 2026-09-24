@@ -117,3 +117,68 @@ export function InventoryPage() {
     }
   };
 
+  return (
+    <div className="page-scroll">
+      {banner && <div className={`notice-banner ${banner.kind === 'ok' ? 'notice-ok' : 'notice-error'}`}>{banner.text}</div>}
+
+      <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className={`btn btn-sm ${subTab === 'products' ? 'btn-primary' : ''}`} onClick={() => setSubTab('products')}>
+            Products ({items.length})
+          </button>
+          <button type="button" className={`btn btn-sm ${subTab === 'orders' ? 'btn-primary' : ''}`} onClick={() => setSubTab('orders')}>
+            Orders &amp; Cargo ({orders.length})
+          </button>
+          <button type="button" className={`btn btn-sm ${subTab === 'drafts' ? 'btn-primary' : ''}`} onClick={() => setSubTab('drafts')}>
+            AI PO Drafts ({drafts.filter(d => d.status === 'pending_approval').length})
+          </button>
+          <button type="button" className={`btn btn-sm ${subTab === 'suppliers' ? 'btn-primary' : ''}`} onClick={() => setSubTab('suppliers')}>
+            Suppliers &amp; History
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <a className="btn btn-sm" href="/api/inventory/export.csv" download="supplyos_inventory.csv">
+            <Download size={13} /> Export CSV
+          </a>
+          <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+            <Upload size={13} /> Import CSV
+            <input
+              type="file"
+              accept=".csv"
+              style={{ display: 'none' }}
+              onChange={async e => {
+                const f = e.target.files?.[0];
+                if (f) {
+                  try {
+                    const res = await api.importInventoryCsv(f);
+                    setBanner({ kind: 'ok', text: `Imported CSV: ${res.created} added, ${res.updated} updated.` });
+                    bumpDataVersion();
+                  } catch (err) {
+                    setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Import failed' });
+                  }
+                }
+                e.target.value = '';
+              }}
+            />
+          </label>
+          {subTab === 'orders' ? (
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => openQuickOrder()}>
+              <Plus size={13} /> New Order
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={() => {
+                setForm(f => ({ ...f, name: '', sku: '', warehouse_id: warehouses[0]?.id ?? 1, supplier_id: suppliers[0]?.id ?? 1 }));
+                setShowExtra(false);
+                setShowAddProduct(true);
+              }}
+            >
+              <Plus size={13} /> New Product
+            </button>
+          )}
+        </div>
+      </div>
+
