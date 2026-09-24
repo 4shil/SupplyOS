@@ -233,3 +233,39 @@ export function FinancePage() {
                 </div>
               </div>
 
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-sm btn-primary" onClick={() => setTab('optimizer')}>
+                  Open Budget Optimizer
+                </button>
+              </div>
+            </div>
+
+            <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="section-header" style={{ marginBottom: 0 }}>
+                <div>
+                  <h2>Actual vs Committed vs Predicted Spend</h2>
+                  <small>Visual breakdown against your ₹{fin.budget.total_budget.toLocaleString()} ceiling</small>
+                </div>
+              </div>
+
+              {[
+                { label: 'Completed Expenditure (Actual)', val: fin.budget.completed_expenditure, color: '#22c55e' },
+                { label: 'Committed Open POs', val: fin.budget.committed_expenditure, color: '#ffb43c' },
+                { label: 'Predicted 30d Replenishment Cost', val: fin.predictive.expected_30d_purchase_cost, color: '#3b82f6' },
+              ].map(bar => {
+                const pct = Math.min(100, Math.round((bar.val / Math.max(1, fin.budget.total_budget)) * 100));
+                return (
+                  <div key={bar.label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span>{bar.label}</span>
+                      <strong>₹{bar.val.toLocaleString()} ({pct}%)</strong>
+                    </div>
+                    <div style={{ height: 8, background: '#1e2b33', borderRadius: 4, overflow: 'hidden' }}>
+                      <div style={{ width: `${pct}%`, height: '100%', background: bar.color }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
