@@ -269,3 +269,53 @@ export function FinancePage() {
             </div>
           </div>
 
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div>
+                <h2>Settled Spend, Committed POs &amp; Sales Revenue Over Time</h2>
+                <small>Actual completed transactions distinguished cleanly from open PO commitments</small>
+              </div>
+            </div>
+            <FinanceCashflowChart series={fin.cashflow_series ?? []} currency={fin.currency === 'INR' ? '₹' : '$'} height={225} />
+          </div>
+        </>
+      )}
+
+      {tab === 'optimizer' && plan && (
+        <>
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div>
+                <h2>What-If Budget Optimizer (SciPy MILP)</h2>
+                <small>Adjust the available purchasing budget below to immediately recalculate the highest-impact restock mix</small>
+              </div>
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => setConfirmStagePlan(true)}>
+                <Play size={13} /> Prepare Approved Drafts via SupplyFlow
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 12, color: '#8fa2ad' }}>Simulated Budget:</span>
+              <input
+                type="range"
+                min={5000}
+                max={300000}
+                step={2500}
+                value={simBudget}
+                onChange={e => void recalcOptimizer(Number(e.target.value))}
+                style={{ flex: 1, minWidth: 220 }}
+              />
+              <input
+                type="number"
+                min={1000}
+                max={5000000}
+                step={1000}
+                value={simBudget}
+                onChange={e => void recalcOptimizer(Math.max(1000, Number(e.target.value)))}
+                style={{ width: 120 }}
+              />
+              <button type="button" className="btn btn-sm" onClick={() => void recalcOptimizer(fin.budget.available_budget)}>
+                <RefreshCw size={12} /> Reset to Live Budget (₹{fin.budget.available_budget.toLocaleString()})
+              </button>
+            </div>
+
