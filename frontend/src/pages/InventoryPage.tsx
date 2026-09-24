@@ -388,3 +388,40 @@ export function InventoryPage() {
         </div>
       )}
 
+      {(showAddProduct || editing) && (
+        <div className="modal-backdrop">
+          <form className="modal-card" onSubmit={handleSaveProduct}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <h2>{editing ? `Edit ${editing.product_name}` : 'Add Product'}</h2>
+              <button type="button" className="btn btn-sm" onClick={() => { setShowAddProduct(false); setEditing(null); }}>Cancel</button>
+            </div>
+            <div className="form-grid">
+              <label className="field field-full">Product Name<input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
+              <label className="field">Category<select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}><option value="electronics">Electronics</option><option value="industrial">Industrial</option><option value="appliances">Appliances</option><option value="consumer">Consumer</option><option value="cold_chain">Cold Chain</option></select></label>
+              <label className="field">Supplier<select value={form.supplier_id} onChange={e => setForm({ ...form, supplier_id: Number(e.target.value) })}>{suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+              <label className="field">Purchase Price (₹)<input type="number" step="0.5" min={0} value={form.unit_cost} onChange={e => setForm({ ...form, unit_cost: Number(e.target.value) })} /></label>
+              <label className="field">Selling Price (₹)<input type="number" step="0.5" min={0} value={form.selling_price} onChange={e => setForm({ ...form, selling_price: Number(e.target.value) })} /></label>
+              {!editing && (
+                <>
+                  <label className="field">Starting Stock<input type="number" min={0} value={form.initial_quantity} onChange={e => setForm({ ...form, initial_quantity: Number(e.target.value) })} /></label>
+                  <label className="field">Warehouse<select value={form.warehouse_id} onChange={e => setForm({ ...form, warehouse_id: Number(e.target.value) })}>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+                </>
+              )}
+            </div>
+            <button type="button" style={{ background: 'transparent', border: 0, padding: 0, color: '#ffb43c', fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content' }} onClick={() => setShowExtra(v => !v)}>
+              {showExtra ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              {showExtra ? 'Hide shelf & threshold options' : 'Optional shelf & threshold settings'}
+            </button>
+            {showExtra && (
+              <div className="form-grid">
+                <label className="field">Min Order Qty (MOQ)<input type="number" min={1} value={form.min_order_qty} onChange={e => setForm({ ...form, min_order_qty: Number(e.target.value) })} /></label>
+                <label className="field">Low Stock Threshold<input type="number" min={0} value={form.min_stock_threshold} onChange={e => setForm({ ...form, min_stock_threshold: Number(e.target.value) })} /></label>
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn btn-primary">{editing ? 'Save Changes' : 'Create Product'}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
