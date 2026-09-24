@@ -49,3 +49,46 @@ export function FinancePage() {
     }
   };
 
+  useEffect(() => {
+    void loadAll();
+  }, [dataVersion]);
+
+  const recalcOptimizer = async (rawVal: number) => {
+    const val = Math.min(5000000, Math.max(1000, Number.isFinite(rawVal) ? rawVal : 5000));
+    setSimBudget(val);
+    try {
+      const [opt, strat] = await Promise.all([
+        api.optimizePurchasing(val),
+        api.getStrategyComparison(60, val).catch(() => null),
+      ]);
+      setPlan(opt);
+      if (strat) setStrategyReport(strat);
+    } catch {
+      // ignore rapid slider transitions
+    }
+  };
+
+  const handleSaveBudget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.setBudget(budgetForm);
+      setShowBudgetModal(false);
+      setBanner({ kind: 'ok', text: `Updated active budget to ₹${budgetForm.total_budget.toLocaleString()}.` });
+      bumpDataVersion();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Could not update budget' });
+    }
+  };
+
+  const handleCreateTx = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.createTransaction(txForm);
+      setShowTxModal(false);
+      setBanner({ kind: 'ok', text: `Recorded ₹${txForm.amount.toLocaleString()} transaction.` });
+      bumpDataVersion();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Transaction failed' });
+    }
+  };
+
