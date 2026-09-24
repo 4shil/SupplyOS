@@ -425,3 +425,49 @@ export function InventoryPage() {
         </div>
       )}
 
+      {confirmDelete && (
+        <div className="modal-backdrop">
+          <div className="modal-card">
+            <div className="section-header" style={{ marginBottom: 0 }}><h2>Confirm Deletion</h2><button type="button" className="btn btn-sm" onClick={() => setConfirmDelete(null)}>Cancel</button></div>
+            <div className="notice-banner notice-error">Remove or archive <strong>{confirmDelete.product_name}</strong> ({confirmDelete.sku})? Historical orders and financial records are preserved automatically.</div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn" onClick={() => setConfirmDelete(null)}>Cancel</button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={async () => {
+                  if (confirmDelete.product_id) {
+                    const res = await api.deleteProduct(confirmDelete.product_id);
+                    setConfirmDelete(null);
+                    setBanner({
+                      kind: 'ok',
+                      text: res.archived
+                        ? `Archived "${confirmDelete.product_name}" (preserved historical orders & financial ledger).`
+                        : `Deleted "${confirmDelete.product_name}".`,
+                    });
+                    bumpDataVersion();
+                  }
+                }}
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmOrderDelivery && (
+        <div className="modal-backdrop">
+          <div className="modal-card">
+            <div className="section-header" style={{ marginBottom: 0 }}><h2>Confirm Delivery</h2><button type="button" className="btn btn-sm" onClick={() => setConfirmOrderDelivery(null)}>Cancel</button></div>
+            <div className="notice-banner notice-warn">Mark {confirmOrderDelivery.order_number} as delivered? Stock and SupplyFinance ledger will update transactionally.</div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn" onClick={() => setConfirmOrderDelivery(null)}>Cancel</button>
+              <button type="button" className="btn btn-primary" onClick={async () => { await api.updateOrderStatus(confirmOrderDelivery.id, 'delivered'); setConfirmOrderDelivery(null); bumpDataVersion(); }}>Confirm</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
