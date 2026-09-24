@@ -452,3 +452,50 @@ export function FinancePage() {
         </>
       )}
 
+      {tab === 'ledger' && (
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="section-header" style={{ marginBottom: 0 }}>
+            <h2>Financial Transaction History</h2>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <a className="btn btn-sm" href="/api/finance/export.csv" download="supplyos_finance_ledger.csv">
+                <Download size={13} /> Export CSV
+              </a>
+              <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+                <Upload size={13} /> Import CSV
+                <input
+                  type="file"
+                  accept=".csv"
+                  style={{ display: 'none' }}
+                  onChange={e => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleCsvUpload(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Type</th><th>Status</th><th>Amount</th><th>Reference</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                {transactions.map(t => (
+                  <tr key={t.id}>
+                    <td>{t.tx_date}</td>
+                    <td style={{ textTransform: 'capitalize' }}>{t.tx_type.replace('_', ' ')}</td>
+                    <td><span className={`badge ${t.status === 'completed' ? 'badge-green' : t.status === 'committed' ? 'badge-yellow' : 'badge-grey'}`}>{t.status}</span></td>
+                    <td style={{ fontWeight: 650, color: t.tx_type === 'sales_revenue' ? '#4ade80' : '#e2e8ec' }}>
+                      {t.tx_type === 'sales_revenue' ? '+' : '-'}₹{t.amount.toLocaleString()}
+                    </td>
+                    <td>{t.reference}</td>
+                    <td style={{ color: '#8fa2ad' }}>{t.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
