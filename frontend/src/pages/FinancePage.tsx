@@ -499,3 +499,52 @@ export function FinancePage() {
         </div>
       )}
 
+      {tab === 'profitability' && (
+        <div className="panel table-wrap">
+          <div className="section-header">
+            <h2>Product Valuation &amp; Margin Report</h2>
+            <small>Unit cost vs selling price and stock value on hand</small>
+          </div>
+          <table>
+            <thead>
+              <tr><th>SKU / Product</th><th>Cost Price</th><th>Selling Price</th><th>Unit Margin</th><th>Stock Units</th><th>Cost Value</th><th>Retail Value</th></tr>
+            </thead>
+            <tbody>
+              {profitRows.map(r => (
+                <tr key={r.sku}>
+                  <td><strong>{r.sku}</strong> · {r.name}</td>
+                  <td>₹{r.unit_cost}</td>
+                  <td>₹{r.selling_price}</td>
+                  <td style={{ color: '#4ade80' }}>₹{r.unit_margin} ({r.margin_pct}%)</td>
+                  <td>{r.stock_units}</td>
+                  <td>₹{r.stock_cost_value.toLocaleString()}</td>
+                  <td>₹{r.stock_retail_value.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {showBudgetModal && (
+        <div className="modal-backdrop">
+          <form className="modal-card" onSubmit={handleSaveBudget}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <h2>Configure Active Purchasing Budget</h2>
+              <button type="button" className="btn btn-sm" onClick={() => setShowBudgetModal(false)}>Cancel</button>
+            </div>
+            <label className="field">
+              Budget Name
+              <input required value={budgetForm.name} onChange={e => setBudgetForm({ ...budgetForm, name: e.target.value })} />
+            </label>
+            <label className="field">
+              Total Purchasing Budget (₹)
+              <input type="number" min={1000} step={500} required value={budgetForm.total_budget} onChange={e => setBudgetForm({ ...budgetForm, total_budget: Number(e.target.value) })} />
+            </label>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="submit" className="btn btn-primary">Save Budget</button>
+            </div>
+          </form>
+        </div>
+      )}
+
