@@ -319,3 +319,45 @@ export function FinancePage() {
               </button>
             </div>
 
+            <div className="kpi-row-4">
+              <div className="kpi-box">
+                <span className="kpi-label">Optimized Spend</span>
+                <span className="kpi-value" style={{ color: '#ffb43c' }}>₹{plan.total_recommended_cost.toLocaleString()}</span>
+                <span className="kpi-sub">Remaining: ₹{plan.remaining_budget.toLocaleString()}</span>
+              </div>
+              <div className="kpi-box">
+                <span className="kpi-label">Margin Protected</span>
+                <span className="kpi-value" style={{ color: '#4ade80' }}>₹{plan.expected_profit_protected.toLocaleString()}</span>
+                <span className="kpi-sub">{plan.recommended_items.length} SKU(s) funded</span>
+              </div>
+              <div className="kpi-box">
+                <span className="kpi-label">MILP vs Fixed Threshold</span>
+                <span className="kpi-value" style={{ fontSize: 18 }}>
+                  {plan.comparison_vs_fixed_threshold.shortage_risk_covered_pct}% vs {plan.comparison_vs_fixed_threshold.fixed_shortage_risk_covered_pct}%
+                </span>
+                <span className="kpi-sub">Shortage risk covered under budget</span>
+              </div>
+              <div className="kpi-box">
+                <span className="kpi-label">Deferred SKUs</span>
+                <span className="kpi-value">{plan.deferred_items.length}</span>
+                <span className="kpi-sub">Unconstrained need: ₹{plan.unconstrained_needed_cost.toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div>
+                <h2>Prioritized Budget Allocation</h2>
+                <small>How SciPy MILP splits ₹{plan.budget_limit.toLocaleString()} across highest-urgency and highest-margin SKUs</small>
+              </div>
+            </div>
+            <BudgetAllocationChart
+              items={plan.recommended_items}
+              budgetLimit={plan.budget_limit}
+              remainingBudget={plan.remaining_budget}
+              deferredCost={plan.deferred_items.reduce((acc, d) => acc + d.estimated_cost, 0)}
+              currency={fin.currency === 'INR' ? '₹' : '$'}
+            />
+          </div>
+
