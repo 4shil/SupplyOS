@@ -361,3 +361,41 @@ export function FinancePage() {
             />
           </div>
 
+          {strategyReport && (
+            <div className="panel table-wrap">
+              <div className="section-header">
+                <div>
+                  <h2>Controlled 3-Strategy Purchasing Backtest ({strategyReport.days} Days)</h2>
+                  <small>{strategyReport.provenance_note}</small>
+                </div>
+                <span className="badge badge-grey">Budget Cap ₹{strategyReport.cycle_budget.toLocaleString()} / cycle</span>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Strategy</th>
+                    <th>Stockouts</th>
+                    <th>Unmet Demand</th>
+                    <th>Availability</th>
+                    <th>Spend</th>
+                    <th>Avg Excess Units</th>
+                    <th>Simulated Profit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {strategyReport.strategies.map((s) => (
+                    <tr key={s.strategy_id}>
+                      <td><strong>{s.strategy_label}</strong></td>
+                      <td className="num">{s.stockout_events} ({s.stockout_frequency_pct}%)</td>
+                      <td className="num">{s.unmet_demand_units} units</td>
+                      <td className="num" style={{ color: '#4ade80' }}>{s.inventory_availability_pct}%</td>
+                      <td className="num">₹{s.total_purchasing_spend.toLocaleString()}</td>
+                      <td className="num">{s.avg_excess_inventory_units}</td>
+                      <td className="num">₹{s.simulated_realized_profit.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
