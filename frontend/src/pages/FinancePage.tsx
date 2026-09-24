@@ -186,3 +186,50 @@ export function FinancePage() {
             </div>
           </div>
 
+          <div className="grid-2">
+            <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="section-header" style={{ marginBottom: 0 }}>
+                <div>
+                  <h2>Predictive Financial Intelligence (SupplyBrain)</h2>
+                  <small>Clearly separating predicted future costs from actual &amp; committed spend</small>
+                </div>
+              </div>
+
+              <div className={`notice-banner ${fin.predictive.is_budget_insufficient ? 'notice-error' : 'notice-ok'}`}>
+                {fin.predictive.is_budget_insufficient ? (
+                  <>
+                    <strong>Predicted Budget Shortfall: ₹{fin.predictive.budget_shortfall.toLocaleString()}</strong>
+                    <div style={{ fontSize: 11, marginTop: 3 }}>
+                      Expected 30-day replenishment cost (₹{fin.predictive.expected_30d_purchase_cost.toLocaleString()}) exceeds available budget (₹{fin.budget.available_budget.toLocaleString()}). Use the MILP Budget Optimizer to prioritize high-impact purchases.
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <strong>Budget Healthy:</strong> Available funds cover predicted 30-day replenishment needs (₹{fin.predictive.expected_30d_purchase_cost.toLocaleString()}).
+                  </>
+                )}
+              </div>
+
+              <div className="kv-grid">
+                <div className="kv-cell">
+                  <span>Expected 30d Purchase Need</span>
+                  <strong>₹{fin.predictive.expected_30d_purchase_cost.toLocaleString()}</strong>
+                </div>
+                <div className="kv-cell">
+                  <span>Budget Exhaustion Estimate</span>
+                  <strong>
+                    {fin.predictive.days_until_budget_exhaustion != null
+                      ? `~${fin.predictive.days_until_budget_exhaustion} days (${fin.predictive.predicted_exhaustion_date})`
+                      : 'No active spend rate'}
+                  </strong>
+                </div>
+                <div className="kv-cell">
+                  <span>Overstock Capital Tied Up</span>
+                  <strong style={{ color: '#60a5fa' }}>₹{fin.predictive.overstock_capital_exposure.toLocaleString()}</strong>
+                </div>
+                <div className="kv-cell">
+                  <span>Margin at Risk from Stockouts</span>
+                  <strong style={{ color: '#f87171' }}>₹{fin.predictive.stockout_margin_at_risk.toLocaleString()}</strong>
+                </div>
+              </div>
+
