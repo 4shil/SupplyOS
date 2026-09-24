@@ -349,3 +349,42 @@ export function InventoryPage() {
         </div>
       )}
 
+      {subTab === 'suppliers' && (
+        <div className="grid-2">
+          <div className="panel table-wrap">
+            <div className="section-header"><h2>Suppliers</h2></div>
+            <table>
+              <thead><tr><th>Supplier</th><th>Country</th><th>Lead Time</th><th>Reliability</th></tr></thead>
+              <tbody>
+                {suppliers.map(s => (
+                  <tr key={s.id}>
+                    <td><strong>{s.name}</strong><div style={{ fontSize: 11, color: '#8fa2ad' }}>{s.contact_email}</div></td>
+                    <td>{s.country}</td>
+                    <td>{s.lead_time_days} days</td>
+                    <td>{s.reliability_score}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="panel table-wrap">
+            <div className="section-header"><h2>Recent Stock Movements</h2></div>
+            <table>
+              <thead><tr><th>Product</th><th>Location</th><th>Change</th><th>Reference</th></tr></thead>
+              <tbody>
+                {movements.slice(0, 20).map(m => (
+                  <tr key={m.id}>
+                    <td><strong>{m.product_name}</strong></td>
+                    <td>{m.warehouse_name}</td>
+                    <td style={{ color: m.quantity_delta >= 0 ? '#4ade80' : '#f87171', fontWeight: 650 }}>
+                      {m.quantity_delta >= 0 ? `+${m.quantity_delta}` : m.quantity_delta}
+                    </td>
+                    <td style={{ fontSize: 11, color: '#8fa2ad' }}>{m.reference}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
