@@ -61,3 +61,59 @@ export function InventoryPage() {
     safety_stock: 15,
   });
 
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [inv, ords, drfs, mvs, whs, sups] = await Promise.all([
+        api.getInventory({ warehouseId: whFilter, statusColor: statusFilter, search }),
+        api.getOrders({ warehouseId: whFilter }),
+        api.getPoDrafts(),
+        api.getMovements(whFilter),
+        api.getWarehouses(),
+        api.getSuppliers(),
+      ]);
+      setItems(inv.filter(i => i.product_id != null));
+      setOrders(ords);
+      setDrafts(drfs);
+      setMovements(mvs);
+      setWarehouses(whs);
+      setSuppliers(sups);
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to load inventory' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadData();
+  }, [whFilter, statusFilter, search, dataVersion]);
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editing?.product_id) {
+        await api.updateProduct(editing.product_id, {
+          name: form.name,
+          category: form.category,
+          unit_cost: form.unit_cost,
+          selling_price: form.selling_price,
+          min_order_qty: form.min_order_qty,
+          min_stock_threshold: form.min_stock_threshold,
+          safety_stock: form.safety_stock,
+          supplier_id: form.supplier_id,
+        });
+        setEditing(null);
+        setBanner({ kind: 'ok', text: `Updated "${form.name}".` });
+      } else {
+        const autoSku = form.sku.trim() || `${form.category.slice(0, 3).toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`;
+        await api.createProduct({ ...form, sku: autoSku });
+        setShowAddProduct(false);
+        setBanner({ kind: 'ok', text: `Added "${form.name}".` });
+      }
+      bumpDataVersion();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Save failed' });
+    }
+  };
+
