@@ -271,3 +271,43 @@ export function InventoryPage() {
         </>
       )}
 
+      {subTab === 'orders' && (
+        <div className="panel table-wrap">
+          <table>
+            <thead>
+              <tr><th>Order &amp; Partner</th><th>Cargo &amp; Weight</th><th>Location</th><th>Expected</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              {orders.map(o => {
+                const st = ORDER_BADGE[o.status] ?? { text: o.status, cls: 'badge-grey' };
+                return (
+                  <tr key={o.id}>
+                    <td>
+                      <span className={`badge ${o.direction === 'inbound' ? 'badge-blue' : 'badge-yellow'}`}>{o.direction}</span>{' '}
+                      <strong>{o.counterpart_name}</strong>
+                      <div style={{ fontSize: 11, color: '#8fa2ad' }}>{o.order_number} · {o.destination_city}</div>
+                    </td>
+                    <td>
+                      <strong>{o.shipment?.total_cargo_qty ?? 0} units</strong> ({o.shipment?.total_weight_kg ?? 0} kg)
+                      <div style={{ fontSize: 11, color: '#8fa2ad' }}>{o.items.map(i => `${i.product_name} ×${i.quantity}`).join(', ')}</div>
+                    </td>
+                    <td>{o.warehouse_name}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{o.expected_date}</td>
+                    <td><span className={`badge ${st.cls}`}>{st.text}</span></td>
+                    <td>
+                      {o.status !== 'delivered' && o.status !== 'cancelled' ? (
+                        <button type="button" className="btn btn-sm btn-primary" onClick={() => setConfirmOrderDelivery(o)}>
+                          {o.direction === 'inbound' ? 'Mark Received' : 'Mark Delivered'}
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: 11, color: '#8fa2ad' }}>Completed</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
