@@ -399,3 +399,56 @@ export function FinancePage() {
             </div>
           )}
 
+          <div className="grid-2">
+            <div className="panel table-wrap">
+              <div className="section-header">
+                <h2>Prioritized Purchases ({plan.recommended_items.length})</h2>
+                <small>Selected to maximize risk reduction &amp; profit</small>
+              </div>
+              <table>
+                <thead>
+                  <tr><th>Product</th><th>Order Qty</th><th>Cost</th><th>Risk</th><th>Reasoning</th></tr>
+                </thead>
+                <tbody>
+                  {plan.recommended_items.map(it => (
+                    <tr key={`${it.warehouse_id}-${it.product_id}`}>
+                      <td><strong>{it.sku}</strong><div style={{ fontSize: 11, color: '#8fa2ad' }}>{it.product_name}</div></td>
+                      <td><strong>{it.optimized_qty}</strong> <span style={{ color: '#8fa2ad' }}>/ {it.desired_qty}</span></td>
+                      <td>₹{it.estimated_cost.toLocaleString()}</td>
+                      <td><span className="badge badge-red">{it.stockout_probability}%</span></td>
+                      <td style={{ fontSize: 11, color: '#a8b7c0' }}>{it.priority_reason}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="panel table-wrap">
+              <div className="section-header">
+                <h2>Deferred Purchases ({plan.deferred_items.length})</h2>
+                <small>Held back to stay within ₹{plan.budget_limit.toLocaleString()} budget</small>
+              </div>
+              <table>
+                <thead>
+                  <tr><th>Product</th><th>Needed</th><th>Est. Cost</th><th>Reason Deferred</th></tr>
+                </thead>
+                <tbody>
+                  {plan.deferred_items.length === 0 ? (
+                    <tr><td colSpan={4} className="empty-state">All needed items fit inside this budget!</td></tr>
+                  ) : (
+                    plan.deferred_items.map(it => (
+                      <tr key={it.product_id}>
+                        <td><strong>{it.sku}</strong><div style={{ fontSize: 11, color: '#8fa2ad' }}>{it.product_name}</div></td>
+                        <td>{it.desired_qty}</td>
+                        <td>₹{it.estimated_cost.toLocaleString()}</td>
+                        <td style={{ fontSize: 11, color: '#8fa2ad' }}>{it.defer_reason}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
