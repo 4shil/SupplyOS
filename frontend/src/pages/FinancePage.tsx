@@ -548,3 +548,57 @@ export function FinancePage() {
         </div>
       )}
 
+      {showTxModal && (
+        <div className="modal-backdrop">
+          <form className="modal-card" onSubmit={handleCreateTx}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <h2>Record Financial Transaction</h2>
+              <button type="button" className="btn btn-sm" onClick={() => setShowTxModal(false)}>Cancel</button>
+            </div>
+            <div className="form-grid">
+              <label className="field">
+                Type
+                <select value={txForm.tx_type} onChange={e => setTxForm({ ...txForm, tx_type: e.target.value })}>
+                  <option value="operating_expense">Operating Expense</option>
+                  <option value="purchase_expense">Purchase Expense</option>
+                  <option value="sales_revenue">Sales Revenue</option>
+                </select>
+              </label>
+              <label className="field">
+                Amount (₹)
+                <input type="number" min={1} required value={txForm.amount} onChange={e => setTxForm({ ...txForm, amount: Number(e.target.value) })} />
+              </label>
+              <label className="field field-full">
+                Description
+                <input required value={txForm.description} onChange={e => setTxForm({ ...txForm, description: e.target.value })} placeholder="e.g. Freight charges or counter sale" />
+              </label>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn btn-primary">Save Transaction</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {confirmStagePlan && (
+        <div className="modal-backdrop">
+          <div className="modal-card">
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <h2>Stage Optimized Purchase Plan?</h2>
+              <button type="button" className="btn btn-sm" onClick={() => setConfirmStagePlan(false)}>Cancel</button>
+            </div>
+            <div className="notice-banner notice-warn">
+              This will run the <strong>Intelligent Replenishment</strong> workflow and create Purchase Order Drafts for your approval. No money is committed until a manager clicks Approve.
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn" onClick={() => setConfirmStagePlan(false)}>Cancel</button>
+              <button type="button" className="btn btn-primary" onClick={() => void handleStageOptimizedDrafts()}>
+                Run Workflow &amp; Stage Drafts
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
