@@ -126,3 +126,63 @@ export function FinancePage() {
     <div className="page-scroll">
       {banner && <div className={`notice-banner ${banner.kind === 'ok' ? 'notice-ok' : 'notice-error'}`}>{banner.text}</div>}
 
+      <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className={`btn btn-sm ${tab === 'overview' ? 'btn-primary' : ''}`} onClick={() => setTab('overview')}>
+            Financial Overview
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === 'optimizer' ? 'btn-primary' : ''}`} onClick={() => setTab('optimizer')}>
+            Budget Optimizer &amp; What-If
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === 'ledger' ? 'btn-primary' : ''}`} onClick={() => setTab('ledger')}>
+            Ledger ({transactions.length})
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === 'profitability' ? 'btn-primary' : ''}`} onClick={() => setTab('profitability')}>
+            Product Margins
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-sm" onClick={() => setShowBudgetModal(true)}>
+            Edit Monthly Budget
+          </button>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => setShowTxModal(true)}>
+            <Plus size={13} /> Record Expense / Sale
+          </button>
+        </div>
+      </div>
+
+      {tab === 'overview' && (
+        <>
+          <div className="kpi-row">
+            <div className="kpi-box">
+              <span className="kpi-label">Active Budget</span>
+              <span className="kpi-value">₹{fin.budget.total_budget.toLocaleString()}</span>
+              <span className="kpi-sub">{fin.budget.name}</span>
+            </div>
+            <div className={`kpi-box ${fin.predictive.is_budget_insufficient ? 'warn' : ''}`}>
+              <span className="kpi-label">Available Funds</span>
+              <span className="kpi-value" style={{ color: '#4ade80' }}>₹{fin.budget.available_budget.toLocaleString()}</span>
+              <span className="kpi-sub">{fin.budget.utilization_pct}% used or committed</span>
+            </div>
+            <div className="kpi-box">
+              <span className="kpi-label">Committed / Completed</span>
+              <span className="kpi-value" style={{ fontSize: 19 }}>
+                ₹{fin.budget.committed_expenditure.toLocaleString()} / ₹{fin.budget.completed_expenditure.toLocaleString()}
+              </span>
+              <span className="kpi-sub">Open POs vs settled spend</span>
+            </div>
+            <div className="kpi-box">
+              <span className="kpi-label">Sales Revenue / Gross Profit</span>
+              <span className="kpi-value" style={{ fontSize: 19 }}>
+                ₹{fin.performance.sales_revenue.toLocaleString()} / ₹{fin.performance.gross_profit.toLocaleString()}
+              </span>
+              <span className="kpi-sub">Completed sales this period</span>
+            </div>
+            <div className="kpi-box">
+              <span className="kpi-label">Inventory Valuation</span>
+              <span className="kpi-value">₹{fin.performance.inventory_valuation.toLocaleString()}</span>
+              <span className="kpi-sub">Retail value: ₹{fin.performance.potential_retail_value.toLocaleString()}</span>
+            </div>
+          </div>
+
