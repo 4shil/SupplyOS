@@ -989,3 +989,49 @@ function AutomationsPageInner() {
         </div>
       )}
 
+      {/* APPROVALS TAB */}
+      {tab === 'approvals' && (
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="section-header" style={{ marginBottom: 0 }}>
+            <div>
+              <h2>Human Approval Checkpoints</h2>
+              <small>Approving resumes paused SupplyFlow nodes downstream automatically; rejecting halts safely without spending cash</small>
+            </div>
+          </div>
+          {approvals.length === 0 ? (
+            <div className="empty-state">No approval requests yet. Run Intelligent Replenishment or Autopilot to stage proposals.</div>
+          ) : (
+            approvals.map((app) => (
+              <div key={app.id} className="rack-item-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <strong style={{ fontSize: 14 }}>{app.title}</strong>
+                      <span className={`badge ${app.status === 'pending' ? 'badge-yellow' : app.status === 'approved' ? 'badge-green' : 'badge-grey'}`}>
+                        {app.status}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12, color: '#8fa2ad', marginTop: 4 }}>{app.description}</div>
+                    {app.estimated_cost > 0 && (
+                      <div style={{ fontSize: 12, color: '#ffb43c', marginTop: 3 }}>
+                        Estimated financial commitment: <strong>₹{app.estimated_cost.toLocaleString()}</strong>
+                      </div>
+                    )}
+                  </div>
+                  {app.status === 'pending' && (
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button type="button" className="btn btn-sm btn-primary" onClick={() => void handleDecision(app.id, true)}>
+                        <Check size={13} /> Approve &amp; Execute
+                      </button>
+                      <button type="button" className="btn btn-sm btn-danger" onClick={() => void handleDecision(app.id, false)}>
+                        <X size={13} /> Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
