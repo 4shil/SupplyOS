@@ -82,3 +82,89 @@ function CategoryIcon({ category, size = 14 }: { category: string; size?: number
   }
 }
 
+interface FlowNodeData extends Record<string, unknown> {
+  label: string;
+  nodeType: string;
+  category: string;
+  config: Record<string, unknown>;
+  execStatus?: string;
+  execSummary?: string;
+  execDurationMs?: number;
+}
+
+function SupplyFlowNode({ data, selected }: NodeProps<Node<FlowNodeData>>) {
+  const accent = CAT_COLORS[data.category] ?? '#64748b';
+  const stColor =
+    data.execStatus === 'completed'
+      ? '#4ade80'
+      : data.execStatus === 'waiting_approval'
+        ? '#fbbf24'
+        : data.execStatus === 'paused'
+          ? '#60a5fa'
+          : data.execStatus === 'failed' || data.execStatus === 'cancelled'
+            ? '#f87171'
+            : data.execStatus === 'skipped'
+              ? '#64748b'
+              : undefined;
+
+  return (
+    <div
+      style={{
+        width: 244,
+        minWidth: 244,
+        boxSizing: 'border-box',
+        background: '#131d24',
+        border: `1.5px solid ${selected ? '#ffb43c' : stColor ? `${stColor}88` : '#354854'}`,
+        borderTop: `3.5px solid ${accent}`,
+        borderRadius: 8,
+        padding: '10px 12px',
+        color: '#e2e8ec',
+        boxShadow: selected ? '0 0 0 2px #ffb43c33' : '0 6px 16px rgba(0, 0, 0, 0.42)',
+      }}
+    >
+      <Handle type="target" position={Position.Left} style={{ background: accent, width: 9, height: 9 }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 5 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: accent, fontWeight: 700 }}>
+          <CategoryIcon category={data.category} size={13} />
+          {data.category}
+        </span>
+        {data.execStatus && (
+          <span
+            style={{
+              fontSize: 9.5,
+              fontWeight: 700,
+              color: stColor,
+              background: `${stColor}1a`,
+              border: `1px solid ${stColor}44`,
+              borderRadius: 999,
+              padding: '1px 6px',
+              textTransform: 'uppercase',
+            }}
+          >
+            {data.execStatus.replace('_', ' ')}
+          </span>
+        )}
+      </div>
+      <div style={{ fontSize: 13, fontWeight: 650, lineHeight: 1.3 }}>{data.label}</div>
+      {data.execSummary && (
+        <div
+          style={{
+            fontSize: 10.5,
+            color: '#9ab0bc',
+            marginTop: 6,
+            lineHeight: 1.35,
+            wordBreak: 'break-word',
+            display: '-webkit-box',
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          {data.execSummary}
+        </div>
+      )}
+      <Handle type="source" position={Position.Right} style={{ background: accent, width: 9, height: 9 }} />
+    </div>
+  );
+}
+
