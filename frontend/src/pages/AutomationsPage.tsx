@@ -55,3 +55,30 @@ import type {
 } from '../api/types';
 import { useSupplyStore } from '../store/supplyStore';
 
+const CAT_COLORS: Record<string, string> = {
+  triggers: '#ffb43c',
+  intelligence: '#3b82f6',
+  logic: '#a855f7',
+  optimization: '#14b8a6',
+  actions: '#22c55e',
+  approval: '#f43f5e',
+};
+
+function CategoryIcon({ category, size = 14 }: { category: string; size?: number }) {
+  const color = CAT_COLORS[category] ?? '#94a3b8';
+  switch (category) {
+    case 'triggers':
+      return <Clock size={size} color={color} />;
+    case 'intelligence':
+      return <Brain size={size} color={color} />;
+    case 'logic':
+      return <GitBranch size={size} color={color} />;
+    case 'optimization':
+      return <Sliders size={size} color={color} />;
+    case 'approval':
+      return <ShieldCheck size={size} color={color} />;
+    default:
+      return <Zap size={size} color={color} />;
+  }
+}
+
