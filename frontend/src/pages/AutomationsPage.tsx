@@ -265,3 +265,61 @@ function AutomationsPageInner() {
   const [paletteOpen, setPaletteOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
 
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node<FlowNodeData>>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+
+  const loadWorkflowIntoCanvas = useCallback(
+    (wf: WorkflowDef, exec?: WorkflowExecution | null) => {
+      setSelectedWfId(wf.id);
+      setWfName(wf.name);
+      setWfDesc(wf.description);
+      setWfCron(wf.schedule_cron ?? '');
+      setSelectedNodeId(null);
+      setSelectedEdgeId(null);
+
+      const logMap = new Map(exec?.node_logs.map((l) => [l.node_id, l]) ?? []);
+      const mappedNodes: Node<FlowNodeData>[] = wf.nodes.map((n) => {
+        const log = logMap.get(n.id);
+        return {
+          id: n.id,
+          type: 'supplyNode',
+          position: n.position ?? { x: 80, y: 120 },
+          data: {
+            label: n.label,
+            nodeType: n.type,
+            category: inferCategory(n.type),
+            config: n.config ?? {},
+            execStatus: log?.status,
+            execSummary: log?.output_summary,
+            execDurationMs: log?.duration_ms,
+          },
+        };
+      });
+
+      const isActiveRun = exec && (exec.status === 'running' || exec.status === 'waiting_approval' || exec.status === 'completed');
+      const mappedEdges: Edge[] = wf.edges.map((e) => {
+        const stroke =
+          e.condition === 'true'
+            ? '#4ade80'
+            : e.condition === 'false'
+              ? '#f87171'
+              : isActiveRun
+                ? '#ffb43c'
+                : '#4a5f6d';
+        return {
+          id: e.id,
+          source: e.source,
+          target: e.target,
+          type: 'smoothstep',
+          label: e.label ?? (e.condition ? (e.condition === 'true' ? 'Yes' : 'No') : undefined),
+          animated: Boolean(isActiveRun),
+          markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
+          style: { stroke, strokeWidth: 2 },
+          labelStyle: { fill: '#e2e8ec', fontSize: 10, fontWeight: 700 },
+          labelBgStyle: { fill: '#121b21', fillOpacity: 0.9 },
+          data: { condition: e.condition },
+        };
+      });
+
