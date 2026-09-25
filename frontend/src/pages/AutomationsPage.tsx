@@ -437,3 +437,44 @@ function AutomationsPageInner() {
     );
   };
 
+  const serializeGraph = () => ({
+    name: wfName.trim() || 'Untitled Automation',
+    description: wfDesc.trim(),
+    schedule_cron: wfCron.trim() || null,
+    trigger_type:
+      wfCron.trim()
+        ? 'schedule'
+        : nodes.find((n) => n.data.nodeType.startsWith('trigger_'))?.data.nodeType.replace('trigger_', '') ?? 'manual',
+    nodes: nodes.map((n) => ({
+      id: n.id,
+      type: n.data.nodeType,
+      label: n.data.label,
+      position: n.position,
+      config: n.data.config ?? {},
+    })),
+    edges: edges.map((e) => ({
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      label: typeof e.label === 'string' ? e.label : undefined,
+      condition: (e.data as { condition?: string } | undefined)?.condition,
+    })),
+  });
+
+  const handleSaveWorkflow = async () => {
+    try {
+      const payload = serializeGraph();
+      if (selectedWfId) {
+        await api.updateWorkflow(selectedWfId, payload);
+        setBanner({ kind: 'ok', text: `Saved workflow "${payload.name}".` });
+      } else {
+        const created = await api.createWorkflow(payload);
+        setSelectedWfId(created.id);
+        setBanner({ kind: 'ok', text: `Created workflow "${created.name}".` });
+      }
+      await loadAll();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Validation failed' });
+    }
+  };
+
