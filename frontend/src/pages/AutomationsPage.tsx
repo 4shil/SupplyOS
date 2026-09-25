@@ -642,3 +642,50 @@ function AutomationsPageInner() {
           </button>
         </div>
 
+        <button
+          type="button"
+          className="btn btn-sm btn-primary"
+          onClick={() => {
+            setSelectedWfId(null);
+            setWfName('Custom Warehouse Workflow');
+            setWfDesc('Custom automated intelligence flow');
+            setWfCron('');
+            setNodes([
+              { id: 'n1', type: 'supplyNode', position: { x: 80, y: 140 }, data: { label: 'Manual Trigger', nodeType: 'trigger_manual', category: 'triggers', config: {} } },
+              { id: 'n2', type: 'supplyNode', position: { x: 380, y: 140 }, data: { label: 'Calculate Stockout Risk', nodeType: 'intel_stockout_risk', category: 'intelligence', config: { min_prob: 30 } } },
+            ]);
+            setEdges([{ id: 'e1-2', source: 'n1', target: 'n2', type: 'smoothstep', animated: true, markerEnd: { type: MarkerType.ArrowClosed, color: '#ffb43c' }, style: { stroke: '#ffb43c', strokeWidth: 2 } }]);
+            setTab('editor');
+          }}
+        >
+          <Plus size={13} /> New Workflow
+        </button>
+      </div>
+
+      {/* AUTOPILOT TAB */}
+      {tab === 'autopilot' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <button
+                  type="button"
+                  aria-label="Toggle SupplyOS Autopilot"
+                  className={`switch-pill ${policyDraft.enabled ? 'active' : ''}`}
+                  onClick={() => void handleToggleAutopilot()}
+                >
+                  <span className="switch-thumb" />
+                </button>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <strong style={{ fontSize: 15 }}>SupplyOS Autopilot</strong>
+                    <span className={`badge ${policyDraft.enabled ? 'badge-green' : 'badge-grey'}`}>
+                      {policyDraft.enabled ? 'Active Monitoring' : 'Paused'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12, color: '#8fa2ad', marginTop: 2 }}>
+                    Monitors demand, stockout risk, cash limits, and transfers — preparing PO drafts for your approval.
+                  </div>
+                </div>
+              </div>
+
