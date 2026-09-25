@@ -399,3 +399,41 @@ function AutomationsPageInner() {
     setInspectorOpen(true);
   };
 
+  const autoArrangeDag = () => {
+    const indeg = new Map<string, number>();
+    const adj = new Map<string, string[]>();
+    nodes.forEach((n) => {
+      indeg.set(n.id, 0);
+      adj.set(n.id, []);
+    });
+    edges.forEach((e) => {
+      if (adj.has(e.source) && indeg.has(e.target)) {
+        adj.get(e.source)!.push(e.target);
+        indeg.set(e.target, (indeg.get(e.target) ?? 0) + 1);
+      }
+    });
+    const layers = new Map<string, number>();
+    const q = [...nodes.filter((n) => (indeg.get(n.id) ?? 0) === 0).map((n) => n.id)];
+    q.forEach((id) => layers.set(id, 0));
+    while (q.length) {
+      const cur = q.shift()!;
+      const curL = layers.get(cur) ?? 0;
+      for (const nxt of adj.get(cur) ?? []) {
+        layers.set(nxt, Math.max(layers.get(nxt) ?? 0, curL + 1));
+        indeg.set(nxt, (indeg.get(nxt) ?? 1) - 1);
+        if ((indeg.get(nxt) ?? 0) <= 0) q.push(nxt);
+      }
+    }
+    const perLayer = new Map<number, number>();
+    setNodes((nds) =>
+      nds.map((n) => {
+        const l = layers.get(n.id) ?? 0;
+        const row = perLayer.get(l) ?? 0;
+        perLayer.set(l, row + 1);
+        const col = l % 4;
+        const band = Math.floor(l / 4);
+        return { ...n, position: { x: 40 + col * 300, y: 40 + band * 195 + row * 135 } };
+      }),
+    );
+  };
+
