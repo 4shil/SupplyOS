@@ -478,3 +478,41 @@ function AutomationsPageInner() {
     }
   };
 
+  const handleRunWorkflow = async (wfId: number) => {
+    setRunning(true);
+    setBanner(null);
+    try {
+      const exec = await api.executeWorkflow(wfId, 'manual');
+      setActiveExecution(exec);
+      const wf = workflows.find((w) => w.id === wfId);
+      if (wf) loadWorkflowIntoCanvas(wf, exec);
+      setBanner({
+        kind: exec.status === 'failed' ? 'err' : 'ok',
+        text: `[${exec.workflow_name}] ${exec.summary}`,
+      });
+      bumpDataVersion();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Execution failed' });
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleExecutionAction = async (execId: number, action: 'pause' | 'resume' | 'cancel') => {
+    try {
+      const updated =
+        action === 'pause'
+          ? await api.pauseExecution(execId)
+          : action === 'resume'
+            ? await api.resumeExecution(execId)
+            : await api.cancelExecution(execId);
+      setActiveExecution(updated);
+      const wf = workflows.find((w) => w.id === updated.workflow_id);
+      if (wf) loadWorkflowIntoCanvas(wf, updated);
+      setBanner({ kind: 'ok', text: `Execution #${execId}: ${updated.summary}` });
+      bumpDataVersion();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Execution action failed' });
+    }
+  };
+
