@@ -1096,3 +1096,42 @@ function AutomationsPageInner() {
             </div>
           </div>
 
+          <div className={editorGridClass}>
+            {/* Left Collapsible Node Palette */}
+            {paletteOpen ? (
+              <div className="panel" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <strong style={{ fontSize: 12 }}>Node Palette</strong>
+                <input
+                  type="search"
+                  placeholder="Search nodes..."
+                  value={paletteSearch}
+                  onChange={(e) => setPaletteSearch(e.target.value)}
+                />
+                <div style={{ fontSize: 10, color: '#8fa2ad' }}>Click or drag onto canvas</div>
+                {filteredCatalog.map((item) => (
+                  <button
+                    key={item.type}
+                    type="button"
+                    draggable
+                    onDragStart={(e) => e.dataTransfer.setData('application/supplyflow-node', JSON.stringify(item))}
+                    onClick={() => addNodeToCanvas(item)}
+                    className="rack-item-card"
+                    style={{
+                      textAlign: 'left',
+                      cursor: 'grab',
+                      borderLeft: `3px solid ${CAT_COLORS[item.category] ?? '#64748b'}`,
+                      padding: '7px 9px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 650, color: '#e2e8ec' }}>
+                      <CategoryIcon category={item.category} size={12} />
+                      {item.label}
+                    </div>
+                    <div style={{ fontSize: 10, color: '#8fa2ad', marginTop: 2 }}>{item.category}</div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div />
+            )}
+
