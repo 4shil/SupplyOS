@@ -516,3 +516,47 @@ function AutomationsPageInner() {
     }
   };
 
+  const handleDecision = async (approvalId: number, approve: boolean) => {
+    try {
+      const res = await api.decideApproval(approvalId, approve);
+      setBanner({ kind: 'ok', text: `${res.status === 'approved' ? 'Approved' : 'Rejected'}: ${res.title}` });
+      bumpDataVersion();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Decision failed' });
+    }
+  };
+
+  const handleToggleAutopilot = async () => {
+    const next = !policyDraft.enabled;
+    setPolicyDraft((d) => ({ ...d, enabled: next }));
+    try {
+      await api.updateAutopilotConfig({ enabled: next });
+      setBanner({ kind: 'ok', text: next ? 'SupplyOS Autopilot enabled.' : 'SupplyOS Autopilot paused.' });
+      bumpDataVersion();
+    } catch (err) {
+      setPolicyDraft((d) => ({ ...d, enabled: !next }));
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to toggle Autopilot' });
+    }
+  };
+
+  const handleSaveAutopilotPolicy = async () => {
+    const budget = Number(policyDraft.max_cycle_budget);
+    const interval = Number(policyDraft.interval_minutes);
+    if (!Number.isFinite(budget) || budget < 0 || !Number.isFinite(interval) || interval < 5) {
+      setBanner({ kind: 'err', text: 'Enter a valid non-negative cycle budget and interval >= 5 minutes.' });
+      return;
+    }
+    try {
+      await api.updateAutopilotConfig({
+        enabled: policyDraft.enabled,
+        objective: policyDraft.objective,
+        max_cycle_budget: budget,
+        interval_minutes: interval,
+      });
+      setBanner({ kind: 'ok', text: 'Autopilot objectives and guardrails updated.' });
+      bumpDataVersion();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to update Autopilot policy' });
+    }
+  };
+
