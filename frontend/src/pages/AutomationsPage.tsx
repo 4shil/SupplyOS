@@ -560,3 +560,47 @@ function AutomationsPageInner() {
     }
   };
 
+  const handleRunAutopilotNow = async () => {
+    setRunningAutopilot(true);
+    try {
+      const res = await api.runAutopilot();
+      setBanner({
+        kind: 'ok',
+        text: `Autopilot scan complete: ${res.decisions_created} recommendation(s) staged across ${res.at_risk_skus} at-risk SKUs (Confidence ${res.confidence_pct}%).`,
+      });
+      bumpDataVersion();
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Autopilot scan failed' });
+    } finally {
+      setRunningAutopilot(false);
+    }
+  };
+
+  const updateSelectedNodeConfig = (patch: Record<string, unknown>) => {
+    if (!selectedNodeId) return;
+    setNodes((nds) =>
+      nds.map((n) =>
+        n.id === selectedNodeId ? { ...n, data: { ...n.data, config: { ...n.data.config, ...patch } } } : n,
+      ),
+    );
+  };
+
+  const updateSelectedEdgeCondition = (condition: string) => {
+    if (!selectedEdgeId) return;
+    const stroke = condition === 'true' ? '#4ade80' : condition === 'false' ? '#f87171' : '#ffb43c';
+    const label = condition === 'true' ? 'Yes' : condition === 'false' ? 'No' : undefined;
+    setEdges((eds) =>
+      eds.map((e) =>
+        e.id === selectedEdgeId
+          ? {
+              ...e,
+              label,
+              markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
+              style: { stroke, strokeWidth: 2 },
+              data: { ...e.data, condition: condition || undefined },
+            }
+          : e,
+      ),
+    );
+  };
+
