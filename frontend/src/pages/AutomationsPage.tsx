@@ -361,3 +361,41 @@ function AutomationsPageInner() {
     }
   };
 
+  useEffect(() => {
+    void loadAll();
+  }, [dataVersion]);
+
+  const onConnect = useCallback(
+    (conn: Connection) =>
+      setEdges((eds) =>
+        addEdge(
+          {
+            ...conn,
+            type: 'smoothstep',
+            animated: true,
+            markerEnd: { type: MarkerType.ArrowClosed, color: '#ffb43c' },
+            style: { stroke: '#ffb43c', strokeWidth: 2 },
+          },
+          eds,
+        ),
+      ),
+    [setEdges],
+  );
+
+  const addNodeToCanvas = (item: { type: string; category: string; label: string }, pos?: { x: number; y: number }) => {
+    const id = `n_${Date.now().toString(36).slice(-5)}`;
+    const nextPos = pos ?? { x: 90 + nodes.length * 70, y: 110 + (nodes.length % 3) * 95 };
+    setNodes((nds) => [
+      ...nds,
+      {
+        id,
+        type: 'supplyNode',
+        position: nextPos,
+        data: { label: item.label, nodeType: item.type, category: item.category, config: {} },
+      },
+    ]);
+    setSelectedNodeId(id);
+    setSelectedEdgeId(null);
+    setInspectorOpen(true);
+  };
+
