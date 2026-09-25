@@ -27,3 +27,25 @@ export function IntelligencePage() {
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [jobMsg, setJobMsg] = useState<string | null>(null);
 
+  // Simulator state
+  const [simScenario, setSimScenario] = useState<'demand_surge' | 'price_increase' | 'shipment_delay' | 'budget_reduction' | 'inventory_discrepancy'>('demand_surge');
+  const [simMag, setSimMag] = useState(50);
+  const [simResult, setSimResult] = useState<{
+    alerts: string[];
+    affected_racks: { warehouse: string; rack: string; from: string; to: string }[];
+    workflow_reaction: string;
+    simulated_budget: number;
+    optimized_plan: { recommended_count: number; deferred_count: number; total_recommended_cost: number; remaining_budget: number; top_items: { sku: string; product_name: string; optimized_qty: number; estimated_cost: number; stockout_probability: number }[] };
+  } | null>(null);
+  const [e2eResult, setE2eResult] = useState<{
+    steps_completed: number;
+    approval_title: string | null;
+    product_sku: string;
+    available_budget: number;
+    unconstrained_needed: number;
+    budget_shortfall: number;
+    next_step: string;
+    approval_request_id?: number | null;
+    approved_summary?: string | null;
+  } | null>(null);
+
