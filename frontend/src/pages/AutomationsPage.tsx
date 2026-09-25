@@ -747,3 +747,106 @@ function AutomationsPageInner() {
               })}
             </div>
 
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <label className="field" style={{ minWidth: 200 }}>
+                Max Budget per Cycle (₹)
+                <input
+                  type="number"
+                  min={0}
+                  max={100000000}
+                  value={policyDraft.max_cycle_budget}
+                  onChange={(e) => setPolicyDraft((d) => ({ ...d, max_cycle_budget: e.target.value }))}
+                />
+              </label>
+              <label className="field" style={{ minWidth: 180 }}>
+                Check Interval (minutes)
+                <input
+                  type="number"
+                  min={5}
+                  max={1440}
+                  value={policyDraft.interval_minutes}
+                  onChange={(e) => setPolicyDraft((d) => ({ ...d, interval_minutes: e.target.value }))}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div>
+                <h2>Autopilot Decision Feed</h2>
+                <small>Explainable recommendations generated from SupplyBrain forecasts and budget guardrails</small>
+              </div>
+            </div>
+            {!autopilot || autopilot.decisions.length === 0 ? (
+              <div className="empty-state">No Autopilot decisions recorded yet. Click "Run Autopilot Now" to run an operational scan.</div>
+            ) : (
+              autopilot.decisions.map((dec) => {
+                const badgeClass =
+                  dec.status === 'executed' || dec.status === 'approved'
+                    ? 'badge-green'
+                    : dec.status === 'pending_approval' || dec.status === 'advisory'
+                      ? 'badge-yellow'
+                      : 'badge-grey';
+                return (
+                  <div key={dec.id} className="task-card task-card-info">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+                      <div style={{ flex: 1, minWidth: 260 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: 13.5 }}>{dec.title}</strong>
+                          <span className={`badge ${badgeClass}`}>{dec.status.replace('_', ' ')}</span>
+                          <span className="badge badge-grey">Confidence {dec.confidence_pct}%</span>
+                          {dec.estimated_cost > 0 && (
+                            <span className="badge badge-yellow">Est. ₹{dec.estimated_cost.toLocaleString()}</span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 5, lineHeight: 1.45 }}>{dec.explanation}</div>
+                        <div style={{ fontSize: 11.5, color: '#9ab0bc', marginTop: 4 }}>
+                          <strong>Expected consequence:</strong> {dec.expected_consequence}
+                        </div>
+                        <div style={{ fontSize: 10.5, color: '#6f8594', marginTop: 3 }}>
+                          Source: {dec.model_provenance} · {new Date(dec.created_at).toLocaleString()}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {dec.approval_request_id && dec.status === 'pending_approval' && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              onClick={() => void handleDecision(dec.approval_request_id!, true)}
+                            >
+                              <Check size={12} /> Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              onClick={() => void handleDecision(dec.approval_request_id!, false)}
+                            >
+                              <X size={12} /> Reject
+                            </button>
+                          </>
+                        )}
+                        {(dec.status === 'advisory' || dec.status === 'pending_approval') && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={async () => {
+                              await api.dismissAutopilotDecision(dec.id);
+                              await loadAll();
+                            }}
+                          >
+                            Dismiss
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
