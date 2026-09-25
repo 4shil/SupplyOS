@@ -1135,3 +1135,48 @@ function AutomationsPageInner() {
               <div />
             )}
 
+            {/* Center React Flow Canvas */}
+            <div
+              className="panel"
+              style={{ padding: 0, overflow: 'hidden' }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const raw = e.dataTransfer.getData('application/supplyflow-node');
+                if (!raw) return;
+                const item = JSON.parse(raw);
+                addNodeToCanvas(item, { x: 260, y: 160 });
+              }}
+            >
+              <ReactFlow
+                key={selectedWfId ?? 'custom'}
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={NODE_TYPES}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onConnect={onConnect}
+                onNodeClick={(_, node) => {
+                  setSelectedNodeId(node.id);
+                  setSelectedEdgeId(null);
+                  setInspectorOpen(true);
+                }}
+                onEdgeClick={(_, edge) => {
+                  setSelectedEdgeId(edge.id);
+                  setSelectedNodeId(null);
+                  setInspectorOpen(true);
+                }}
+                fitView
+                fitViewOptions={{ padding: 0.16, maxZoom: 1 }}
+                minZoom={0.25}
+                maxZoom={1.6}
+              >
+                <Background color="#26353f" gap={18} />
+                <Controls showInteractive={false} />
+                <MiniMap
+                  style={{ background: '#0f171c', width: 132, height: 84 }}
+                  nodeColor={(n) => CAT_COLORS[(n.data as FlowNodeData).category] ?? '#64748b'}
+                />
+              </ReactFlow>
+            </div>
+
