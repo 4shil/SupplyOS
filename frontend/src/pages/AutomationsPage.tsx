@@ -850,3 +850,37 @@ function AutomationsPageInner() {
         </div>
       )}
 
+      {/* TEMPLATES / WORKFLOWS TAB */}
+      {tab === 'templates' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="grid-2">
+            {workflows.map((wf) => (
+              <div key={wf.id} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                  <div>
+                    <strong style={{ fontSize: 14 }}>{wf.name}</strong>
+                    <div style={{ fontSize: 12, color: '#8fa2ad', marginTop: 3 }}>{wf.description}</div>
+                    <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                      <span className="badge badge-grey">{wf.trigger_type}</span>
+                      {wf.schedule_cron && <span className="badge badge-yellow">Cron: {wf.schedule_cron}</span>}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Toggle ${wf.name}`}
+                    className={`switch-pill ${wf.is_active ? 'active' : ''}`}
+                    onClick={async () => {
+                      await api.toggleWorkflow(wf.id);
+                      await loadAll();
+                    }}
+                  >
+                    <span className="switch-thumb" />
+                  </button>
+                </div>
+
+                {wf.last_execution && (
+                  <div className="notice-banner" style={{ fontSize: 11 }}>
+                    <strong>Last Run ({wf.last_execution.status.replace('_', ' ')}):</strong> {wf.last_execution.summary}
+                  </div>
+                )}
+
