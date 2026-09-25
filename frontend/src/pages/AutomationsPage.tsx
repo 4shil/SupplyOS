@@ -323,3 +323,41 @@ function AutomationsPageInner() {
         };
       });
 
+      setNodes(mappedNodes);
+      setEdges(mappedEdges);
+    },
+    [setNodes, setEdges],
+  );
+
+  const loadAll = async () => {
+    try {
+      const [wfs, cat, apps, execs, ap] = await Promise.all([
+        api.getWorkflows(),
+        api.getNodeCatalog(),
+        api.getApprovals('all'),
+        api.getExecutions(),
+        api.getAutopilot(),
+      ]);
+      setWorkflows(wfs);
+      setCatalog(cat);
+      setApprovals(apps);
+      setExecutions(execs);
+      setAutopilot(ap);
+      setPolicyDraft({
+        enabled: ap.config.enabled,
+        objective: ap.config.objective,
+        max_cycle_budget: String(ap.config.max_cycle_budget),
+        interval_minutes: String(ap.config.interval_minutes),
+      });
+
+      const target = wfs.find((w) => w.id === selectedWfId) ?? wfs[0];
+      if (target) {
+        const lastExec = execs.find((e) => e.workflow_id === target.id) ?? null;
+        setActiveExecution(lastExec);
+        loadWorkflowIntoCanvas(target, lastExec);
+      }
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to load automations' });
+    }
+  };
+
