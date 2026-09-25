@@ -884,3 +884,108 @@ function AutomationsPageInner() {
                   </div>
                 )}
 
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 'auto' }}>
+                  <button type="button" className="btn btn-sm btn-primary" disabled={running} onClick={() => void handleRunWorkflow(wf.id)}>
+                    <Play size={12} /> Run Now
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      const ex = executions.find((e) => e.workflow_id === wf.id) ?? null;
+                      setActiveExecution(ex);
+                      loadWorkflowIntoCanvas(wf, ex);
+                      setTab('editor');
+                    }}
+                  >
+                    Open in Visual Editor
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="panel table-wrap">
+            <div className="section-header">
+              <h2>Recent Execution History</h2>
+              <small>Pause, resume, cancel, or inspect any SupplyFlow run</small>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Workflow</th>
+                  <th>Trigger</th>
+                  <th>Status</th>
+                  <th>Summary</th>
+                  <th>Started</th>
+                  <th>Controls</th>
+                </tr>
+              </thead>
+              <tbody>
+                {executions.slice(0, 12).map((ex) => {
+                  const canPause = ex.status === 'running' || ex.status === 'waiting_approval';
+                  const canResume = ex.status === 'paused';
+                  const canCancel = ex.status === 'running' || ex.status === 'waiting_approval' || ex.status === 'paused';
+                  return (
+                    <tr key={ex.id}>
+                      <td><strong>{ex.workflow_name}</strong></td>
+                      <td>{ex.trigger_source}</td>
+                      <td>
+                        <span
+                          className={`badge ${
+                            ex.status === 'completed'
+                              ? 'badge-green'
+                              : ex.status === 'waiting_approval'
+                                ? 'badge-yellow'
+                                : ex.status === 'paused'
+                                  ? 'badge-blue'
+                                  : 'badge-red'
+                          }`}
+                        >
+                          {ex.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td style={{ fontSize: 11, color: '#a8b7c0' }}>{ex.summary}</td>
+                      <td style={{ color: '#8fa2ad', fontSize: 11 }}>{new Date(ex.started_at).toLocaleString()}</td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          {canPause && (
+                            <button type="button" className="btn btn-sm" onClick={() => void handleExecutionAction(ex.id, 'pause')} title="Pause">
+                              <Pause size={11} />
+                            </button>
+                          )}
+                          {canResume && (
+                            <button type="button" className="btn btn-sm btn-primary" onClick={() => void handleExecutionAction(ex.id, 'resume')} title="Resume">
+                              <RotateCcw size={11} />
+                            </button>
+                          )}
+                          {canCancel && (
+                            <button type="button" className="btn btn-sm btn-danger" onClick={() => void handleExecutionAction(ex.id, 'cancel')} title="Cancel">
+                              <Square size={11} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => {
+                              const wf = workflows.find((w) => w.id === ex.workflow_id);
+                              if (wf) {
+                                setActiveExecution(ex);
+                                loadWorkflowIntoCanvas(wf, ex);
+                                setTab('editor');
+                              }
+                            }}
+                          >
+                            Inspect
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
