@@ -1035,3 +1035,64 @@ function AutomationsPageInner() {
         </div>
       )}
 
+      {/* VISUAL WORKFLOW EDITOR TAB */}
+      {tab === 'editor' && (
+        <div className={isFullscreen ? 'supplyflow-editor-fullscreen' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-sm" onClick={() => setPaletteOpen((v) => !v)} title="Toggle node palette">
+                {paletteOpen ? <PanelLeftClose size={13} /> : <PanelLeftOpen size={13} />}
+              </button>
+              <select
+                value={selectedWfId ?? ''}
+                onChange={(e) => {
+                  const id = Number(e.target.value);
+                  const wf = workflows.find((w) => w.id === id);
+                  if (wf) {
+                    const ex = executions.find((x) => x.workflow_id === wf.id) ?? null;
+                    setActiveExecution(ex);
+                    loadWorkflowIntoCanvas(wf, ex);
+                  }
+                }}
+              >
+                {workflows.map((w) => (
+                  <option key={w.id} value={w.id}>{w.name}</option>
+                ))}
+              </select>
+              <input value={wfName} onChange={(e) => setWfName(e.target.value)} placeholder="Workflow Name" style={{ minWidth: 190 }} />
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <CanvasViewportControls selectedNode={selectedNode} />
+              <button type="button" className="btn btn-sm" onClick={autoArrangeDag}>
+                <LayoutGrid size={13} /> Arrange
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => void handleSaveWorkflow()}>
+                <Save size={13} /> Save
+              </button>
+              {selectedWfId && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={async () => {
+                    await api.duplicateWorkflow(selectedWfId);
+                    await loadAll();
+                  }}
+                >
+                  <Copy size={13} /> Duplicate
+                </button>
+              )}
+              {selectedWfId && (
+                <button type="button" className="btn btn-sm btn-primary" disabled={running} onClick={() => void handleRunWorkflow(selectedWfId)}>
+                  <Play size={13} /> {running ? 'Running...' : 'Execute'}
+                </button>
+              )}
+              <button type="button" className="btn btn-sm" onClick={() => setInspectorOpen((v) => !v)} title="Toggle inspector">
+                {inspectorOpen ? <PanelRightClose size={13} /> : <PanelRightOpen size={13} />}
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => setIsFullscreen((v) => !v)} title="Fullscreen canvas">
+                {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              </button>
+            </div>
+          </div>
+
