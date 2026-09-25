@@ -230,3 +230,38 @@ function CanvasViewportControls({ selectedNode }: { selectedNode: Node<FlowNodeD
   );
 }
 
+function AutomationsPageInner() {
+  const { dataVersion, bumpDataVersion } = useSupplyStore();
+
+  const [tab, setTab] = useState<'autopilot' | 'templates' | 'approvals' | 'editor'>('autopilot');
+  const [workflows, setWorkflows] = useState<WorkflowDef[]>([]);
+  const [catalog, setCatalog] = useState<{ type: string; category: string; label: string; description: string }[]>([]);
+  const [approvals, setApprovals] = useState<ApprovalRequestItem[]>([]);
+  const [executions, setExecutions] = useState<WorkflowExecution[]>([]);
+  const [autopilot, setAutopilot] = useState<AutopilotOverview | null>(null);
+  const [policyDraft, setPolicyDraft] = useState<{
+    enabled: boolean;
+    objective: AutopilotConfig['objective'];
+    max_cycle_budget: string;
+    interval_minutes: string;
+  }>({
+    enabled: true,
+    objective: 'balanced',
+    max_cycle_budget: '55000',
+    interval_minutes: '60',
+  });
+
+  const [selectedWfId, setSelectedWfId] = useState<number | null>(null);
+  const [wfName, setWfName] = useState('');
+  const [wfDesc, setWfDesc] = useState('');
+  const [wfCron, setWfCron] = useState('');
+  const [paletteSearch, setPaletteSearch] = useState('');
+  const [activeExecution, setActiveExecution] = useState<WorkflowExecution | null>(null);
+  const [running, setRunning] = useState(false);
+  const [runningAutopilot, setRunningAutopilot] = useState(false);
+  const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+
