@@ -604,3 +604,41 @@ function AutomationsPageInner() {
     );
   };
 
+  const selectedNode = useMemo(() => nodes.find((n) => n.id === selectedNodeId) ?? null, [nodes, selectedNodeId]);
+  const selectedEdge = useMemo(() => edges.find((e) => e.id === selectedEdgeId) ?? null, [edges, selectedEdgeId]);
+  const pendingCount = approvals.filter((a) => a.status === 'pending').length;
+  const filteredCatalog = useMemo(() => {
+    const q = paletteSearch.trim().toLowerCase();
+    if (!q) return catalog;
+    return catalog.filter((c) => c.label.toLowerCase().includes(q) || c.category.toLowerCase().includes(q));
+  }, [catalog, paletteSearch]);
+
+  const editorGridClass =
+    !paletteOpen && !inspectorOpen
+      ? 'supplyflow-editor-grid collapsed-both'
+      : !paletteOpen
+        ? 'supplyflow-editor-grid collapsed-left'
+        : !inspectorOpen
+          ? 'supplyflow-editor-grid collapsed-right'
+          : 'supplyflow-editor-grid';
+
+  return (
+    <div className="page-scroll">
+      {banner && <div className={`notice-banner ${banner.kind === 'ok' ? 'notice-ok' : 'notice-error'}`}>{banner.text}</div>}
+
+      <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className={`btn btn-sm ${tab === 'autopilot' ? 'btn-primary' : ''}`} onClick={() => setTab('autopilot')}>
+            <Bot size={13} /> Autopilot Control
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === 'templates' ? 'btn-primary' : ''}`} onClick={() => setTab('templates')}>
+            Workflows ({workflows.length})
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === 'approvals' ? 'btn-primary' : ''}`} onClick={() => setTab('approvals')}>
+            <ShieldCheck size={13} /> Approvals ({pendingCount})
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === 'editor' ? 'btn-primary' : ''}`} onClick={() => setTab('editor')}>
+            Visual Flow Editor
+          </button>
+        </div>
+
