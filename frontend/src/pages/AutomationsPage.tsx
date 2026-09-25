@@ -168,3 +168,44 @@ function SupplyFlowNode({ data, selected }: NodeProps<Node<FlowNodeData>>) {
   );
 }
 
+const NODE_TYPES = { supplyNode: SupplyFlowNode };
+
+function inferCategory(nodeType: string): string {
+  if (nodeType.startsWith('trigger_')) return 'triggers';
+  if (nodeType.startsWith('intel_')) return 'intelligence';
+  if (nodeType.startsWith('logic_')) return 'logic';
+  if (nodeType.startsWith('opt_')) return 'optimization';
+  if (nodeType.startsWith('approval_')) return 'approval';
+  return 'actions';
+}
+
+const OBJECTIVE_OPTIONS: {
+  id: AutopilotConfig['objective'];
+  title: string;
+  desc: string;
+}[] = [
+  {
+    id: 'prevent_stockouts',
+    title: 'Prevent Stockouts First',
+    desc: 'Prioritize urgent SKUs predicted to run dry before considering cash holdback.',
+  },
+  {
+    id: 'balanced',
+    title: 'Balance Stock & Cash',
+    desc: 'Protect key products while staying comfortably inside cycle spending limits.',
+  },
+  {
+    id: 'conserve_cash',
+    title: 'Protect Cash & Cut Overstock',
+    desc: 'Favor warehouse transfers and defer lower-urgency replenishment.',
+  },
+];
+
+const CRON_PRESETS = [
+  { label: 'Manual / Event Only', value: '' },
+  { label: 'Daily at 08:00 AM (0 8 * * *)', value: '0 8 * * *' },
+  { label: 'Every 6 Hours (0 */6 * * *)', value: '0 */6 * * *' },
+  { label: 'Every Hour (0 * * * *)', value: '0 * * * *' },
+  { label: 'Weekly Monday 08:00 (0 8 * * 1)', value: '0 8 * * 1' },
+];
+
