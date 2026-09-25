@@ -689,3 +689,61 @@ function AutomationsPageInner() {
                 </div>
               </div>
 
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-sm" onClick={() => void handleSaveAutopilotPolicy()}>
+                  <Save size={13} /> Save Policy
+                </button>
+                <button type="button" className="btn btn-sm btn-primary" disabled={runningAutopilot} onClick={() => void handleRunAutopilotNow()}>
+                  <Play size={13} /> {runningAutopilot ? 'Scanning...' : 'Run Autopilot Now'}
+                </button>
+              </div>
+            </div>
+
+            {autopilot && (
+              <div className="notice-banner" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, fontSize: 11.5 }}>
+                <span>
+                  <strong>Provenance:</strong> {autopilot.model_provenance}
+                </span>
+                <span style={{ display: 'flex', gap: 12 }}>
+                  <span>
+                    Confidence: <strong style={{ color: '#4ade80' }}>{autopilot.confidence_pct}%</strong>
+                  </span>
+                  <span>
+                    Mode:{' '}
+                    <strong style={{ color: autopilot.fallback_active ? '#fbbf24' : '#4ade80' }}>
+                      {autopilot.fallback_active ? 'Formula Fallback Active' : 'ML + MILP Active'}
+                    </strong>
+                  </span>
+                  {autopilot.config.last_run_at && (
+                    <span className="muted">Last check: {new Date(autopilot.config.last_run_at).toLocaleString()}</span>
+                  )}
+                </span>
+              </div>
+            )}
+
+            <div className="grid-3">
+              {OBJECTIVE_OPTIONS.map((opt) => {
+                const selected = policyDraft.objective === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPolicyDraft((d) => ({ ...d, objective: opt.id }))}
+                    className="rack-item-card"
+                    style={{
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      border: `1.5px solid ${selected ? '#ffb43c' : '#2a3942'}`,
+                      background: selected ? 'rgba(255, 180, 60, 0.08)' : undefined,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <strong style={{ fontSize: 13 }}>{opt.title}</strong>
+                      {selected && <span className="badge badge-yellow">Selected</span>}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#9ab0bc', lineHeight: 1.4 }}>{opt.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+
