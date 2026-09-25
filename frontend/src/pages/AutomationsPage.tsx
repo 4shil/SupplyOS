@@ -1180,3 +1180,196 @@ function AutomationsPageInner() {
               </ReactFlow>
             </div>
 
+            {/* Right Contextual Inspector (Node or Edge — No Raw JSON) */}
+            {inspectorOpen ? (
+              <div className="panel" style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <strong style={{ fontSize: 12 }}>Contextual Inspector</strong>
+                {selectedEdge ? (
+                  <>
+                    <span className="badge badge-yellow">Connection Branch</span>
+                    <div style={{ fontSize: 11.5, color: '#9ab0bc' }}>
+                      Configure whether this path runs always or only on conditional branch evaluation.
+                    </div>
+                    <label className="field">
+                      Branch Condition
+                      <select
+                        value={((selectedEdge.data as { condition?: string } | undefined)?.condition as string) ?? ''}
+                        onChange={(e) => updateSelectedEdgeCondition(e.target.value)}
+                      >
+                        <option value="">Always Continue</option>
+                        <option value="true">Condition True (Yes)</option>
+                        <option value="false">Condition False (No)</option>
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger"
+                      onClick={() => {
+                        setEdges((eds) => eds.filter((e) => e.id !== selectedEdge.id));
+                        setSelectedEdgeId(null);
+                      }}
+                    >
+                      <Trash2 size={12} /> Remove Connection
+                    </button>
+                  </>
+                ) : !selectedNode ? (
+                  <>
+                    <div style={{ fontSize: 11.5, color: '#8fa2ad' }}>
+                      Select any node or edge on the canvas to configure options visually or inspect live outputs.
+                    </div>
+                    <label className="field">
+                      Schedule Preset
+                      <select value={CRON_PRESETS.some((p) => p.value === wfCron) ? wfCron : '__custom__'} onChange={(e) => e.target.value !== '__custom__' && setWfCron(e.target.value)}>
+                        {CRON_PRESETS.map((p) => (
+                          <option key={p.label} value={p.value}>{p.label}</option>
+                        ))}
+                        {!CRON_PRESETS.some((p) => p.value === wfCron) && <option value="__custom__">Custom Cron ({wfCron})</option>}
+                      </select>
+                    </label>
+                    <label className="field">
+                      Cron Expression
+                      <input value={wfCron} onChange={(e) => setWfCron(e.target.value)} placeholder="e.g. 0 8 * * *" />
+                    </label>
+                  </>
+                ) : (
+                  <>
+                    <span className="badge badge-yellow">{selectedNode.data.category}</span>
+                    <label className="field">
+                      Node Label
+                      <input
+                        value={selectedNode.data.label}
+                        onChange={(e) =>
+                          setNodes((nds) =>
+                            nds.map((n) => (n.id === selectedNode.id ? { ...n, data: { ...n.data, label: e.target.value } } : n)),
+                          )
+                        }
+                      />
+                    </label>
+
+                    {selectedNode.data.nodeType === 'trigger_schedule' && (
+                      <label className="field">
+                        Run Schedule (Workflow Cron)
+                        <select
+                          value={CRON_PRESETS.some((p) => p.value === wfCron) ? wfCron : '__custom__'}
+                          onChange={(e) => e.target.value !== '__custom__' && setWfCron(e.target.value)}
+                        >
+                          {CRON_PRESETS.map((p) => (
+                            <option key={p.label} value={p.value}>{p.label}</option>
+                          ))}
+                          {!CRON_PRESETS.some((p) => p.value === wfCron) && <option value="__custom__">Custom ({wfCron})</option>}
+                        </select>
+                      </label>
+                    )}
+
+                    {(selectedNode.data.nodeType === 'intel_stockout_risk' ||
+                      selectedNode.data.nodeType === 'opt_calculate_replenishment' ||
+                      selectedNode.data.nodeType === 'opt_prioritize_critical') && (
+                      <label className="field">
+                        Minimum Stockout Probability (%)
+                        <input
+                          type="number"
+                          min={5}
+                          max={95}
+                          value={Number(selectedNode.data.config.min_prob ?? 30)}
+                          onChange={(e) => updateSelectedNodeConfig({ min_prob: Number(e.target.value || 30) })}
+                        />
+                      </label>
+                    )}
+
+                    {(selectedNode.data.nodeType === 'logic_if_else' || selectedNode.data.nodeType === 'logic_compare_values') && (
+                      <>
+                        <label className="field">
+                          Metric to Check
+                          <select
+                            value={String(selectedNode.data.config.field ?? 'budget_shortfall')}
+                            onChange={(e) => updateSelectedNodeConfig({ field: e.target.value })}
+                          >
+                            <option value="budget_shortfall">Predicted Budget Shortfall (₹)</option>
+                            <option value="available_budget">Available Budget (₹)</option>
+                            <option value="expected_30d_cost">Expected 30-Day Purchasing (₹)</option>
+                            <option value="critical_count">Critical Stockout Count</option>
+                            <option value="anomaly_count">Flagged Anomaly Count</option>
+                            <option value="growing_count">Fast-Growing SKUs Count</option>
+                          </select>
+                        </label>
+                        <label className="field">
+                          Operator
+                          <select
+                            value={String(selectedNode.data.config.op ?? '>')}
+                            onChange={(e) => updateSelectedNodeConfig({ op: e.target.value })}
+                          >
+                            <option value=">">Greater than (&gt;)</option>
+                            <option value=">=">Greater or equal (&ge;)</option>
+                            <option value="<">Less than (&lt;)</option>
+                            <option value="==">Equal to (==)</option>
+                          </select>
+                        </label>
+                        <label className="field">
+                          Threshold Value
+                          <input
+                            type="number"
+                            value={Number(selectedNode.data.config.value ?? 0)}
+                            onChange={(e) => updateSelectedNodeConfig({ value: Number(e.target.value || 0) })}
+                          />
+                        </label>
+                      </>
+                    )}
+
+                    {selectedNode.data.nodeType === 'logic_filter_products' && (
+                      <label className="field">
+                        Filter Shelf Status
+                        <select
+                          value={String(selectedNode.data.config.rack_color ?? 'blue')}
+                          onChange={(e) => updateSelectedNodeConfig({ rack_color: e.target.value })}
+                        >
+                          <option value="red">Predicted Stockout (Red)</option>
+                          <option value="yellow">Approaching Shortage (Yellow)</option>
+                          <option value="blue">Overstocked (Blue)</option>
+                          <option value="green">Healthy (Green)</option>
+                        </select>
+                      </label>
+                    )}
+
+                    {selectedNode.data.nodeType === 'opt_optimize_budget' && (
+                      <label className="field">
+                        Cycle Budget Override (₹ optional)
+                        <input
+                          type="number"
+                          value={selectedNode.data.config.budget_limit != null ? Number(selectedNode.data.config.budget_limit) : ''}
+                          placeholder="Use active policy budget"
+                          onChange={(e) =>
+                            updateSelectedNodeConfig({ budget_limit: e.target.value ? Number(e.target.value) : undefined })
+                          }
+                        />
+                      </label>
+                    )}
+
+                    {selectedNode.data.execSummary && (
+                      <div className="notice-banner" style={{ fontSize: 11 }}>
+                        <strong>
+                          Node I/O ({selectedNode.data.execStatus}
+                          {selectedNode.data.execDurationMs != null ? ` · ${selectedNode.data.execDurationMs}ms` : ''}):
+                        </strong>
+                        <div style={{ marginTop: 4 }}>{selectedNode.data.execSummary}</div>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger"
+                      onClick={() => {
+                        setNodes((nds) => nds.filter((n) => n.id !== selectedNode.id));
+                        setEdges((eds) => eds.filter((e) => e.source !== selectedNode.id && e.target !== selectedNode.id));
+                        setSelectedNodeId(null);
+                      }}
+                    >
+                      <Trash2 size={12} /> Remove Node
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div />
+            )}
+          </div>
+
