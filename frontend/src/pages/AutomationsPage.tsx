@@ -209,3 +209,24 @@ const CRON_PRESETS = [
   { label: 'Weekly Monday 08:00 (0 8 * * 1)', value: '0 8 * * 1' },
 ];
 
+function CanvasViewportControls({ selectedNode }: { selectedNode: Node<FlowNodeData> | null }) {
+  const { fitView, setCenter } = useReactFlow();
+  return (
+    <div style={{ display: 'flex', gap: 6 }}>
+      <button type="button" className="btn btn-sm" onClick={() => fitView({ padding: 0.18, duration: 300 })} title="Zoom to fit graph">
+        <Maximize2 size={12} /> Fit
+      </button>
+      {selectedNode && (
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => setCenter(selectedNode.position.x + 122, selectedNode.position.y + 55, { zoom: 1.05, duration: 300 })}
+          title="Center on selected node"
+        >
+          <Crosshair size={12} /> Focus
+        </button>
+      )}
+    </div>
+  );
+}
+
