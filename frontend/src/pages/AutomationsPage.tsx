@@ -1373,3 +1373,86 @@ function AutomationsPageInner() {
             )}
           </div>
 
+          {!isFullscreen && activeExecution && (
+            <div className="panel table-wrap">
+              <div className="section-header">
+                <div>
+                  <h2>Execution Timeline — {activeExecution.workflow_name}</h2>
+                  <small>{activeExecution.summary}</small>
+                </div>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <span
+                    className={`badge ${
+                      activeExecution.status === 'completed'
+                        ? 'badge-green'
+                        : activeExecution.status === 'waiting_approval'
+                          ? 'badge-yellow'
+                          : activeExecution.status === 'paused'
+                            ? 'badge-blue'
+                            : 'badge-red'
+                    }`}
+                  >
+                    {activeExecution.status.replace('_', ' ')}
+                  </span>
+                  {(activeExecution.status === 'running' || activeExecution.status === 'waiting_approval') && (
+                    <button type="button" className="btn btn-sm" onClick={() => void handleExecutionAction(activeExecution.id, 'pause')}>
+                      <Pause size={12} /> Pause
+                    </button>
+                  )}
+                  {activeExecution.status === 'paused' && (
+                    <button type="button" className="btn btn-sm btn-primary" onClick={() => void handleExecutionAction(activeExecution.id, 'resume')}>
+                      <RotateCcw size={12} /> Resume
+                    </button>
+                  )}
+                  {(activeExecution.status === 'running' || activeExecution.status === 'waiting_approval' || activeExecution.status === 'paused') && (
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => void handleExecutionAction(activeExecution.id, 'cancel')}>
+                      <Square size={12} /> Cancel
+                    </button>
+                  )}
+                </div>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Node</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Output Summary</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeExecution.node_logs.map((l) => (
+                    <tr
+                      key={l.id}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => {
+                        setSelectedNodeId(l.node_id);
+                        setSelectedEdgeId(null);
+                        setInspectorOpen(true);
+                      }}
+                    >
+                      <td><strong>{l.node_label}</strong></td>
+                      <td>{l.node_category}</td>
+                      <td>{l.status.replace('_', ' ')}</td>
+                      <td style={{ fontSize: 11 }}>{l.output_summary}</td>
+                      <td className="num">{l.duration_ms} ms</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AutomationsPage() {
+  return (
+    <ReactFlowProvider>
+      <AutomationsPageInner />
+    </ReactFlowProvider>
+  );
+}
