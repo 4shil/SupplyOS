@@ -34,3 +34,31 @@ def test_prophet_chronological_training_and_persistence(test_db):
     match = next(r for r in risks if r["product_id"] == prod.id)
     assert match["calculation_basis"] == "trained_ml_prophet"
     assert match["forecast_30d_demand"] > 0
+
+
+def test_insufficient_data_produces_warning_not_fake_metrics(test_db):
+    db, _ = test_db
+    wh = db.query(Warehouse).first()
+    sparse_prod = create_product_with_location(
+        db,
+        ProductCreate(
+            sku="SPARSE-001",
+            name="Sparse Data Item",
+            category="industrial",
+            warehouse_id=wh.id,
+            aisle="D",
+            rack=4,
+            level=2,
+            bin=4,
+            initial_quantity=50,
+        ),
+    )
+    # Add only 10 days (< 30 minimum)
+    for i in range(10):
+        db.add(DemandHistory(warehouse_id=wh.id, product_id=sparse_prod.id, date=date.today() - timedelta(days=10 - i), quantity=5))
+    db.commit()
+
+    run = train_product_model(db, sparse_prod.id)
+    assert run.status == "insufficient_data"
+    assert run.mae is None
+    assert "30 days" in (run.warning_message or "")
