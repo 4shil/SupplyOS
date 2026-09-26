@@ -413,3 +413,49 @@ export function IntelligencePage() {
             </div>
           </div>
 
+          {(overview.dataset.demand_sources || overview.dataset.snapshot_sources) && (
+            <div className="notice-banner" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, fontSize: 11.5 }}>
+              <span>
+                <strong>Dataset Provenance:</strong>{' '}
+                Demand rows: {Object.entries(overview.dataset.demand_sources ?? {}).map(([k, v]) => `${k}=${v}`).join(', ') || 'none'} ·{' '}
+                Inventory snapshots: {Object.entries(overview.dataset.snapshot_sources ?? {}).map(([k, v]) => `${k}=${v}`).join(', ') || 'none'}
+              </span>
+              <span className="muted">Chronological holdout splits enforced — synthetic calibration kept separate from operational alerts</span>
+            </div>
+          )}
+
+          {strategyReport && (
+            <div className="panel table-wrap">
+              <div className="section-header">
+                <div>
+                  <h2>60-Day Strategy Comparison Backtest</h2>
+                  <small>{strategyReport.provenance_note}</small>
+                </div>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Replenishment Strategy</th>
+                    <th>Stockouts</th>
+                    <th>Unmet Demand</th>
+                    <th>Availability</th>
+                    <th>Spend</th>
+                    <th>Simulated Profit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {strategyReport.strategies.map((s) => (
+                    <tr key={s.strategy_id}>
+                      <td><strong>{s.strategy_label}</strong></td>
+                      <td className="num">{s.stockout_events} ({s.stockout_frequency_pct}%)</td>
+                      <td className="num">{s.unmet_demand_units} units</td>
+                      <td className="num" style={{ color: '#4ade80' }}>{s.inventory_availability_pct}%</td>
+                      <td className="num">₹{s.total_purchasing_spend.toLocaleString()}</td>
+                      <td className="num">₹{s.simulated_realized_profit.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
