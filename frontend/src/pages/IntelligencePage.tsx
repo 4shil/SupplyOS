@@ -459,3 +459,45 @@ export function IntelligencePage() {
             </div>
           )}
 
+          <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <select value={selectedProductId ?? ''} onChange={e => setSelectedProductId(Number(e.target.value))} style={{ minWidth: 260 }}>
+                {overview.products.map(p => (
+                  <option key={p.product_id} value={p.product_id}>{p.sku} — {p.name} ({p.model_type ?? 'prophet'})</option>
+                ))}
+              </select>
+              {selectedProductId && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={!!activeJobId}
+                  onClick={async () => {
+                    const res = await api.trainModels([selectedProductId], engine);
+                    setActiveJobId(res.job_id);
+                  }}
+                >
+                  Retrain SKU
+                </button>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <select value={engine} onChange={e => setEngine(e.target.value as 'prophet' | 'pytorch_gpu')}>
+                <option value="prophet">Prophet Time-Series (CPU)</option>
+                <option value="pytorch_gpu" disabled={!overview.hardware?.gpu_available}>
+                  PyTorch Neural Net ({overview.hardware?.gpu_available ? 'CUDA GPU' : 'GPU Unavailable'})
+                </option>
+              </select>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                disabled={!!activeJobId}
+                onClick={async () => {
+                  const res = await api.trainModels(undefined, engine);
+                  setActiveJobId(res.job_id);
+                }}
+              >
+                <Play size={13} /> {activeJobId ? 'Training...' : 'Train All SKUs'}
+              </button>
+            </div>
+          </div>
+
