@@ -547,3 +547,35 @@ export function IntelligencePage() {
             <button type="submit" className="btn btn-primary" style={{ width: 'fit-content' }}>Save API Config</button>
           </form>
 
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <h2 style={{ margin: 0, fontSize: 15 }}><Cpu size={14} style={{ verticalAlign: 'text-bottom', marginRight: 5 }} />Datasets &amp; System Diagnostics</h2>
+            <label className="btn btn-sm" style={{ width: 'fit-content', cursor: 'pointer' }}>
+              <Upload size={13} /> Import Historical Demand CSV
+              <input
+                type="file"
+                accept=".csv"
+                style={{ display: 'none' }}
+                onChange={async e => {
+                  const f = e.target.files?.[0];
+                  if (f) {
+                    const res = await api.importDemandCsv(f);
+                    setBanner({ kind: 'ok', text: `Imported ${res.imported_rows} demand rows.` });
+                  }
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {diagnostics && (
+              <div className="kv-grid">
+                <div className="kv-cell"><span>Hardware</span><strong>{diagnostics.hardware.gpu_available ? diagnostics.hardware.device_name : 'CPU'}</strong></div>
+                <div className="kv-cell"><span>SQLite Size</span><strong>{diagnostics.database.size_kb} KB</strong></div>
+                <div className="kv-cell"><span>Demand Rows</span><strong>{diagnostics.database.demand_history_rows.toLocaleString()}</strong></div>
+                <div className="kv-cell"><span>Workflows / Fin Txs</span><strong>{diagnostics.database.workflows} / {diagnostics.database.financial_transactions}</strong></div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
