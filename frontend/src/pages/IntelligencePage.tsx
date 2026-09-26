@@ -262,3 +262,39 @@ export function IntelligencePage() {
 
       {subTab === 'simulator' && (
         <div className="grid-2">
+          {/* Isolated What-If Simulator */}
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div>
+                <h2>Isolated Scenario Simulator</h2>
+                <small>Test disruptions without altering real inventory or accounting records</small>
+              </div>
+            </div>
+            <div className="form-grid">
+              <label className="field">
+                Disruption Scenario
+                <select value={simScenario} onChange={e => setSimScenario(e.target.value as typeof simScenario)}>
+                  <option value="demand_surge">Sudden Demand Increase</option>
+                  <option value="price_increase">Supplier Price Increase</option>
+                  <option value="shipment_delay">Delayed Inbound Shipment</option>
+                  <option value="budget_reduction">Purchasing Budget Reduction</option>
+                  <option value="inventory_discrepancy">Unexpected Inventory Discrepancy</option>
+                </select>
+              </label>
+              <label className="field">
+                Impact Magnitude ({simMag}%)
+                <input type="number" min={10} max={250} value={simMag} onChange={e => setSimMag(Number(e.target.value))} />
+              </label>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ width: 'fit-content' }}
+              onClick={async () => {
+                const res = await api.runSimulation({ scenario: simScenario, magnitude_pct: simMag });
+                setSimResult(res);
+              }}
+            >
+              <Play size={13} /> Run Isolated Simulation
+            </button>
+
