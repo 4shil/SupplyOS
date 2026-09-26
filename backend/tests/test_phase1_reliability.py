@@ -1,0 +1,59 @@
+import json
+from datetime import date, timedelta
+
+import pytest
+
+from app.config import settings
+from app.models import (
+    BudgetPeriod,
+    FinancialTransaction,
+    InventoryRecord,
+    Order,
+    OrderItem,
+    Product,
+    Warehouse,
+)
+from app.schemas import OrderCreate, OrderItemInput, ProductCreate
+from app.seed import clear_all_tables, seed_demo_database
+from app.services.copilot_service import load_copilot_config, save_copilot_config
+from app.services.finance_service import get_financial_overview, set_budget
+from app.services.inventory_service import delete_product, list_inventory_enriched
+from app.services.order_service import create_order_with_shipment
+from app.services.security import get_or_create_admin_passcode
+from app.services.workflow_engine import _execute_node
+
+
+def test_budget_overflow_and_numeric_bounds(client, test_db):
+    db, _ = test_db
+    # Reject absurd budgets above max cap at validation layer
+    bad = client.post("/api/finance/budget", json={"name": "Too Huge", "total_budget": 1e12})
+    assert bad.status_code == 422
+
+    # Even if a legacy huge row sits in DB, get_financial_overview must never raise OverflowError
+    bp = db.query(BudgetPeriod).filter(BudgetPeriod.is_active == True).first()
+    bp.total_budget = 95_000_000.0
+    db.commit()
+    # Record a tiny 1.0 expense so daily_spend_rate is tiny -> huge raw days
+    db.add(
+        FinancialTransaction(
+            tx_type="operating_expense",
+            status="completed",
+            amount=1.0,
+            category="test",
+            reference="TINY",
+            description="tiny",
+            tx_date=date.today(),
+        )
+    )
+    db.commit()
+    ov = client.get("/api/finance/overview")
+    assert ov.status_code == 200
+    assert ov.json()["predictive"]["days_until_budget_exhaustion"] is not None
+
+
+def test_product_edit_hydration_fields_present(client):
+    items = client.get("/api/inventory").json()
+    first = next(i for i in items if i["product_id"] is not None)
+    assert "unit_cost" in first and first["unit_cost"] is not None
+    assert "selling_price" in first and first["selling_price"] is not None
+    assert "min_order_qty" in first and first["min_order_qty"] >= 1
