@@ -62,3 +62,19 @@ def test_insufficient_data_produces_warning_not_fake_metrics(test_db):
     assert run.status == "insufficient_data"
     assert run.mae is None
     assert "30 days" in (run.warning_message or "")
+
+
+def test_gpu_pytorch_forecaster_chronological_training(test_db):
+    db, _ = test_db
+    hw = get_compute_hardware_status()
+    if not hw.get("python_exe"):
+        return
+    prods = db.query(Product).order_by(Product.id.asc()).limit(3).all()
+    worker_out, runs = train_products_gpu_batch(db, [p.id for p in prods])
+    assert len(runs) == 3
+    for r in runs:
+        assert r.model_type == "pytorch_gpu"
+        assert r.status == "trained"
+        assert r.train_end_date < r.test_start_date
+        assert Path(r.artifact_path).exists()
+    assert worker_out["device_info"]["gpu_available"] in (True, False)
