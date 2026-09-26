@@ -298,3 +298,47 @@ export function IntelligencePage() {
               <Play size={13} /> Run Isolated Simulation
             </button>
 
+            {simResult && (
+              <div className="rack-item-card" style={{ gap: 8 }}>
+                <strong style={{ color: '#ffb43c' }}>Simulation Impact Preview (Isolated — No DB Changes)</strong>
+                {simResult.alerts.map((al, i) => (
+                  <div key={i} className="notice-banner notice-warn" style={{ fontSize: 12 }}>{al}</div>
+                ))}
+                <div style={{ fontSize: 12 }}><strong>SupplyFlow Reaction:</strong> {simResult.workflow_reaction}</div>
+                {simResult.affected_racks.length > 0 && (
+                  <div style={{ fontSize: 11, color: '#8fa2ad' }}>
+                    3D Rack Impact: {simResult.affected_racks.map(r => `${r.warehouse} ${r.rack} (${r.from} → ${r.to})`).join(', ')}
+                  </div>
+                )}
+                <div style={{ fontSize: 12 }}>
+                  MILP Re-Optimization: <strong>{simResult.optimized_plan.recommended_count} SKU(s)</strong> funded within ₹{simResult.simulated_budget.toLocaleString()} ({simResult.optimized_plan.deferred_count} deferred).
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Mandatory 11-Step E2E Intelligence Demonstration */}
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div>
+                <h2>Mandatory 11-Step End-to-End Intelligence Demo</h2>
+                <small>Runs the complete live loop from demand spike → Prophet → LightGBM → 3D racks → SupplyFlow → MILP → Manager Approval</small>
+              </div>
+            </div>
+            <div style={{ fontSize: 12, color: '#9ab0bc', lineHeight: 1.55 }}>
+              1. Demand surges on <code>ELEC-101</code> → 2. Prophet updates 30d forecast → 3. SupplyBrain flags stockout risk → 4. 3D racks turn Red/Yellow → 5. SupplyFlow triggers <em>Intelligent Replenishment</em> → 6. SupplyFinance detects tight budget → 7. SciPy MILP optimizes purchases → 8. PO drafts await approval → 9-11. Approve on Overview or Automations!
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ width: 'fit-content' }}
+              onClick={async () => {
+                const res = await api.runMandatoryE2EScenario();
+                setE2eResult(res);
+                bumpDataVersion();
+                await loadAll();
+              }}
+            >
+              <Sparkles size={14} /> Run 11-Step E2E Scenario (Steps 1–8)
+            </button>
+
