@@ -20,3 +20,27 @@ def test_api_endpoints_end_to_end(client):
 
     orders = client.get("/api/orders")
     assert orders.status_code == 200
+    assert len(orders.json()) >= 12
+
+    ml_overview = client.get("/api/ml/overview")
+    assert ml_overview.status_code == 200
+    assert ml_overview.json()["dataset"]["total_products"] == 50
+
+    # Copilot local grounded fallback works without external API key
+    cp = client.post("/api/copilot/query", json={"question": "Which products will run out next week?"})
+    assert cp.status_code == 200
+    assert cp.json()["mode"] == "local_grounded_fallback"
+    assert "Stockout" in cp.json()["answer"] or "Shortage" in cp.json()["answer"]
+
+    # Plain-language Home & System endpoints
+    assert "actionable_recommendations" in data
+    assert "upcoming_deliveries" in data
+    assert "rack_health_counts" in data
+
+    sys_status = client.get("/api/system/status")
+    assert sys_status.status_code == 200
+    assert sys_status.json()["initialized"] is True
+
+    diag = client.get("/api/system/diagnostics")
+    assert diag.status_code == 200
+    assert diag.json()["database"]["products"] == 50
