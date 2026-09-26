@@ -379,3 +379,37 @@ export function IntelligencePage() {
         </div>
       )}
 
+      {subTab === 'evaluation' && overview && (
+        <>
+          <div className="kpi-row">
+            <div className="kpi-box">
+              <span className="kpi-label">Prophet vs Baseline</span>
+              <span className="kpi-value" style={{ fontSize: 18 }}>{winners?.prophet_wins ?? 0} / {winners?.total ?? 0}</span>
+              <span className="kpi-sub">SKUs where Prophet beats Moving Avg</span>
+            </div>
+            <div className="kpi-box">
+              <span className="kpi-label">Forecast MAE / RMSE / WAPE</span>
+              <span className="kpi-value" style={{ fontSize: 17 }}>
+                {overview.summary.avg_prophet_mae ?? '—'} / {overview.summary.avg_prophet_rmse ?? '—'} / {overview.summary.avg_prophet_wape ?? '—'}%
+              </span>
+              <span className="kpi-sub">Baseline WAPE: {overview.summary.avg_baseline_wape ?? '—'}%</span>
+            </div>
+            <div className="kpi-box">
+              <span className="kpi-label">LightGBM Risk (F1 / PR-AUC)</span>
+              <span className="kpi-value" style={{ fontSize: 18 }}>{riskSummary?.f1 ?? '—'} / {riskSummary?.pr_auc ?? '—'}</span>
+              <span className="kpi-sub">P={riskSummary?.precision ?? '—'} · R={riskSummary?.recall ?? '—'}</span>
+            </div>
+            <div className="kpi-box">
+              <span className="kpi-label">Isolation Forest (Synthetic Calibration)</span>
+              <span className="kpi-value" style={{ fontSize: 18 }}>{anomBench?.precision ?? '—'} / {anomBench?.recall ?? '—'}</span>
+              <span className="kpi-sub">P / R (F1={anomBench?.f1 ?? '—'}) · Live Alerts: {anomalies.length}</span>
+            </div>
+            <div className="kpi-box">
+              <span className="kpi-label">MILP vs Fixed Threshold</span>
+              <span className="kpi-value" style={{ fontSize: 18, color: '#4ade80' }}>
+                {optPlan?.comparison_vs_fixed_threshold.shortage_risk_covered_pct ?? '—'}% vs {optPlan?.comparison_vs_fixed_threshold.fixed_shortage_risk_covered_pct ?? '—'}%
+              </span>
+              <span className="kpi-sub">Budget-compliant shortage coverage</span>
+            </div>
+          </div>
+
