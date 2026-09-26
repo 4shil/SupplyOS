@@ -90,3 +90,48 @@ export function IntelligencePage() {
     }
   };
 
+  useEffect(() => {
+    void loadAll();
+  }, [dataVersion]);
+
+  useEffect(() => {
+    if (selectedProductId == null) return;
+    void api.getProductForecast(selectedProductId).then(setForecast).catch(() => {});
+  }, [selectedProductId]);
+
+  useEffect(() => {
+    if (!activeJobId) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const j = await api.getTrainingJob(activeJobId);
+        setJobMsg(`${j.status.toUpperCase()}: ${j.message} (${j.completed_products}/${j.total_products})`);
+        if (j.status === 'completed' || j.status === 'failed') {
+          window.clearInterval(timer);
+          setActiveJobId(null);
+          await loadAll();
+          if (selectedProductId != null) {
+            const f = await api.getProductForecast(selectedProductId);
+            setForecast(f);
+          }
+          bumpDataVersion();
+        }
+      } catch {
+        window.clearInterval(timer);
+        setActiveJobId(null);
+      }
+    }, 1200);
+    return () => window.clearInterval(timer);
+  }, [activeJobId, selectedProductId]);
+
+  const chartSeries: SeriesPoint[] = useMemo(() => {
+    if (!forecast) return [];
+    return forecast.points.map(p => ({
+      label: p.date,
+      actual: p.actual,
+      yhat: p.yhat,
+      yhatLower: p.yhat_lower,
+      yhatUpper: p.yhat_upper,
+      baseline: p.baseline_yhat,
+    }));
+  }, [forecast]);
+
