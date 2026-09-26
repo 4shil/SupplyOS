@@ -135,3 +135,49 @@ export function IntelligencePage() {
     }));
   }, [forecast]);
 
+  return (
+    <div className="page-scroll">
+      {banner && <div className={`notice-banner ${banner.kind === 'ok' ? 'notice-ok' : 'notice-error'}`}>{banner.text}</div>}
+
+      <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className={`btn btn-sm ${subTab === 'insights' ? 'btn-primary' : ''}`} onClick={() => setSubTab('insights')}>
+            <ShieldAlert size={13} /> SupplyBrain Alerts ({anomalies.length})
+          </button>
+          <button type="button" className={`btn btn-sm ${subTab === 'simulator' ? 'btn-primary' : ''}`} onClick={() => setSubTab('simulator')}>
+            <Sparkles size={13} /> Scenario Simulator &amp; E2E Demo
+          </button>
+          <button type="button" className={`btn btn-sm ${subTab === 'evaluation' ? 'btn-primary' : ''}`} onClick={() => setSubTab('evaluation')}>
+            <BrainCircuit size={13} /> Model Training &amp; Evaluation
+          </button>
+          <button type="button" className={`btn btn-sm ${subTab === 'settings' ? 'btn-primary' : ''}`} onClick={() => setSubTab('settings')}>
+            <KeyRound size={13} /> Advanced Settings &amp; Diagnostics
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={async () => {
+              const res = await api.scanAnomalies();
+              setBanner({ kind: 'ok', text: `Isolation Forest scanned ${res.samples_evaluated} SKUs and flagged ${res.anomalies_flagged} reviewable alert(s).` });
+              await loadAll();
+            }}
+          >
+            <RefreshCw size={12} /> Scan Anomalies
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            onClick={async () => {
+              const res = await api.trainRiskClassifier();
+              setBanner({ kind: 'ok', text: `LightGBM Stockout Classifier trained (F1=${res.f1}, PR-AUC=${res.pr_auc}).` });
+              await loadAll();
+            }}
+          >
+            Train Risk Classifier
+          </button>
+        </div>
+      </div>
+
