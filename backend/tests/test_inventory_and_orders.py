@@ -51,3 +51,18 @@ def test_product_crud_and_stock_adjustment(test_db):
 
     delete_product(db, prod.id)
     assert db.query(Product).filter(Product.id == prod.id).first() is None
+
+
+def test_csv_export_and_import(test_db):
+    db, _ = test_db
+    csv_text = export_inventory_csv(db)
+    assert "ELEC-101" in csv_text
+
+    import_payload = (
+        "sku,name,category,warehouse_code,aisle,rack,level,bin,quantity_on_hand,min_stock_threshold,safety_stock\n"
+        "CSV-999,CSV Imported Sensor,electronics,WH-SGP,D,4,3,3,120,30,15\n"
+    )
+    res = import_inventory_csv(db, import_payload)
+    assert res["created"] == 1
+    prod = db.query(Product).filter(Product.sku == "CSV-999").first()
+    assert prod is not None
