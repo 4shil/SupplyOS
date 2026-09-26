@@ -66,3 +66,46 @@ def test_csv_export_and_import(test_db):
     assert res["created"] == 1
     prod = db.query(Product).filter(Product.sku == "CSV-999").first()
     assert prod is not None
+
+
+def test_order_delivery_updates_inventory_atomically(test_db):
+    db, _ = test_db
+    rec = db.query(InventoryRecord).filter(InventoryRecord.quantity_on_hand >= 40).first()
+    start_qty = rec.quantity_on_hand
+
+    # Outbound order reserves stock on creation and deducts physical stock on delivery
+    out_order = create_order_with_shipment(
+        db,
+        OrderCreate(
+            direction="outbound",
+            warehouse_id=rec.warehouse_id,
+            counterpart_name="Test Customer",
+            destination_city="Singapore",
+            destination_country="Singapore",
+            expected_date=date.today() + timedelta(days=2),
+            items=[OrderItemInput(product_id=rec.product_id, quantity=10)],
+        ),
+    )
+    db.refresh(rec)
+    assert rec.quantity_reserved >= 10
+
+    update_order_status(db, out_order.id, OrderStatusUpdate(status="delivered"))
+    db.refresh(rec)
+    assert rec.quantity_on_hand == start_qty - 10
+
+    # Inbound order adds stock on delivery
+    in_order = create_order_with_shipment(
+        db,
+        OrderCreate(
+            direction="inbound",
+            warehouse_id=rec.warehouse_id,
+            counterpart_name="Test Supplier",
+            destination_city="Singapore",
+            destination_country="Singapore",
+            expected_date=date.today() + timedelta(days=3),
+            items=[OrderItemInput(product_id=rec.product_id, quantity=20)],
+        ),
+    )
+    update_order_status(db, in_order.id, OrderStatusUpdate(status="delivered"))
+    db.refresh(rec)
+    assert rec.quantity_on_hand == start_qty + 10
