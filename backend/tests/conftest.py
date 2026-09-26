@@ -35,3 +35,20 @@ def test_db(tmp_path: Path, monkeypatch):
     finally:
         db.close()
         engine.dispose()
+
+
+@pytest.fixture()
+def client(test_db):
+    db, TestingSession = test_db
+
+    def override_get_db():
+        s = TestingSession()
+        try:
+            yield s
+        finally:
+            s.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
