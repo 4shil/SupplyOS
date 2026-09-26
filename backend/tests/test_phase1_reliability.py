@@ -57,3 +57,24 @@ def test_product_edit_hydration_fields_present(client):
     assert "unit_cost" in first and first["unit_cost"] is not None
     assert "selling_price" in first and first["selling_price"] is not None
     assert "min_order_qty" in first and first["min_order_qty"] >= 1
+
+
+def test_inbound_order_enforces_available_budget(test_db):
+    db, _ = test_db
+    # Tighten active budget below remaining spend
+    set_budget(db, name="Tight Cap", total_budget=1000.0)
+    prod = db.query(Product).filter(Product.unit_cost > 100).first()
+    wh = db.query(Warehouse).first()
+
+    with pytest.raises(ValueError, match="exceeds active available budget"):
+        create_order_with_shipment(
+            db,
+            OrderCreate(
+                direction="inbound",
+                warehouse_id=wh.id,
+                counterpart_name="Expensive Supplier",
+                destination_city="Mumbai",
+                expected_date=date.today() + timedelta(days=5),
+                items=[OrderItemInput(product_id=prod.id, quantity=50)],
+            ),
+        )
