@@ -501,3 +501,49 @@ export function IntelligencePage() {
             </div>
           </div>
 
+          {jobMsg && <div className="notice-banner notice-warn">{jobMsg}</div>}
+
+          {forecast && (
+            <div className="panel">
+              <div className="section-header">
+                <h2>{forecast.sku} — Actual vs Predicted (Chronological Split + 30d Forecast)</h2>
+                <span className="badge badge-green">{forecast.model_type === 'pytorch_gpu' ? 'PyTorch GPU' : 'Prophet'} · MAE {forecast.mae ?? '—'} · WAPE {forecast.wape ?? '—'}%</span>
+              </div>
+              {forecast.warning_message ? (
+                <div className="notice-banner notice-warn">{forecast.warning_message}</div>
+              ) : (
+                <ForecastLineChart
+                  data={chartSeries}
+                  height={250}
+                  modelLabel={forecast.model_type === 'pytorch_gpu' ? 'PyTorch GPU Forecast' : 'Prophet Forecast'}
+                />
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {subTab === 'settings' && (
+        <div className="grid-2">
+          <form
+            className="panel"
+            style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+            onSubmit={async e => {
+              e.preventDefault();
+              const saved = await api.saveCopilotConfig({ api_endpoint: endpoint, api_key: apiKey || undefined, model: modelName });
+              setHasKey(saved.has_api_key);
+              setMaskedKey(saved.masked_key);
+              setApiKey('');
+              setBanner({ kind: 'ok', text: 'External LLM API credentials saved on backend.' });
+            }}
+          >
+            <h2 style={{ margin: 0, fontSize: 15 }}>External LLM Configuration (Optional)</h2>
+            <label className="field">API Endpoint<input required value={endpoint} onChange={e => setEndpoint(e.target.value)} /></label>
+            <label className="field">Model<input required value={modelName} onChange={e => setModelName(e.target.value)} /></label>
+            <label className="field">
+              API Key {hasKey ? `(Saved: ${maskedKey})` : '(Optional)'}
+              <input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder={hasKey ? 'Leave blank to keep existing' : 'sk-...'} />
+            </label>
+            <button type="submit" className="btn btn-primary" style={{ width: 'fit-content' }}>Save API Config</button>
+          </form>
+
