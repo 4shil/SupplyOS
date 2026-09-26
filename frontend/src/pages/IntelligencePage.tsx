@@ -227,3 +227,38 @@ export function IntelligencePage() {
             )}
           </div>
 
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div>
+                <h2>LightGBM Stockout Risk &amp; Feature Drivers</h2>
+                <small>Explainable features driving automated replenishment decisions</small>
+              </div>
+            </div>
+            {riskSummary ? (
+              <>
+                <div className="kpi-row-4">
+                  <div className="kpi-box"><span className="kpi-label">Precision</span><span className="kpi-value" style={{ fontSize: 18 }}>{riskSummary.precision ?? '—'}</span></div>
+                  <div className="kpi-box"><span className="kpi-label">Recall</span><span className="kpi-value" style={{ fontSize: 18 }}>{riskSummary.recall ?? '—'}</span></div>
+                  <div className="kpi-box"><span className="kpi-label">F1 Score</span><span className="kpi-value" style={{ fontSize: 18, color: '#4ade80' }}>{riskSummary.f1 ?? '—'}</span></div>
+                  <div className="kpi-box"><span className="kpi-label">PR-AUC</span><span className="kpi-value" style={{ fontSize: 18, color: '#ffb43c' }}>{riskSummary.pr_auc ?? '—'}</span></div>
+                </div>
+                <div style={{ fontSize: 11, color: '#8fa2ad' }}>Top Feature Contributions:</div>
+                {Object.entries(riskSummary.feature_importances)
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 6)
+                  .map(([feat, imp]) => (
+                    <div key={feat} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, borderBottom: '1px solid #1e2b33', paddingBottom: 4 }}>
+                      <code>{feat}</code>
+                      <strong>{(imp * 100).toFixed(1)}%</strong>
+                    </div>
+                  ))}
+              </>
+            ) : (
+              <div className="notice-banner">Click "Train Risk Classifier" above to train LightGBM on historical stockout windows.</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {subTab === 'simulator' && (
+        <div className="grid-2">
