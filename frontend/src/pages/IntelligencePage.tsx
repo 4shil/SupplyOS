@@ -181,3 +181,49 @@ export function IntelligencePage() {
         </div>
       </div>
 
+      {subTab === 'insights' && (
+        <div className="grid-2">
+          <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="section-header" style={{ marginBottom: 0 }}>
+              <div>
+                <h2><AlertTriangle size={14} style={{ verticalAlign: 'text-bottom', marginRight: 5 }} />Reviewable Anomaly Alerts (Isolation Forest)</h2>
+                <small>Unusual movements, demand spikes, and expense shifts flagged for human review</small>
+              </div>
+            </div>
+            {anomalies.length === 0 ? (
+              <div className="notice-banner notice-ok">No open anomaly alerts. Click Scan Anomalies to run a fresh check.</div>
+            ) : (
+              anomalies.map(a => (
+                <div key={a.id} className="rack-item-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: 13 }}>{a.title}</strong>
+                    <span className={`badge ${a.severity === 'high' ? 'badge-red' : 'badge-yellow'}`}>{a.severity}</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: '#8fa2ad' }}>{a.explanation}</div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={async () => {
+                        await api.resolveAnomaly(a.id, 'reviewed');
+                        await loadAll();
+                      }}
+                    >
+                      Mark Reviewed
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={async () => {
+                        await api.resolveAnomaly(a.id, 'dismissed');
+                        await loadAll();
+                      }}
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
