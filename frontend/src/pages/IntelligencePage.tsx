@@ -342,3 +342,40 @@ export function IntelligencePage() {
               <Sparkles size={14} /> Run 11-Step E2E Scenario (Steps 1–8)
             </button>
 
+            {e2eResult && (
+              <div className="rack-item-card" style={{ borderColor: '#4ade8055' }}>
+                <strong style={{ color: '#4ade80' }}>Steps 1–8 Executed Successfully!</strong>
+                <div style={{ fontSize: 12 }}>
+                  SKU: <strong>{e2eResult.product_sku}</strong> · Available Budget: <strong>₹{e2eResult.available_budget.toLocaleString()}</strong> vs Unconstrained Need: <strong>₹{e2eResult.unconstrained_needed.toLocaleString()}</strong>
+                </div>
+                <div className="notice-banner notice-warn" style={{ fontSize: 12 }}>
+                  <strong>Pending Approval:</strong> {e2eResult.approval_title ?? 'Review PO drafts'}. {e2eResult.next_step}
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {!e2eResult.approved_summary && e2eResult.approval_request_id && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      onClick={async () => {
+                        const finRes = await api.approveMandatoryE2EScenario(e2eResult.approval_request_id);
+                        setE2eResult(prev => (prev ? { ...prev, approved_summary: `Steps 9–11 completed in sandbox: ${finRes.orders_created} PO(s) created; remaining sandbox budget ₹${finRes.remaining_sandbox_budget.toLocaleString()}. Operational DB untouched.` } : prev));
+                      }}
+                    >
+                      Approve Sandbox Plan (Steps 9–11)
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-sm" onClick={() => setActiveTab('warehouse')}>
+                    Inspect 3D Warehouse
+                  </button>
+                </div>
+                {e2eResult.approved_summary && (
+                  <div className="notice-banner notice-ok" style={{ fontSize: 12 }}>
+                    {e2eResult.approved_summary}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
