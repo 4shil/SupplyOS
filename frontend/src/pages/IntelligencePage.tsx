@@ -49,3 +49,44 @@ export function IntelligencePage() {
     approved_summary?: string | null;
   } | null>(null);
 
+  // API & Diagnostics
+  const [diagnostics, setDiagnostics] = useState<SystemDiagnostics | null>(null);
+  const [endpoint, setEndpoint] = useState('https://api.openai.com/v1/chat/completions');
+  const [apiKey, setApiKey] = useState('');
+  const [modelName, setModelName] = useState('gpt-4o-mini');
+  const [hasKey, setHasKey] = useState(false);
+  const [maskedKey, setMaskedKey] = useState('');
+  const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const loadAll = async () => {
+    try {
+      const [ov, win, rk, an, opt, strat, cfg, diag] = await Promise.all([
+        api.getMLOverview(),
+        api.getForecastWinners(),
+        api.getRiskSummary(),
+        api.getAnomalies('open'),
+        api.optimizePurchasing(),
+        api.getStrategyComparison(60, 55000).catch(() => null),
+        api.getCopilotConfig(),
+        api.getSystemDiagnostics(),
+      ]);
+      setOverview(ov);
+      setWinners(win);
+      setRiskSummary(rk.latest_run);
+      setAnomalies(an.alerts);
+      setAnomBench(an.benchmark);
+      setOptPlan(opt);
+      setStrategyReport(strat);
+      setEndpoint(cfg.api_endpoint);
+      setModelName(cfg.model);
+      setHasKey(cfg.has_api_key);
+      setMaskedKey(cfg.masked_key);
+      setDiagnostics(diag);
+      if (selectedProductId == null && ov.products.length > 0) {
+        setSelectedProductId(ov.products[0].product_id);
+      }
+    } catch (err) {
+      setBanner({ kind: 'err', text: err instanceof Error ? err.message : 'Failed to load SupplyBrain' });
+    }
+  };
+
