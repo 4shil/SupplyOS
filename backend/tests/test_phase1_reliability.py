@@ -106,3 +106,28 @@ def test_transfer_node_matches_identical_sku_only(test_db):
     _, _, payload_same = _execute_node(db, {"type": "opt_recommend_transfers"}, ctx_same, execution=None)
     assert payload_same["transfers"] == 1
     assert ctx_same["recommended_transfers"][0]["product_id"] == p1.id
+
+
+def test_safe_product_archival_and_clean_reset(client, test_db):
+    db, _ = test_db
+    # Product linked to an OrderItem must be safely archived, not fail FK delete
+    oi = db.query(OrderItem).first()
+    assert oi is not None
+    res = delete_product(db, oi.product_id)
+    assert res["archived"] is True and res["deleted"] is False
+    prod = db.query(Product).filter(Product.id == oi.product_id).first()
+    assert prod is not None and prod.is_archived is True
+    # Archived product omitted from operational inventory listing
+    assert all(i["product_id"] != oi.product_id for i in list_inventory_enriched(db))
+    # Historical OrderItem still intact
+    assert db.query(OrderItem).filter(OrderItem.id == oi.id).first() is not None
+
+    # Fresh start & force_reset succeed cleanly with zero FK violations
+    r_fresh = client.post("/api/system/fresh-start")
+    assert r_fresh.status_code == 200
+    assert db.query(Product).count() == 0
+    assert db.query(Order).count() == 0
+
+    seed_res = seed_demo_database(db, force_reset=True)
+    assert seed_res["seeded"] is True
+    assert db.query(BudgetPeriod).count() == 1
