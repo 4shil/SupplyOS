@@ -73,3 +73,36 @@ def test_workflow_validation_and_approval_execution(test_db):
         db.refresh(ex)
         assert ex.status == "completed"
         assert db.query(Order).count() > orders_before
+
+
+def test_mandatory_11_step_e2e_scenario_and_copilot_tools(client):
+    orders_before = len(client.get("/api/orders").json())
+    # Steps 1-8 via isolated E2E sandbox endpoint
+    res = client.post("/api/system/demo/e2e-scenario")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["isolated_sandbox"] is True
+    assert body["steps_completed"] == 8
+    assert body["awaiting_manager_approval"] is True
+    approval_id = body["approval_request_id"]
+
+    # Operational orders table must remain untouched by demo scenario
+    assert len(client.get("/api/orders").json()) == orders_before
+
+    # Step 9-11: Manager approves plan inside sandbox -> updates sandbox Orders, Finance, and Workflow History
+    dec = client.post(f"/api/system/demo/e2e-scenario/approve?approval_id={approval_id}")
+    assert dec.status_code == 200
+    assert dec.json()["steps_completed"] == 11
+    assert dec.json()["approval_status"] == "approved"
+    assert dec.json()["orders_created"] >= 1
+    assert len(client.get("/api/orders").json()) == orders_before
+
+    # Verify Copilot controlled tools
+    opt_cp = client.post("/api/copilot/query", json={"question": "Optimize purchases using a budget of ₹50,000"})
+    assert opt_cp.status_code == 200
+    assert "MILP Purchase Optimization" in opt_cp.json()["answer"]
+    assert opt_cp.json()["proposed_action"] is not None
+
+    wf_cp = client.post("/api/copilot/query", json={"question": "Create an automation that checks shortages every morning"})
+    assert wf_cp.status_code == 200
+    assert wf_cp.json()["proposed_action"]["type"] == "save_workflow_draft"
