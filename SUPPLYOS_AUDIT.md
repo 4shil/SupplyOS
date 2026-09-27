@@ -1,0 +1,29 @@
+# SupplyOS — Comprehensive Project Audit (`SUPPLYOS_AUDIT.md`)
+
+**Audit Date:** 2026-12-13  
+**Repository Root:** `c:\Users\ashil\AI-Projects\SupplyOS`  
+**Audit Scope:** Full static code inspection, live API probing, SQLite schema/data verification, isolated 12-workflow execution testing, `pytest` execution, UI/UX & 3D scene evaluation, and ML pipeline trace. Zero source files or runtime application functionality were modified during this audit (all observed defects are documented unpatched per audit rules).
+
+---
+
+## 1. Executive Summary
+
+- **What SupplyOS Currently Does:** **SupplyOS (v2.0)** is a local-first, full-stack warehouse, inventory, logistics, operational finance, and ML-driven automation platform. It combines a FastAPI + SQLite operational backend, an orthographic Three.js / React Three Fiber 3D warehouse twin, a Profit/Cost/Budget management engine (`SupplyFinance`), an n8n-inspired graphical workflow engine (`SupplyFlow` built with `@xyflow/react`), multi-model ML & mathematical optimization (`SupplyBrain`: Prophet demand forecasting, LightGBM stockout classification, Isolation Forest anomaly scanning, optional PyTorch CUDA neural forecaster, and SciPy `milp` budget optimizer), and an optional OpenAI-compatible AI Copilot.
+- **Intended Target Users:** Ordinary small-to-medium warehouse employees, inventory managers, and shop owners who need plain-language recommendations and guided approvals without ML expertise, paired with an `Intelligence` / evaluation workspace suitable for a BCA final-year Data Science demonstration.
+- **Primary Value Proposition:** Unifies operational CRUD, real-time 3D spatial risk visualization, time-series demand forecasting, budget-constrained mathematical replenishment optimization, and human-in-the-loop approval workflows inside a single lightweight local application (zero Docker/Redis/cloud lock-in).
+- **Current Development Status:** Late-stage functional prototype / academic capstone (all 9 planned build phases implemented in code, built into `frontend/dist`, backed by `supplyos.db` and `pytest` tests).
+- **Fully Functional Features:** Inventory/SKU/supplier CRUD & CSV I/O, inbound/outbound orders with stock reservation and atomic delivery ledger updates, 6-mode instanced 3D warehouse + 2D table fallback, Prophet chronological forecasting + Moving-Average baseline + `.joblib` persistence, SciPy `milp` budget-constrained optimizer, declarative 28-node DAG workflow engine with approval checkpoints, isolated scenario simulator, 11-step E2E demo, and deterministic grounded Copilot tools.
+- **Partially Implemented Features:**
+  - **LightGBM Stockout Classifier (`supply_brain.py:43-97`):** Real `LGBMClassifier` with chronological split, **but** trained on *synthetically simulated stock levels and stockout labels* (`rng.uniform(1.5, 22.0)` coverage days) rather than historical stockout records, plus a train-serve skew on `historical_spike_rate`.
+  - **Isolation Forest Anomaly Detection (`supply_brain.py:244-258`):** Live anomaly scanner runs genuine `IsolationForest` on operational DB features, **but** reported Precision/Recall/F1 metrics (`0.923` F1) come from a hardcoded Gaussian/uniform synthetic testbed (`normal_pts`, `anomalous_pts`), not real DB labels.
+  - **Workflow Scheduling (`workflows.schedule_cron`):** Workflows store `schedule_cron` strings (e.g., `"0 8 * * *"`), **but no background cron scheduler** is running in FastAPI lifespan to fire scheduled workflows automatically.
+  - **SupplyFinance Budget Controls & Period Filtering:** Budget periods track spent/committed totals accurately, **but** manual order creation (`POST /api/orders`) does not enforce budget limits, and `BudgetPeriod.total_budget` has no upper validation cap.
+- **Nonfunctional / Broken Behaviors Observed Live:**
+  1. **Critical Live `500 Internal Server Error` (`finance_service.py:158`):** When an oversized active budget (`total_budget = 1819124562000.0` currently in live `supplyos.db` row `id=3`) causes `days_until_exhaustion` to exceed `datetime.date.max - today`, `date.today() + timedelta(days=...)` raises unhandled `OverflowError: date value out of range`. This simultaneously breaks `/api/finance/overview`, `/api/dashboard/overview`, `/api/ml/optimize`, `/api/system/simulate`, and `/api/copilot/query` with HTTP `500`.
+  2. **`InventoryPage` Edit Pricing/MOQ Bug (`InventoryPage.tsx:242-254`):** Clicking `Edit` on a product row populates `name`, `sku`, `category`, `min_stock_threshold`, `safety_stock`, and `supplier_id` into React `form` state, **omitting** `unit_cost`, `selling_price`, and `min_order_qty` — silently resetting them to initial defaults (`25`, `40`, `10`) on save unless manually re-typed.
+  3. **Incomplete Demo Reset (`seed.py:92-106`):** `POST /api/system/demo/load?reset=true` deletes core inventory/order tables but omits `BudgetPeriod`, `FinancialTransaction`, `WorkflowExecution`, `ApprovalRequest`, `AnomalyAlert`, and `AuditLog`, letting stale records accumulate across resets.
+  4. **PyTorch Runtime Absent from `.venv` (`torch=NOT_INSTALLED`):** GPU forecasting relies on external PATH discovery (`_find_cuda_python_exe()`) via subprocess.
+- **Does SupplyOS Genuinely Qualify as an AI/ML-Driven System?** **Yes, with documented caveats.** Prophet demand forecasting, SciPy MILP mixed-integer optimization, LightGBM risk scoring, and Isolation Forest scanning genuinely feed downstream risk labels, 3D rack colors, PO draft quantities, workflow branches, and financial shortfall alerts—making ML central rather than decorative—though LightGBM training labels and Isolation Forest F1 benchmarks rely heavily on synthetic constructions alongside real historical series.
+
+---
+
