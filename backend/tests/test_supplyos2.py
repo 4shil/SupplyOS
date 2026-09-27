@@ -50,3 +50,26 @@ def test_three_strategy_backtest_fair_comparison(client, test_db):
     for s in body["strategies"]:
         assert 0.0 <= s["inventory_availability_pct"] <= 100.0
         assert s["total_purchasing_spend"] <= 55000.0 * 5 + 1.0  # 5 cycles over 60d (t=0,14,28,42,56)
+
+
+def test_workflow_validation_and_approval_execution(test_db):
+    db, _ = test_db
+    # Cycle detection
+    errs = validate_workflow_graph(
+        [{"id": "a", "type": "trigger_manual"}, {"id": "b", "type": "intel_stockout_risk"}],
+        [{"source": "a", "target": "b"}, {"source": "b", "target": "a"}],
+    )
+    assert any("cycle" in e.lower() for e in errs)
+
+    # Execute Intelligent Replenishment -> pauses at Manager Approval
+    wf = db.query(Workflow).filter_by(slug="intelligent-replenishment").first()
+    ex = execute_workflow(db, wf.id, trigger_source="pytest")
+    assert ex.status in ("waiting_approval", "completed")
+    if ex.status == "waiting_approval":
+        req = db.query(ApprovalRequest).filter_by(workflow_execution_id=ex.id, status="pending").first()
+        assert req is not None
+        orders_before = db.query(Order).count()
+        decide_approval_request(db, req.id, approve=True)
+        db.refresh(ex)
+        assert ex.status == "completed"
+        assert db.query(Order).count() > orders_before
