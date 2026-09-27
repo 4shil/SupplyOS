@@ -138,3 +138,43 @@ def test_approval_resumes_workflow_downstream_nodes(client, test_db):
     logs_after = db.query(WorkflowNodeLog).filter(WorkflowNodeLog.execution_id == ex.id).all()
     assert ex.status == "completed"
     assert "n5" in {l.node_id for l in logs_after}
+
+
+def test_pause_resume_and_cancel_closes_pending_drafts(test_db):
+    db, _ = test_db
+    wf = db.query(Workflow).filter(Workflow.slug == "intelligent-replenishment").first()
+    assert wf is not None
+
+    ex = execute_workflow(db, wf.id, trigger_source="manual")
+    assert ex.status in ("waiting_approval", "completed")
+    if ex.status == "waiting_approval":
+        paused = pause_workflow_execution(db, ex.id)
+        assert paused.status == "paused"
+
+        resumed = resume_paused_execution(db, ex.id)
+        assert resumed.status == "waiting_approval"
+
+        cancelled = cancel_workflow_execution(db, ex.id)
+        assert cancelled.status == "cancelled"
+
+        still_pending_app = (
+            db.query(ApprovalRequest)
+            .filter(ApprovalRequest.workflow_execution_id == ex.id, ApprovalRequest.status == "pending")
+            .count()
+        )
+        still_pending_draft = (
+            db.query(PurchaseOrderDraft)
+            .filter(PurchaseOrderDraft.workflow_execution_id == ex.id, PurchaseOrderDraft.status == "pending_approval")
+            .count()
+        )
+        assert still_pending_app == 0
+        assert still_pending_draft == 0
+
+
+def test_event_driven_workflow_dispatch(test_db):
+    db, _ = test_db
+    before_count = db.query(WorkflowExecution).count()
+    triggered = dispatch_event_workflows(db, "stock_changed", event_tag="unit-test")
+    after_count = db.query(WorkflowExecution).count()
+    assert len(triggered) >= 1
+    assert after_count > before_count
