@@ -178,3 +178,33 @@ def test_event_driven_workflow_dispatch(test_db):
     after_count = db.query(WorkflowExecution).count()
     assert len(triggered) >= 1
     assert after_count > before_count
+
+
+def test_autopilot_config_cycle_and_approval_safety(client, test_db):
+    db, _ = test_db
+    orders_before = db.query(Order).count()
+
+    cfg_res = client.put(
+        "/api/autopilot/config",
+        json={"enabled": True, "objective": "prevent_stockouts", "max_cycle_budget": 40000, "interval_minutes": 30},
+    )
+    assert cfg_res.status_code == 200
+    assert cfg_res.json()["objective"] == "prevent_stockouts"
+
+    run_res = client.post("/api/autopilot/run")
+    assert run_res.status_code == 200
+    payload = run_res.json()
+    assert "model_provenance" in payload
+    assert 0 <= payload["confidence_pct"] <= 100
+    assert payload["decisions_created"] >= 1
+
+    # Autopilot must NEVER create real Orders without explicit manager approval
+    orders_after = db.query(Order).count()
+    assert orders_after == orders_before
+
+    ov = client.get("/api/autopilot")
+    assert ov.status_code == 200
+    assert len(ov.json()["decisions"]) >= 1
+    first_dec = ov.json()["decisions"][0]
+    assert first_dec["expected_consequence"]
+    assert first_dec["model_provenance"]
