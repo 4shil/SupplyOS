@@ -40,3 +40,13 @@ def test_lightgbm_and_isolation_forest(test_db):
     assert "synthetic_calibration" in anom
     assert anom["synthetic_calibration"]["precision"] >= 0.7
     assert anom["anomalies_flagged"] >= 1
+
+
+def test_three_strategy_backtest_fair_comparison(client, test_db):
+    res = client.get("/api/ml/strategy-comparison?days=60&cycle_budget=55000")
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body["strategies"]) == 3
+    for s in body["strategies"]:
+        assert 0.0 <= s["inventory_availability_pct"] <= 100.0
+        assert s["total_purchasing_spend"] <= 55000.0 * 5 + 1.0  # 5 cycles over 60d (t=0,14,28,42,56)
