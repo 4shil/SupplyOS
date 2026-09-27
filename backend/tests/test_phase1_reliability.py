@@ -78,3 +78,31 @@ def test_inbound_order_enforces_available_budget(test_db):
                 items=[OrderItemInput(product_id=prod.id, quantity=50)],
             ),
         )
+
+
+def test_transfer_node_matches_identical_sku_only(test_db):
+    db, _ = test_db
+    warehouses = db.query(Warehouse).order_by(Warehouse.id.asc()).all()
+    p1 = db.query(Product).order_by(Product.id.asc()).first()
+    p2 = db.query(Product).order_by(Product.id.asc()).offset(1).first()
+
+    # Artificially put different products in red vs blue without overlap first
+    ctx_diff = {
+        "risks": [
+            {"product_id": p1.id, "sku": p1.sku, "product_name": p1.name, "warehouse_id": warehouses[0].id, "rack_color": "blue", "current_available": 450, "min_stock_threshold": 30, "recommended_reorder_qty": 0, "is_active": True},
+            {"product_id": p2.id, "sku": p2.sku, "product_name": p2.name, "warehouse_id": warehouses[1].id, "rack_color": "red", "current_available": 2, "min_stock_threshold": 30, "recommended_reorder_qty": 40, "is_active": True},
+        ]
+    }
+    _, msg_none, payload_none = _execute_node(db, {"type": "opt_recommend_transfers"}, ctx_diff, execution=None)
+    assert payload_none["transfers"] == 0
+
+    # Same SKU stocked across two warehouses -> valid match
+    ctx_same = {
+        "risks": [
+            {"product_id": p1.id, "sku": p1.sku, "product_name": p1.name, "warehouse_id": warehouses[0].id, "rack_color": "blue", "current_available": 450, "min_stock_threshold": 30, "recommended_reorder_qty": 0, "is_active": True},
+            {"product_id": p1.id, "sku": p1.sku, "product_name": p1.name, "warehouse_id": warehouses[1].id, "rack_color": "red", "current_available": 2, "min_stock_threshold": 30, "recommended_reorder_qty": 40, "is_active": True},
+        ]
+    }
+    _, _, payload_same = _execute_node(db, {"type": "opt_recommend_transfers"}, ctx_same, execution=None)
+    assert payload_same["transfers"] == 1
+    assert ctx_same["recommended_transfers"][0]["product_id"] == p1.id
