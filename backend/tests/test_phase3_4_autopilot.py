@@ -64,3 +64,32 @@ def test_cron_matching_and_duplicate_slot_prevention(test_db):
     # Second tick in same minute slot must NOT duplicate execution
     second = run_scheduler_tick(db, now=dt_match)
     assert wf.id not in second["triggered_workflows"]
+
+
+def test_startup_recovery_marks_stale_running_failed(test_db):
+    db, _ = test_db
+    wf = db.query(Workflow).first()
+    stale = WorkflowExecution(
+        workflow_id=wf.id,
+        trigger_source="manual",
+        status="running",
+        summary="In flight",
+        started_at=utcnow() - timedelta(minutes=10),
+    )
+    fresh = WorkflowExecution(
+        workflow_id=wf.id,
+        trigger_source="manual",
+        status="completed",
+        summary="Done",
+        started_at=utcnow() - timedelta(minutes=1),
+    )
+    db.add_all([stale, fresh])
+    db.commit()
+
+    recovered = recover_interrupted_executions(db)
+    db.refresh(stale)
+    db.refresh(fresh)
+
+    assert recovered == 1
+    assert stale.status == "failed"
+    assert fresh.status == "completed"
