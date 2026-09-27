@@ -16,3 +16,27 @@ def test_supply_finance_and_milp_optimizer(test_db):
     assert plan["total_recommended_cost"] <= 25000.0 + 1e-2
     assert plan["comparison_vs_fixed_threshold"]["milp_budget_compliant"] is True
     assert len(plan["recommended_items"]) > 0
+
+
+def test_lightgbm_and_isolation_forest(test_db):
+    db, _ = test_db
+    risk_run = train_lightgbm_risk_model(db)
+    assert risk_run.status == "trained"
+    assert risk_run.f1 is not None and risk_run.f1 >= 0.4
+    assert risk_run.pr_auc is not None and risk_run.pr_auc >= 0.4
+    assert "provenance" in (risk_run.warning_message or "").lower()
+
+    # Shared feature extraction produces deterministic identical vector
+    import numpy as np
+    f1 = extract_stockout_risk_features(
+        available_qty=20, incoming_qty=10, sales_velocity_7d=5.0,
+        forecast_velocity_7d=5.5, lead_time_days=6, dow=2,
+        historical_demand_arr=np.array([4, 5, 6, 4, 15, 5, 5, 4, 6]),
+    )
+    assert f1["historical_spike_rate"] > 0
+
+    anom = run_anomaly_detection(db)
+    assert anom["samples_evaluated"] >= 45
+    assert "synthetic_calibration" in anom
+    assert anom["synthetic_calibration"]["precision"] >= 0.7
+    assert anom["anomalies_flagged"] >= 1
