@@ -27,3 +27,55 @@
 
 ---
 
+## 2. Repository and Technology Stack
+
+### 2.1 Directory Structure (Excluding `node_modules`, `.venv`, `dist`, `__pycache__`, `.pytest_cache`)
+
+```text
+SupplyOS/
+├── ATTRIBUTION.md                  # Upstream licensing & attribution (MIT vs GPL-3.0 vs unlicensed)
+├── LICENSE                         # MIT License text
+├── README.md                       # Setup, architecture & verification guide
+├── SUPPLYOS_AUDIT.md               # This audit report
+├── SUPPLYOS_SCREENSHOTS.zip        # Zipped UI screenshots captured during live audit
+├── start.bat / start.ps1           # Windows one-click startup scripts
+├── audit/
+│   └── screenshots/                # 14 PNG audit screenshots (01..14)
+├── backend/
+│   ├── init_demo.py                # CLI demo initializer & ML trainer
+│   ├── pyproject.toml              # Python project metadata & pytest config
+│   ├── requirements.txt            # Python package requirements
+│   ├── data/
+│   │   ├── copilot_config.json     # Local LLM endpoint/model/API-key JSON config
+│   │   └── supplyos.db             # SQLite database (WAL mode)
+│   ├── models/                     # 53 persisted .joblib / .pt artifacts (~1,110.9 KB total)
+│   ├── app/
+│   │   ├── main.py                 # FastAPI app, CORS, SPA static mount, lifespan hooks
+│   │   ├── config.py               # Pydantic Settings (`SUPPLYOS_` env prefix)
+│   │   ├── database.py             # SQLAlchemy engine, WAL/FK pragmas, SQLite in-place migrations
+│   │   ├── models.py               # 20 SQLAlchemy 2.0 ORM tables
+│   │   ├── schemas.py              # Pydantic v2 request/response schemas
+│   │   ├── seed.py                 # Reproducible synthetic dataset generator (rng seed 42)
+│   │   ├── routers/                # 9 modular FastAPI routers (copilot, dashboard, finance, inventory, ml, orders, system, warehouses, workflows)
+│   │   └── services/               # 11 domain & ML services (copilot, finance, forecaster, gpu_forecaster, gpu_worker, inventory, optimizer_engine, order_service, risk_engine, supply_brain, workflow_engine)
+│   └── tests/                      # pytest suite (conftest.py, test_api.py, test_inventory_and_orders.py, test_ml_engine.py, test_supplyos2.py)
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── DATASET.md
+│   ├── ML_EVALUATION.md
+│   ├── PRESENTATION.md
+│   ├── UI_REFERENCE.md
+│   └── USER_GUIDE.md
+└── frontend/
+    ├── index.html
+    ├── package.json / pnpm-lock.yaml / pnpm-workspace.yaml
+    ├── tsconfig.json / vite.config.ts
+    └── src/
+        ├── App.tsx / main.tsx / index.css
+        ├── api/ (client.ts, types.ts)
+        ├── store/supplyStore.ts    # Zustand global UI & modal store
+        ├── components/ (Charts.tsx, CopilotDrawer.tsx, OnboardingModal.tsx, QuickActionModals.tsx, Sidebar.tsx)
+        ├── pages/ (OverviewPage.tsx, WarehousePage.tsx, InventoryPage.tsx, FinancePage.tsx, AutomationsPage.tsx, IntelligencePage.tsx)
+        └── scene/ (WarehouseScene.tsx, geometry.ts, InstancedParts.tsx, layout.ts, StrategyCamera.tsx)
+```
+
