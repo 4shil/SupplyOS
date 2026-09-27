@@ -93,3 +93,48 @@ def test_startup_recovery_marks_stale_running_failed(test_db):
     assert recovered == 1
     assert stale.status == "failed"
     assert fresh.status == "completed"
+
+
+def test_approval_resumes_workflow_downstream_nodes(client, test_db):
+    db, _ = test_db
+    wf = Workflow(
+        slug="resume-after-approval",
+        name="Resume After Approval",
+        description="Tests downstream execution post-approval",
+        is_active=True,
+        trigger_type="manual",
+        nodes_json=json.dumps([
+            {"id": "n1", "type": "trigger_manual", "label": "Start", "position": {"x": 40, "y": 80}, "config": {}},
+            {"id": "n2", "type": "opt_optimize_budget", "label": "Optimize Budget", "position": {"x": 200, "y": 80}, "config": {"budget_limit": 45000}},
+            {"id": "n3", "type": "action_create_po_draft", "label": "Stage PO Drafts", "position": {"x": 360, "y": 80}, "config": {}},
+            {"id": "n4", "type": "approval_purchase", "label": "Manager Approval", "position": {"x": 520, "y": 80}, "config": {}},
+            {"id": "n5", "type": "action_notify_manager", "label": "Post-Approval Notify", "position": {"x": 700, "y": 80}, "config": {}},
+        ]),
+        edges_json=json.dumps([
+            {"id": "e1", "source": "n1", "target": "n2"},
+            {"id": "e2", "source": "n2", "target": "n3"},
+            {"id": "e3", "source": "n3", "target": "n4"},
+            {"id": "e4", "source": "n4", "target": "n5"},
+        ]),
+    )
+    db.add(wf)
+    db.commit()
+    db.refresh(wf)
+
+    ex = execute_workflow(db, wf.id, trigger_source="manual")
+    assert ex.status == "waiting_approval"
+
+    logs_before = db.query(WorkflowNodeLog).filter(WorkflowNodeLog.execution_id == ex.id).all()
+    assert "n5" not in {l.node_id for l in logs_before}
+
+    app_req = db.query(ApprovalRequest).filter(ApprovalRequest.workflow_execution_id == ex.id).first()
+    assert app_req is not None and app_req.status == "pending"
+
+    res = client.post(f"/api/workflows/approvals/{app_req.id}/decide", json={"approve": True})
+    assert res.status_code == 200
+    assert res.json()["status"] == "approved"
+
+    db.refresh(ex)
+    logs_after = db.query(WorkflowNodeLog).filter(WorkflowNodeLog.execution_id == ex.id).all()
+    assert ex.status == "completed"
+    assert "n5" in {l.node_id for l in logs_after}
