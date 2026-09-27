@@ -131,3 +131,25 @@ def test_safe_product_archival_and_clean_reset(client, test_db):
     seed_res = seed_demo_database(db, force_reset=True)
     assert seed_res["seeded"] is True
     assert db.query(BudgetPeriod).count() == 1
+
+
+def test_encrypted_copilot_key_and_remote_auth_gate(client):
+    save_copilot_config("https://api.openai.com/v1/chat/completions", "sk-test-secret-key-1234", "gpt-4o-mini")
+    raw_disk = settings.copilot_config_path.read_text(encoding="utf-8")
+    assert "sk-test-secret-key-1234" not in raw_disk
+    assert "enc:v1:" in raw_disk
+    loaded = load_copilot_config()
+    assert loaded["api_key"] == "sk-test-secret-key-1234"
+
+    # Simulated proxied remote request (Cloudflare / reverse proxy) requires login
+    remote_headers = {"x-forwarded-for": "203.0.113.5"}
+    unauth = client.get("/api/inventory", headers=remote_headers)
+    assert unauth.status_code == 401
+
+    passcode = get_or_create_admin_passcode()
+    login_res = client.post("/api/auth/login", json={"passcode": passcode}, headers=remote_headers)
+    assert login_res.status_code == 200
+    token = login_res.json()["token"]
+
+    authed = client.get("/api/inventory", headers={**remote_headers, "Authorization": f"Bearer {token}"})
+    assert authed.status_code == 200
