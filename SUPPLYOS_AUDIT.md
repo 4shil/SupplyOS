@@ -228,3 +228,49 @@ SupplyOS 2.0 implements a **tab-switched Single Page Application** on `/` (`App.
 
 ---
 
+## 6. Machine Learning Deep Audit
+
+### 6.1 Model Inventory & Technical Trace
+
+#### Model 1: Prophet Time-Series Demand Forecaster + Moving-Average Baseline
+- **Algorithm & File:** `prophet.Prophet` (`prophet==1.6.0` / `cmdstanpy` CPU) vs day-of-week Moving-Average baseline in `backend/app/services/forecaster.py:28-249`.
+- **Input Features & Preprocessing:** Daily demand series aggregated by `(ds, sum(y))` from `DemandHistory` (`forecaster.py:94`). Series `< 30` rows (`settings.min_training_days`) abort with `status="insufficient_data"` and a user warning.
+- **Hyperparameters (`_fit_prophet`, lines 44–58):** `seasonality_mode="additive"`, `yearly_seasonality=(span_days >= 730)`, `weekly_seasonality=(span_days >= 14)`, `daily_seasonality=False`, `interval_width=0.80`, `changepoint_prior_scale=0.05`. For `300 <= span_days < 730` (the 365-day demo dataset), manually adds `add_seasonality("yearly", period=365.25, fourier_order=2)` to prevent boundary overfitting.
+- **Baseline (`_moving_average_forecast`, lines 28–41):** Strictly fit on training slice: `0.6 * mean(last_7_days) + 0.4 * weekday_mean(train_df)`.
+- **Train-Test Split & Leakage Prevention:** Chronological tail holdout (`test_size = min(30, max(7, len(df) // 5))` -> first `335` days train, last `30` days test on 365-day seed series). Refits a second model on full history (`df`) only *after* scoring `eval_model` on `test_df`. **Zero data leakage** in splitting/evaluation.
+- **Outputs & Persistence:** Saves full-series artifact to `backend/models/prophet_product_{id}.joblib` (compressed level 3), logs `ForecastModelRun` metrics (`MAE`, `RMSE`, `WAPE`, `baseline_*`, `trend_direction`, `trend_slope`), and caches 30 `test_eval` + 30 `forecast` points (`yhat`, `yhat_lower`, `yhat_upper`) in `forecast_points`.
+- **Observed Results:**
+  - `init_demo.py --reset --train-ml --model prophet`: `50/50` models trained on CPU in **`18.4s`** (mean ~`0.37s/SKU` during batch seed; single SKU `ELEC-101` retrain measured **`1,259.7 ms`**).
+  - Historical 50-SKU holdout evaluation documented in `docs/ML_EVALUATION.md`: avg Prophet `MAE=3.322`, `RMSE=4.172`, `WAPE=23.12%` vs Moving-Average baseline `MAE=3.835`, `RMSE=4.809`, `WAPE=26.15%`, beating baseline on `41/50` SKUs (`82%`).
+  - Live single-SKU audit test (`ELEC-101` clean seed): `status="trained"`, `WAPE=26.61%`.
+
+#### Model 2: PyTorch Residual Neural Demand Forecaster (`DemandResidualNet`)
+- **Algorithm & File:** 2-block residual MLP (`emb_dim=8`, `hidden=128`, GELU, Dropout `0.1`) in `backend/app/services/gpu_worker.py:28-140`, orchestrated via `backend/app/services/gpu_forecaster.py`.
+- **Features (11 + embedding):** Scaled `days_since`, cyclic `dow` (`sin/cos`), cyclic `doy` (`sin/cos`), `is_weekend`, standardized lags `(lag1, lag7, lag14)` and rolling means `(r7, r14)`. Autoregressive multi-step forecasting (`_recursive_predict_batch`) with empirical 10%–90% quantile conformal residual intervals on holdout.
+- **Critical Environment Finding:** `torch` is **not installed** in `backend/.venv`. `get_compute_hardware_status()` scans system PATH Python executables (`_find_cuda_python_exe`); if found (previously verified on host RTX 2050 `2.6.0+cu124` in `16.59s`, `23.83%` WAPE), it runs via JSON stdin/stdout subprocess (`gpu_forecaster.py:98-180`). Without external PyTorch, `ui` disables the `PyTorch Neural Net` option (`GPU Unavailable`). In `test_ml_engine.py:70`, `if not hw.get("python_exe"): return` silently passes without exercising PyTorch if unavailable!
+
+#### Model 3: LightGBM Stockout Risk Classifier
+- **Algorithm & File:** `lightgbm.LGBMClassifier` (`n_estimators=120`, `learning_rate=0.05`, `num_leaves=15`, `n_jobs=2`) in `backend/app/services/supply_brain.py:43-235`.
+- **Input Features (`RISK_FEATURES`, 8 features):** `stock_to_7d_ratio`, `sales_velocity_7d`, `forecast_velocity_7d`, `lead_time_days`, `incoming_ratio`, `dow`, `turnover_ratio`, `historical_spike_rate`.
+- **Training & Validation Process (`_build_lightgbm_dataset`, `train_lightgbm_risk_model`):** Iterates weekly checkpoints (`idx` step `7`) across each SKU's `DemandHistory` (>=35 days) using real historical sales windows, orders chronologically, and uses an **80/20 time-ordered split** (`test_df = df.iloc[split_idx:]`). If `< 100` rows or `< 2` classes, marks `status="insufficient_data"` and inference cleanly falls back to deterministic coverage formula (`forecast_coverage_fallback`, line 229).
+- **Observed Results:** `Precision=0.945`, `Recall=0.909`, `F1=0.927`, `PR-AUC=0.987` (measured live in `init_demo.py` and `395.4 ms` in isolated audit script). Persisted to `backend/models/lightgbm_risk_classifier.joblib`.
+- **CRITICAL ML WEAKNESSES IN LIGHTGBM (`supply_brain.py:75-79, 223`):**
+  1. **Synthesized Stock & Target Labels:** SQLite only records point-in-time current stock (`InventoryRecord.quantity_on_hand`) and 24 recent `StockMovement`s — **not daily historical stock levels**. Therefore, `_build_lightgbm_dataset` *synthesizes* historical inventory at checkpoint `t` (`cycle_coverage_days = rng.uniform(1.5, 22.0)`, `sim_stock = vel_21 * cycle_coverage_days`, `incoming = min_order_qty` w.p. `0.35`, `stockout_occurred = int((sim_stock + incoming*0.5) < future_window)`). Thus the classifier actually learns to recover that threshold inequality + random noise rather than real historical warehouse stockout patterns! That explains the unusually high `PR-AUC=0.987`.
+  2. **Train-Serve Feature Skew (`historical_spike_rate`):** Training computes `np.mean(qtys[:idx] > (mean_q + 1.5 * std_q))`, whereas live inference (`line 223`) passes a hardcoded constant `0.12 if trend_direction == "increasing" else 0.06` instead of computing the SKU's actual historical spike rate.
+  3. **Slight Future Approximation Skew:** Training uses `vel_21` as proxy for `forecast_velocity_7d`, whereas inference uses Prophet's `forecast_7d_demand / 7.0`.
+
+#### Model 4: Isolation Forest Anomaly Detector
+- **Algorithm & File:** `sklearn.ensemble.IsolationForest` (`n_estimators=120`) in `backend/app/services/supply_brain.py:237-385`.
+- **Live Feature Vector per SKU (`lines 271-298`):** `[z_demand, mv_ratio, price_ratio]` computed from `DemandHistory` last-day z-score vs prior baseline, max absolute `StockMovement.quantity_delta / (3 * mean)`, and average `purchase_expense` ratio vs `30 * unit_cost`. Fits `IsolationForest(contamination=0.10)` directly on the current operational cross-section (`x_live`) and persists `isolation_forest_anomaly.joblib`.
+- **CRITICAL ML WEAKNESSES IN ISOLATION FOREST (`supply_brain.py:244-258, 302-310`):**
+  1. **Synthetic Evaluation Metrics Presented Beside Live Alerts:** Lines 245–258 create synthetic points (`normal_pts = rng.normal(...)`, `anomalous_pts = rng.uniform(...)`), score an independent `IsolationForest(contamination=0.02)` on them (`F1=0.923`), and save those synthetic Precision/Recall/F1 numbers in `AnomalyModelRun` — which `IntelligencePage.tsx:384-386` displays as `"F1=0.923 on labelled benchmark"`. It does not evaluate precision/recall against real labelled DB incidents.
+  2. **Contamination Fixed at 10% + OR Rule Override:** Setting `contamination=0.10` forces ~10% of SKUs (`~5/50`) to be flagged regardless of whether anomalies actually occurred, combined with hard thresholds (`or z_d >= 2.6 or mv_r >= 2.2 or pr_r >= 1.45` at line 310), blending unsupervised scoring with rule-based triggers.
+  3. **Duplicate Model Fit on Every Scan & Single Feature Set Across Warehouses:** Fitting `fit_predict` happens freshly on every `/anomalies/scan` call, and `z_demand` inspects only the very last day (`arr[-1]`) rather than multi-day anomalies.
+
+#### Engine 5: SciPy MILP Decision Optimizer (Operations Research)
+- **Solver & File:** `scipy.optimize.milp` (HiGHS solver) in `backend/app/services/optimizer_engine.py:12-224`.
+- **Mathematical Formulation:** Decision variables `q_i` (integer order qty) and `z_i in {0, 1}` (binary order trigger) across all active SKUs needing replenishment (`recommended_reorder_qty > 0`).
+  - **Objective:** Minimize `sum(-margin_i * (1 + 4 * stockout_prob_i) * q_i + 0.05 * unit_cost_i * z_i)`.
+  - **Constraints:** Total spend `<= available_budget`, semi-continuous MOQ gating (`moq_i * z_i <= q_i <= min(recommended_qty_i, free_capacity_i) * z_i`).
+- **Strength:** Genuinely consumes both Prophet-driven reorder targets and LightGBM `stockout_probability` weights to outperform naive sequential threshold buying under tight budgets (e.g., `₹49,995` spent across `3` high-risk SKUs on a `₹50,000` budget).
+
