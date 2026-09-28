@@ -593,3 +593,24 @@ All 12 core audit scenarios executed against a fresh disposable temp SQLite data
 11. **AI Copilot (`"Optimize purchases using a budget of 50000"`):** PASS (`model_used="supplyos-controlled-tools"`, `proposed_action=True`)
 12. **Restart / Engine Persistence:** PASS (`AUD-901` and `95000.0` active budget verified from fresh `create_engine` + `Session`)
 
+### 17.3 Missing Test Coverage & Unverified Paths
+- Zero automated frontend unit/component tests (only `tsc --noEmit` + Vite build + manual/browser audit).
+- Zero tests covering `OverflowError` on large budgets (`finance_service.py:158`), `fresh-start` FK deletion order (`system.py:178-203`), or deleting a product referenced by existing orders.
+- Live server verification observed **HTTP 500** on `/api/finance/overview`, `/api/dashboard/overview`, and `/api/ml/optimize` due to active `budget_periods` row `id=3` (`1.819e12`) in `backend/data/supplyos.db`. Live browser screenshots ([01..14](file:///c:/Users/ashil/AI-Projects/SupplyOS/audit/screenshots/)) were captured prior to that extreme budget input / immediately after SupplyFlow fix; post-OverflowError endpoints (`/api/warehouses/scene`, `/api/inventory`, `/api/orders`, `/api/ml/overview`, `/api/workflows`, `/api/system/diagnostics`) continue returning `200 OK`.
+
+---
+
+## 18. Academic Project Assessment (BCA Final-Year Data Science)
+
+- **Strengths & Genuine Contributions:**
+  - Solves a clear business problem (static reactive warehouse tables -> integrated predictive + budget-constrained + visual 3D digital twin).
+  - Demonstrates disciplined **time-series leakage prevention** (chronological split before full refit), genuine **Prophet seasonality tuning** (`fourier_order=2` vs default 10), **baseline benchmarking** (weekday Moving-Average with MAE/RMSE/WAPE), graceful handling of sparse series (`< 30` days warning), and **Operations Research integration** (`scipy.optimize.milp` bridging ML predictions to constrained financial decisions).
+  - Strong full-stack software engineering (FastAPI, SQLite WAL, React 19, Three.js instancing, React Flow) with crisp dark-command visual presentation suitable for live project demos and viva walkthroughs.
+- **Superficial / Viva-Sensitive Areas to Acknowledge Honestly:**
+  - *Synthesized Stock Labels in LightGBM:* Because `DemandHistory` has no historical inventory balance series, `_build_lightgbm_dataset` simulates synthetic stock ratios/labels. A sharp examiner will spot why `PR-AUC=0.987` is high and why `historical_spike_rate` differs between training and inference.
+  - *Synthetic Anomaly Benchmark Metrics:* `F1=0.923` in `AnomalyModelRun` evaluates a synthetic normal/uniform testbed rather than labelled DB ground truth.
+  - *Cron Field Without Scheduler:* `schedule_cron` badges imply background scheduling that currently requires manual trigger or external OS cron.
+- **Viva Readiness:** High, **provided** the student transparently frames synthetic LightGBM training stock as bootstrap data due to single-snapshot DB constraints, fixes the `OverflowError` bug prior to demo day, and avoids claiming real-world production anomaly F1 without real anomaly labels.
+
+---
+
