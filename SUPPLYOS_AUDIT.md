@@ -98,3 +98,49 @@ SupplyOS/
 - `tanisheesh/LogiTrack` (GNU GPL v3.0): Conceptual reference for Prophet forecasting, MAE/RMSE/WAPE evaluation, and SQLite inventory schema. Zero GPL code copied to preserve MIT licensing cleanly.
 - Independently created: SupplyOS backend API, SQLite schema, SupplyFinance, SupplyBrain (LightGBM, Isolation Forest, SciPy MILP, PyTorch worker), SupplyFlow DAG engine + React Flow UI, AI Copilot, and simulator.
 
+### 2.3 Lines of Code Summary (Observed Source Files)
+
+- **Backend Services (`backend/app/services/`):** `3,590` lines (`workflow_engine.py` 719, `inventory_service.py` 394, `gpu_worker.py` 384, `copilot_service.py` 359, `forecaster.py` 345, `supply_brain.py` 343, `order_service.py` 307, `finance_service.py` 276, `risk_engine.py` 265, `gpu_forecaster.py` 218, `optimizer_engine.py` 200).
+- **Backend Routers, Core & Seed (`backend/app/`):** `2,732` lines (`seed.py` 454, `models.py` 382, `ml.py` 333, `system.py` 320, `dashboard.py` 299, `schemas.py` 250, `workflows.py` 220, `warehouses.py` 186, `inventory.py` 136, `finance.py` 132, `main.py` 65, `orders.py` 57, `database.py` 31, `config.py` 23, `copilot.py` 15, `__init__.py` 1).
+- **Backend Tests (`backend/tests/`):** `309` lines across 5 files.
+- **Frontend Source (`frontend/src/`):** `5,253` lines (`AutomationsPage.tsx` 686, `index.css` 685, `types.ts` 653, `FinancePage.tsx` 497, `IntelligencePage.tsx` 491, `InventoryPage.tsx` 431, `WarehousePage.tsx` 420, `OverviewPage.tsx` 329, `QuickActionModals.tsx` 292, `client.ts` 283, `OnboardingModal.tsx` 243, `geometry.ts` 212, `InstancedParts.tsx` 206, `CopilotDrawer.tsx` 193, `WarehouseScene.tsx` 176, `Charts.tsx` 164, `StrategyCamera.tsx` 104, `supplyStore.ts` 100, `Sidebar.tsx` 75, `App.tsx` 60, `layout.ts` 46, `main.tsx` 9).
+
+### 2.4 System Architecture Diagram
+
+```mermaid
+flowchart LR
+    subgraph Frontend ["React 19 + TypeScript (Vite Static Bundle)"]
+        UI["Pages: Overview, Inventory, Finance, Intelligence"]
+        TWIN["3D Twin: Three.js / R3F + InstancedMesh"]
+        FLOWUI["SupplyFlow Canvas: @xyflow/react"]
+        COPUI["Copilot Drawer + Modals"]
+    end
+
+    subgraph Backend ["FastAPI + Uvicorn (Port 8000)"]
+        ROUTERS["9 REST Routers (/api/*) + Static SPA Mount"]
+        CORE["Domain Services: Inventory, Orders, Finance, Simulator"]
+        BRAIN["SupplyBrain: Prophet, LightGBM, IsolationForest, SciPy MILP"]
+        FLOW["SupplyFlow Engine: DAG Validator, Executor, Approval Gate"]
+        COP["Copilot Service: Controlled Tools + HTTP Client"]
+    end
+
+    subgraph Storage ["Local Persistence"]
+        SQLITE[("SQLite WAL (supplyos.db)\n20 Tables")]
+        MODELS[("Joblib / PT Artifacts\n(backend/models/*)")]
+        CFG["copilot_config.json"]
+    end
+
+    EXT["Optional External\nOpenAI-Compatible LLM"]
+    GPU["Optional Subprocess\nPyTorch CUDA Worker"]
+
+    UI & TWIN & FLOWUI & COPUI -->|"REST JSON / CSV"| ROUTERS
+    ROUTERS --> CORE & BRAIN & FLOW & COP
+    CORE & BRAIN & FLOW & COP --> SQLITE
+    BRAIN --> MODELS
+    BRAIN -.->|"subprocess JSON"| GPU
+    COP --> CFG
+    COP -.->|"HTTPS Bearer"| EXT
+```
+
+---
+
