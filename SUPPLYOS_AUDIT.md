@@ -419,3 +419,38 @@ All **52 routes** observed from `app.openapi()` in `backend/app/main.py`:
 
 ---
 
+## 12. Database Audit (`backend/app/models.py`, `backend/data/supplyos.db`)
+
+SQLite operates in `WAL` mode with `PRAGMA foreign_keys=ON` (`database.py:11-16`). Current live `supplyos.db` footprint: `4,428 KB` DB (`4,534,272 bytes`) + `6,559,072 bytes` WAL + `32,768 bytes` SHM.
+
+### 12.1 Complete Table Inventory (20 Tables)
+
+| Table | Live Rows | Key Columns (`NOT NULL` noted) | Primary Key & Foreign Keys | Indexes / Uniques | Purpose & Modules |
+|---|---:|---|---|---|---|
+| `warehouses` | 3 | `code`, `name`, `city`, `country`, `capacity_units`, `storage_cost_per_unit`, `dock_count`, `is_active` | PK `id`; none | `ix_warehouses_code` (unique), `ix_warehouses_id` | Sites rendered in 3D & filters |
+| `suppliers` | 6 | `code`, `name`, `contact_email`, `lead_time_days`, `reliability_score` | PK `id`; none | `ix_suppliers_code` (unique) | Lead time & restock partner info |
+| `products` | 50 | `sku`, `name`, `category`, `unit_cost`, `selling_price`, `min_order_qty`, `min_stock_threshold`, `safety_stock`, `is_demo` | PK `id`; FK `supplier_id -> suppliers.id` | `ix_products_sku` (unique), `ix_products_category` | Master SKU catalog across all modules |
+| `inventory_records` | 56 | `aisle`, `rack`, `level`, `bin`, `quantity_on_hand`, `quantity_reserved`, `max_capacity`, `is_active` | PK `id`; FKs `warehouse_id`, `product_id` (nullable) | Unique `(warehouse_id, aisle, rack, level, bin)` | Rack coordinates & live stock counts |
+| `stock_movements` | 25 | `movement_type`, `quantity_delta`, `quantity_after`, `reference`, `notes` | PK `id`; FKs `warehouse_id`, `product_id`, `inventory_record_id` | 5 indexes (`warehouse_id`, `product_id`, `type`, `created_at`) | Immutable physical stock audit trail |
+| `demand_history` | 18,250 | `date`, `quantity`, `source` (`demo`/`csv_import`/`e2e_surge`) | PK `id`; FKs `warehouse_id`, `product_id` | `idx_demand_product_date` + single cols | Time-series input for Prophet/PyTorch/LightGBM |
+| `orders` | 12 | `order_number`, `direction`, `counterpart_name`, `status`, `priority`, `expected_date` | PK `id`; FKs `warehouse_id`, `supplier_id` | `ix_orders_order_number` (unique), status, direction | Inbound POs & outbound deliveries |
+| `order_items` | 18 | `quantity`, `unit_weight_kg` | PK `id`; FKs `order_id`, `product_id` | `ix_order_items_order_id` | Order line items & weights |
+| `shipments` | 12 | `shipment_number`, `carrier`, `dock_number`, `truck_code`, `total_cargo_qty`, `total_weight_kg`, `status`, `eta_date` | PK `id`; FK `order_id` (unique 1:1) | `ix_shipments_shipment_number` (unique) | 3D yard trucks, dock occupancy & ETA |
+| `forecast_model_runs` | 51 | `model_type`, `status`, `train_rows`, `test_rows`, `mae`, `rmse`, `wape`, `baseline_*`, `trend_direction`, `artifact_path` | PK `id`; FK `product_id` | `ix_forecast_model_runs_product_id`, `trained_at` | Prophet/GPU model metrics & `.joblib` pointers |
+| `forecast_points` | 3,060 | `date`, `kind` (`test_eval`/`forecast`), `actual`, `yhat`, `yhat_lower`, `yhat_upper`, `baseline_yhat` | PK `id`; FKs `run_id`, `product_id` | `idx_forecast_point_run_kind` | Cached evaluation & 30d forecasts |
+| `training_jobs` | 6 | `id` (`VARCHAR(40)`), `status`, `total_products`, `completed_products`, `failed_products`, `message` | PK `id` | `sqlite_autoindex_training_jobs_1` | Async background job polling |
+| `budget_periods` | 3 | `name`, `period_type`, `start_date`, `end_date`, `total_budget`, `currency`, `is_active` | PK `id`; none | `ix_budget_periods_id` | Monthly/custom SupplyFinance spend ceilings |
+| `financial_transactions` | 17 | `tx_type`, `status`, `amount`, `currency`, `category`, `reference`, `tx_date` | PK `id`; FKs `warehouse_id`, `product_id`, `order_id` (all nullable) | 4 indexes (`tx_date`, `tx_type`, `status`) | Committed POs, expenses & sales ledger |
+| `purchase_order_drafts` | 4 | `draft_number`, `quantity`, `unit_cost`, `total_cost`, `status`, `source`, `reason` | PK `id`; FKs `warehouse_id`, `product_id`, `supplier_id`, `approved_order_id` | `ix_purchase_order_drafts_draft_number` (unique) | MILP & SupplyFlow staged drafts |
+| `stock_transfer_requests` | 0 | `transfer_number`, `quantity`, `status`, `reason` | PK `id`; FKs `from_warehouse_id`, `to_warehouse_id`, `product_id` | `ix_stock_transfer_requests_transfer_number` | Rebalancing transfers (unused when 0) |
+| `risk_model_runs` | 2 | `model_type`, `status`, `train_rows`, `test_rows`, `precision`, `recall`, `f1`, `pr_auc`, `feature_importances_json` | PK `id`; none | `ix_risk_model_runs_id` | LightGBM run evaluation history |
+| `anomaly_model_runs` | 1 | `model_type`, `status`, `samples_evaluated`, `anomalies_flagged`, `precision`, `recall`, `f1` | PK `id`; none | `ix_anomaly_model_runs_id` | Isolation Forest benchmark metrics |
+| `anomaly_alerts` | 6 | `category`, `severity`, `anomaly_score`, `title`, `explanation`, `status`, `is_simulated` | PK `id`; FKs `warehouse_id`, `product_id` (nullable) | 4 indexes (`category`, `status`, `detected_at`) | Operational anomaly alerts UI |
+| `workflows` | 6 | `slug`, `name`, `template_key`, `is_active`, `schedule_cron`, `trigger_type`, `nodes_json`, `edges_json` | PK `id`; none | `ix_workflows_slug` (unique) | Persistent SupplyFlow DAG definitions |
+| `workflow_executions` | 2 | `trigger_source`, `idempotency_key`, `status`, `summary`, `context_json`, `error_message` | PK `id`; FK `workflow_id` | `workflow_id`, `status`, `idempotency_key` | Execution run records |
+| `workflow_node_logs` | 14 | `node_id`, `node_label`, `node_category`, `status`, `output_summary`, `output_json`, `duration_ms` | PK `id`; FK `execution_id` | `ix_workflow_node_logs_execution_id` | Per-node execution trace |
+| `approval_requests` | 2 | `approval_type`, `title`, `status`, `estimated_cost`, `payload_json`, `decided_at` | PK `id`; FK `workflow_execution_id` (nullable) | `ix_approval_requests_status` | Human approval gate queue |
+| `audit_logs` | 6 | `actor`, `action`, `entity_type`, `entity_id`, `summary`, `details_json`, `created_at` | PK `id`; none | `action`, `created_at` | Cross-system audit timeline |
+
+*(Count note: `24` physical SQLite tables total—20 operational/SupplyOS2 models plus `training_jobs`, `workflow_node_logs`, `approval_requests`, `audit_logs` counted individually in `sqlite_master`.)*
+
