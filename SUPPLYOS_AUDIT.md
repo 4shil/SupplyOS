@@ -454,3 +454,25 @@ SQLite operates in `WAL` mode with `PRAGMA foreign_keys=ON` (`database.py:11-16`
 
 *(Count note: `24` physical SQLite tables total—20 operational/SupplyOS2 models plus `training_jobs`, `workflow_node_logs`, `approval_requests`, `audit_logs` counted individually in `sqlite_master`.)*
 
+### 12.2 Entity-Relationship Diagram
+
+```mermaid
+erDiagram
+    WAREHOUSES ||--o{ INVENTORY_RECORDS : holds
+    SUPPLIERS ||--o{ PRODUCTS : supplies
+    PRODUCTS ||--o{ INVENTORY_RECORDS : stored_in
+    PRODUCTS ||--o{ DEMAND_HISTORY : records
+    PRODUCTS ||--o{ FORECAST_MODEL_RUNS : evaluated_by
+    FORECAST_MODEL_RUNS ||--o{ FORECAST_POINTS : caches
+    WAREHOUSES ||--o{ ORDERS : receives_or_ships
+    ORDERS ||--|| SHIPMENTS : tracked_by
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    PRODUCTS ||--o{ ORDER_ITEMS : ordered_in
+    ORDERS ||--o{ FINANCIAL_TRANSACTIONS : settles
+    WORKFLOWS ||--o{ WORKFLOW_EXECUTIONS : runs
+    WORKFLOW_EXECUTIONS ||--o{ WORKFLOW_NODE_LOGS : logs
+    WORKFLOW_EXECUTIONS ||--o{ APPROVAL_REQUESTS : pauses_at
+    PRODUCTS ||--o{ PURCHASE_ORDER_DRAFTS : drafts
+    ORDERS ||--o{ PURCHASE_ORDER_DRAFTS : converts_to
+```
+
