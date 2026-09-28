@@ -567,3 +567,29 @@ All measurements taken natively on Windows 11 (`python 3.12.14` CPU-only `.venv`
 
 ---
 
+## 17. Testing and Verification
+
+### 17.1 Automated `pytest` Suite Run
+- **Command:** `Set-Location "c:\Users\ashil\AI-Projects\SupplyOS\backend"; .venv\Scripts\pytest.exe -v`
+- **Result:** **`12 passed, 0 failed, 0 skipped`** (`13` deprecation warnings from `starlette.testclient`/`prophet` pandas `inplace` usage) in **`38.68s`** (isolated `test_db` fixture via `tests/conftest.py`).
+- **Passing Tests Observed:**
+  - `tests/test_api.py`: `test_api_endpoints_end_to_end`
+  - `tests/test_inventory_and_orders.py`: `test_seed_counts`, `test_product_crud_and_stock_adjustment`, `test_csv_export_and_import`, `test_order_delivery_updates_inventory_atomically`
+  - `tests/test_ml_engine.py`: `test_prophet_chronological_training_and_persistence`, `test_insufficient_data_produces_warning_not_fake_metrics`, `test_gpu_pytorch_forecaster_chronological_training` (**Note:** returns early cleanly if no external PyTorch executable is found)
+  - `tests/test_supplyos2.py`: `test_supply_finance_and_milp_optimizer`, `test_lightgbm_and_isolation_forest`, `test_workflow_validation_and_approval_execution`, `test_mandatory_11_step_e2e_scenario_and_copilot_tools`
+
+### 17.2 Isolated 12-Workflow Audit Verification Script (Temp SQLite DB)
+All 12 core audit scenarios executed against a fresh disposable temp SQLite database:
+1. **Product creation (`AUD-901`):** PASS (`id=51`, `23.7 ms`)
+2. **Stock receiving (`+25` units):** PASS (`40 -> 65`)
+3. **Customer order completion (`15` outbound units):** PASS (`status="delivered"`, `on_hand=50`, `available=50`)
+4. **Inventory synchronization:** PASS (`list_inventory_enriched` reflects exact post-delivery quantities)
+5. **Demand forecasting (Prophet on `ELEC-101`):** PASS (`status="trained"`, `WAPE=26.61%`, `1,259.7 ms`)
+6. **Stockout prediction (LightGBM):** PASS (`F1=0.927`, `PR-AUC=0.987`, `395.4 ms`)
+7. **Purchase recommendation (SciPy MILP @ `₹50,000`):** PASS (`3` items funded totaling `₹49,995.0`)
+8. **Budget modification (`₹95,000`):** PASS (`BudgetPeriod` persisted & active)
+9. **Financial transaction (`₹1,500`):** PASS (`tx=19`, committed+completed exceeded ₹95k -> `available_budget=0.0`)
+10. **Automation execution (`intelligent-replenishment`):** PASS (`completed`, `7` node logs)
+11. **AI Copilot (`"Optimize purchases using a budget of 50000"`):** PASS (`model_used="supplyos-controlled-tools"`, `proposed_action=True`)
+12. **Restart / Engine Persistence:** PASS (`AUD-901` and `95000.0` active budget verified from fresh `create_engine` + `Session`)
+
