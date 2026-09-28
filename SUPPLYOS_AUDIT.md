@@ -614,3 +614,21 @@ All 12 core audit scenarios executed against a fresh disposable temp SQLite data
 
 ---
 
+## 19. Prioritized Improvement Opportunities
+
+| Priority | Recommendation | User Impact | Academic Impact | Complexity | Dependencies & Notes |
+|---|---|---|---|---|---|
+| **P0 (Critical Bug)** | Cap `days_until_exhaustion` / validate `BudgetInput.total_budget <= 1e9` (`finance_service.py:158`, `routers/finance.py:24`) and wrap exhaustion date math safely | High (prevents total app crash) | Low | Trivial (`<1h`) | Zero external deps |
+| **P0 (Data Bug)** | Hydrate `unit_cost`, `selling_price`, `min_order_qty` when editing products (`InventoryPage.tsx:242-254`) and expose those fields in `/api/inventory` | High (prevents silent price corruption) | Low | Trivial (`<1h`) | Add fields to `list_inventory_enriched` |
+| **P0 (Data Integrity)** | Fix `seed_demo_database(force_reset=True)` & `/system/fresh-start` table cleanup order (`OrderItem`, `WorkflowNodeLog`, `BudgetPeriod`, etc.) and handle FK deletes on products (`models.py`) | High (clean resets & safe deletes) | Low | Small (`2h`) | Test with `PRAGMA foreign_keys=ON` |
+| **P1 (ML Rigor)** | Fix LightGBM train-serve skew on `historical_spike_rate` (`supply_brain.py:223`), and clearly label Isolation Forest synthetic benchmark metrics separately from live alerts in UI | Medium | **High** (eliminates ML critique in viva) | Small (`2–3h`) | Update `IntelligencePage.tsx` label + `supply_brain.py` |
+| **P1 (ML Authenticity)** | Record daily `InventorySnapshot` during seeding/operations so LightGBM can eventually train on genuine historical stock balances rather than synthetic coverage draws | Medium | **High** | Medium (`4–6h`) | Requires new `inventory_snapshots` table or backfilled stock simulation trace |
+| **P1 (Automation)** | Add lightweight Python `asyncio` scheduler task in FastAPI lifespan (or `APScheduler`) to fire active workflows matching `schedule_cron`, and fix `opt_recommend_transfers` to match same SKU across warehouses | High | Medium | Medium (`4–6h`) | Fix `workflow_engine.py:366-382` |
+| **P2 (Security & Concurrency)** | Add optional single-user PIN/bearer auth lock (especially when tunneled via Cloudflare), `hash`/env secret for Copilot key, global FastAPI JSON exception handler, and `Numeric(12,2)` for currency | High (if exposed remotely) | Low | Medium (`4–8h`) | Keep offline zero-login option for local dev if desired |
+| **P2 (UX & Perf)** | Add `dataVersion` refresh to `IntelligencePage.tsx`, debounce Finance budget numeric input, wire `/assign-location` UI modal in Inventory, and deduplicate `evaluate_inventory_risks` calls inside `/dashboard/overview` | Medium | Low | Small (`3h`) | Zero deps |
+| **P3 (Preserve / Do Not Over-Engineer)** | **Preserve** Prophet `fourier_order=2`, MILP optimizer, `@xyflow/react` approval gates, and instanced 3D scene (`2D List` fallback). **Avoid** adding Redis, Docker, Celery, multi-tenant RBAC, or live GPS telemetry. | High | High | — | Aligns with student-laptop scope |
+
+---
+
+## 20. Final Assessment
+
