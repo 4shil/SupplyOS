@@ -319,3 +319,30 @@ SupplyOS 2.0 implements a **tab-switched Single Page Application** on `/` (`App.
 
 ---
 
+## 9. Finance & Money Management Audit (`finance_service.py`, `routers/finance.py`, `FinancePage.tsx`)
+
+- **Capabilities Implemented:** `BudgetPeriod` management (`monthly`/`custom`, `INR`), separated expenditure tracking (`completed_expenditure` = settled `purchase_expense` + `operating_expense`, `committed_expenditure` = open `committed_po`), `sales_revenue` & `gross_profit`, live inventory valuation (cost + retail), product profitability margins, predictive 30d spend, `days_until_budget_exhaustion`, `overstock_capital_exposure`, `stockout_margin_at_risk`, MILP What-If optimizer, and transaction CSV import/export.
+- **Overspend Prevention & Real vs Heuristic Values:**
+  - **Approval Gate Protected (`workflow_engine.py:688-694`):** Approving staged `PurchaseOrderDraft` items explicitly checks `total_req <= available_budget` and raises `ValueError` if insufficient.
+  - **Direct Order Creation Bypass Gap (`order_service.py:65-79`):** Manual `POST /api/orders` (`inbound`) records a `committed_po` transaction **without** checking whether `available_budget` covers the cost, allowing manual POs to push budget negative (`available_budget` clamped via `max(0.0, ...)`).
+  - **Gross Profit Calculation Gap (`finance_service.py:105-113`):** Period `gross_profit` uses a **current unit cost ratio heuristic** (`amount * (prod.unit_cost / prod.selling_price)`, or `0.65` if `product_id` is null on manual CSV/revenue rows), not historical FIFO/WAC purchase ledger matching.
+  - **Floating-Point Currency Storage:** Monetary fields (`amount`, `total_budget`, `unit_cost`, `selling_price`) use IEEE 754 `Float` rounded with `round(..., 2)` instead of fixed-precision `Numeric/DECIMAL` or integer paise.
+  - **Critical Live Bug (`finance_service.py:158`):** `date.today() + timedelta(days=int(round(days_until_exhaustion)))` crashes with unhandled `OverflowError` on very large budgets / tiny daily spend rates (`1.819e12` currently in DB -> HTTP 500 across Finance/Overview/Optimizer/Copilot/Simulator).
+
+---
+
+## 10. Automation & Workflow Audit (`workflow_engine.py`, `routers/workflows.py`, `AutomationsPage.tsx`)
+
+- **Architecture:** Safe, declarative 28-node engine (`VALID_NODE_TYPES` across `triggers` [6], `intelligence` [5], `logic` [5], `optimization` [4], `actions` [5], `approval` [3]). Zero `eval()`, zero arbitrary JS/Python execution. Prebuilt with **6 templates**: `intelligent-replenishment`, `budget-guardian`, `inventory-watchdog`, `supplier-intelligence`, `overstock-prevention`, `daily-warehouse-briefing`.
+- **Graph Validation & Execution Engine:**
+  - `validate_workflow_graph` enforces >=1 node, unique IDs, supported node types, >=1 trigger node, valid edge endpoints, and acyclicity via **Kahn's topological sort**.
+  - `execute_workflow` supports `idempotency_key` deduplication, per-node 2-attempt retry wrapper, conditional branching via `_branch` (`"true"`/`"false"`), `waiting_approval` checkpoint pausing, `WorkflowNodeLog` persistence (duration ms + JSON summary), and failure rollback.
+- **Visual Editor (`AutomationsPage.tsx`):** Interactive `@xyflow/react` canvas (`v13.1.0`) with custom `SupplyFlowNode` cards (`224px` width, 2-row wrapped template layout), drag/click node palette, `Auto-Arrange`, JSON config editor, duplicate, save, execute, and approval decision UI.
+- **Audit Findings / Gaps:**
+  1. **No Live Cron Scheduler Implemented:** Templates declare `schedule_cron` (`"0 8 * * *"`, `"*/30 * * * *"`), and Copilot drafts `"0 7 * * *"`, **but no APScheduler / asyncio loop / background cron thread exists anywhere in `backend/app/`**. Scheduled workflows only execute when manually triggered or via API calls (`POST /api/workflows/{id}/execute`).
+  2. **Pausing Skips Downstream Branches Permanently (`workflow_engine.py:615-616`):** Hitting `paused_for_approval = True` immediately `break`s the BFS loop; approving later marks the approval node and execution `"completed"`, rather than resuming downstream post-approval nodes if a user builds nodes *after* an approval block.
+  3. **Unused API Controls:** `/workflows/{id}/toggle` and `/workflows/executions/{id}/cancel` exist in FastAPI (`workflows.py:165-190`) without frontend buttons.
+
+
+---
+
