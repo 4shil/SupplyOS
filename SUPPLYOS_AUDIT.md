@@ -79,3 +79,22 @@ SupplyOS/
         └── scene/ (WarehouseScene.tsx, geometry.ts, InstancedParts.tsx, layout.ts, StrategyCamera.tsx)
 ```
 
+### 2.2 Stack, Installed Versions & Attribution
+
+| Layer | Technology / Library | Declared Constraint | Observed Installed Version |
+|---|---|---|---|
+| **Frontend Core** | React + React DOM | `^19.0.0` | `react@19.0.0`, TypeScript `^5.7.2`, Vite `^6.0.11` |
+| **3D Engine** | Three.js + React Three Fiber + Drei | `three@^0.180.0`, `@react-three/fiber@^9.0.0`, `@react-three/drei@^10.0.0`, `three-stdlib@^2.36.0` | Installed via pnpm (`three-vendor` chunk `1,096.71 KB` raw / `312.49 KB` gzip) |
+| **Workflow Graph UI** | React Flow (`@xyflow/react`) | `^13.1.0` | `@xyflow/react@13.1.0` |
+| **State & Icons** | Zustand + Lucide React | `zustand@^5.0.3`, `lucide-react@^0.475.0` | Installed via pnpm |
+| **Backend API** | FastAPI + Uvicorn + Pydantic | `fastapi>=0.115.0`, `uvicorn>=0.32.0`, `pydantic>=2.10.0` | `fastapi==0.168.0`, `uvicorn==0.56.0`, `pydantic==2.14.4`, `pydantic-settings==2.16.4` |
+| **Database** | SQLite (WAL + FK PRAGMA) + SQLAlchemy | `sqlalchemy>=2.0.36` | `sqlalchemy==2.1.10` |
+| **ML & Optimization** | Prophet, LightGBM, scikit-learn, SciPy, Pandas, NumPy, Joblib | `prophet>=1.1.6`, `lightgbm>=4.5.0`, `scikit-learn>=1.5.2`, `scipy>=1.14.0` | `prophet==1.6.0`, `lightgbm==4.7.0`, `scikit-learn==1.10.0`, `scipy==1.18.1`, `pandas==3.1.2`, `numpy==2.5.5`, `joblib==1.6.0` |
+| **Optional GPU ML** | PyTorch (external system interpreter probe) | Not in `requirements.txt` | `torch=NOT_INSTALLED` inside `backend/.venv` (discovered externally via PATH if present) |
+| **HTTP / Testing** | HTTPX + Pytest | `httpx>=0.28.0`, `pytest>=8.3.3` | `httpx==0.29.0`, `pytest==9.2.0` |
+
+**Upstream Repositories & Code Reuse (`ATTRIBUTION.md`):**
+- `kengcc/3D-Warehouse-Dashboard` (unlicensed upstream): Conceptual visual & 3D inspiration (isometric orthographic strategy camera, low-poly instanced warehouse geometry, dark slate + amber palette, demand-based frameloop). Zero verbatim code copied; Three.js scene and 6-mode backend bindings built independently.
+- `tanisheesh/LogiTrack` (GNU GPL v3.0): Conceptual reference for Prophet forecasting, MAE/RMSE/WAPE evaluation, and SQLite inventory schema. Zero GPL code copied to preserve MIT licensing cleanly.
+- Independently created: SupplyOS backend API, SQLite schema, SupplyFinance, SupplyBrain (LightGBM, Isolation Forest, SciPy MILP, PyTorch worker), SupplyFlow DAG engine + React Flow UI, AI Copilot, and simulator.
+
