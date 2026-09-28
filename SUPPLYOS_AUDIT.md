@@ -476,3 +476,25 @@ erDiagram
     ORDERS ||--o{ PURCHASE_ORDER_DRAFTS : converts_to
 ```
 
+### 12.3 Schema & Migration Weaknesses
+1. **Incomplete Manual Migration (`database.py:23-33`):** Only patches missing `selling_price` and `min_order_qty` onto `products` via `ALTER TABLE`. No Alembic migrations exist; future schema edits require manual migrations or DB resets.
+2. **`fresh-start` Foreign Key Deletion Hazard (`routers/system.py:178-203`):** Deletes `Order` before `OrderItem` (Wait: ORM cascades on `Order.items` do NOT trigger cleanly when using bulk `db.query(Order).delete()`, which issues raw SQL `DELETE FROM orders`!) With `PRAGMA foreign_keys=ON` enabled, bulk `db.query(tbl).delete()` on `Order` fails if `OrderItem` rows weren't deleted first (`OrderItem` appears *omitted* from the deletion tuple in `fresh-start` line 179–200, and `WorkflowNodeLog`/`ForecastPoint` rely on cascade that bulk SQL `DELETE` bypasses!).
+3. **Float Financial Precision & Check Constraints:** `amount` and `total_budget` use IEEE 754 `FLOAT` instead of fixed decimal (`Numeric(12,2)`), and DB lacks `CHECK (quantity_on_hand >= 0)` or `CHECK (amount > 0)` constraints.
+4. **Persistence Across Restarts:** Confirmed working—SQLite WAL commits survive restarts cleanly (verified via two independent SQLAlchemy engines in our isolated test script).
+
+---
+
+## 13. Dataset & Demonstration Data Audit (`backend/app/seed.py`)
+
+- **Origin & Reproducibility:** 100% deterministic synthetic generator seeded via `np.random.default_rng(42)` inside `seed_demo_database()`. Clearly labeled via `is_demo` column and `Demo Environment` UI pill.
+- **Volume & Composition:**
+  - `3` warehouses (`WH-SGP` Singapore, `WH-MUM` Mumbai West, `WH-SHA` Shah Alam Regional; total `37,000` unit capacity).
+  - `6` suppliers (lead times `4–12` days, reliability `91.8%–98.1%`).
+  - `50` products across `5` categories (`electronics` [12], `industrial` [12], `appliances` [10], `consumer` [10], `cold_chain` [6]), with `selling_price` generated cleanly as `1.38×–1.65× unit_cost`.
+  - `18,250` `DemandHistory` rows (`365` daily rows × `50` SKUs, zero missing dates/NaNs). Demand signal combines base daily Poisson draws modulated by sinusoidal annual phase (`±25%`), weekday/weekend factors (`1.15` vs `0.65`), and 5 trend buckets (increasing `+35%`, mild decrease `-18%`, stable `+4%`).
+  - **Engineered Inventory Regimes (`seed.py:211-228`):** `6` critical red stockouts (`<2d`), `7` yellow approaching shortages (`~7.5d`), `7` blue excess (`435–485` units / >85% rack), `30` healthy green, plus `6` grey inactive `Rack 4` slots (`56` slots total).
+  - **Orders & Anomalies:** `12` orders (`6` inbound, `6` outbound), `17` financial transactions (including `1.95×` batch cost spike on `products[4]`), and `25` movements (including `-145` write-off spike `AUDIT-SPIKE-01` on `products[9]`).
+- **Realism & Limitations:** Smooth sinusoidal + Poisson curves are clean and realistic enough for benchmarking seasonal Prophet vs weekday Moving-Average baselines; however, real business datasets exhibit holiday spikes, stockout-censored zero sales, and multi-warehouse demand splits per SKU (each demo product sits in only 1 warehouse). Also note `/demo/e2e-scenario` mutates the live DB (`ELEC-101` last 5 days overwritten + stock dropped `<=28` + active budget reset to keep `~₹25,000` remaining), whereas `/simulate` runs cleanly without DB writes.
+
+---
+
