@@ -202,3 +202,29 @@ SupplyOS 2.0 implements a **tab-switched Single Page Application** on `/` (`App.
 
 ---
 
+## 5. 3D Warehouse Audit
+
+- **Rendering Engine & Architecture (`WarehouseScene.tsx`, `InstancedParts.tsx`, `geometry.ts`, `layout.ts`):**
+  - Uses **Three.js `0.180.0`** via **`@react-three/fiber@9.0.0`** (`OrthographicCamera`, `<Canvas frameloop="demand" dpr={[1, 1.5]} />`) and **`@react-three/drei`** (`<Grid />`, `<MapControls />`).
+  - Batched instancing in `InstancedParts.tsx`: parts are grouped by `(kind, emissive, castShadow)` (`geometry.ts:206-215`) into shared `<instancedMesh>` draw calls with cached `Matrix4` transform buffers, drastically reducing WebGL draw calls on integrated GPUs.
+- **Warehouse Layout & Geometry:**
+  - Multi-warehouse campus lays sites out horizontally along `+X` every `180` scene units (`idx * 180` in `WarehouseScene.tsx:172`).
+  - Each site (`54×44` slab, `6` loading bays on `DOCK_Z`, Aisles `A–D`, Racks `1–4`, Levels `1–3`) dynamically renders steel rack uprights, shelf decks, status-colored front beams, emissive rack-top beacons, palletized cartons (`1..4` cartons scaled by `ceil(quantity_on_hand / 110)`), and yard trucks bound to active loading dock orders (`loading`, `in_transit`, `scheduled`).
+- **Camera Controls (`StrategyCamera.tsx`):**
+  - Locked orthographic top-isometric strategy perspective (`enableRotate={false}`, offset `[52, 52, 52]`), left/right mouse pan + touch pan, middle/scroll dolly (`minZoom >= 7`, `maxZoom >= 34`), smooth 1.0s cubic-eased camera flight between warehouses, and `prefers-reduced-motion` support.
+- **Interaction & Live Synchronization:**
+  - Raycasting on instanced geometry (`onSelect(key)`) identifies `site:`, `rack:`, `dock:`, and `truck:` keys (`WarehousePage.tsx:127-142`). Switching warehouse, recording stock adjustments, completing deliveries, or running the E2E scenario increments Zustand's `dataVersion` (`supplyStore.ts`), triggering `fetchScene()` and updating rack beams/beacons/cartons live.
+- **Color Coding & 6 AI Modes (`geometry.ts:31-68`, `WarehousePage.tsx:8-69`):**
+  1. `current_inventory`: Backend-assigned `rack_color` (`green`, `yellow`, `red`, `blue`, `grey`).
+  2. `predicted_shortages`: Driven by LightGBM `stockout_probability` (`>=65%` red, `30–64%` yellow, `<30%` green).
+  3. `overstock_risk`: Excess capacity/coverage (`blue`) vs balanced (`green`).
+  4. `demand_intensity`: Sum of 30d historical demand (`>=550` red, `>=300` yellow, `<300` blue).
+  5. `inventory_value`: INR stock cost (`>=75,000` blue, `>=25,000` green, `<25,000` yellow).
+  6. `recommended_movements`: Total recommended reorder (`>=120` red, `>0` yellow, excess `blue`, else `green`).
+- **Performance Optimizations & Rendering Limitations:**
+  - Static shadow caching (`gl.shadowMap.autoUpdate = false`, only updated on camera pan in `CampusLight.useFrame`), `frameloop="demand"`, and `dpr={[1, 1.5]}`.
+  - **Limitations:** `layout.ts` hardcodes warehouse footprint & aisle coordinates (`A–D`, Racks `1–4`, 6 docks), so dynamically creating a 5th aisle (`E`) or `rack > 4` overlaps geometry boundaries or fails rack lookup cleanly (`assign_rack` accepts any char without layout validation); `StrategyCamera` disables rotation (`enableRotate={false}`), limiting rear inspection angles; `three-vendor` bundle is `1,096.71 KB` (`312.49 KB` gzip), though lazy-loaded only when visiting `Warehouse`.
+- **Verdict:** The 3D warehouse is a **genuinely functional operational interface**, not merely decorative: every rack color reflects live inventory/LightGBM/valuation data, and clicking any rack directly triggers real stock edits (`+ Add` / `- Remove`) and pre-filled purchase orders (`Order N`).
+
+---
+
