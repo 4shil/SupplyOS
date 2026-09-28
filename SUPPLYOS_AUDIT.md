@@ -346,3 +346,76 @@ SupplyOS 2.0 implements a **tab-switched Single Page Application** on `/` (`App.
 
 ---
 
+## 11. Backend & API Audit
+
+All **52 routes** observed from `app.openapi()` in `backend/app/main.py`:
+
+| Method | Route | Purpose | Key Parameters / Body | DB / ML Deps | Frontend Consumer | Status / Issues |
+|---|---|---|---|---|---|---|
+| `GET` | `/api/health` | Service health check | None | None | External / tunnel checks | Functional (`44ms`) |
+| `GET` | `/api/dashboard/overview` | Overview briefing payload + auto-refresh check | `?warehouse_id` | SQLite + Risk + Prophet + LightGBM + Finance | `OverviewPage.tsx` | **Broken (`500`) under live extreme budget** (`OverflowError`); triggers bg ML refresh if `>24h` stale |
+| `GET` | `/api/warehouses` | List warehouses & capacity % | None | SQLite `Warehouse`, `InventoryRecord` | `InventoryPage`, `QuickActionModals` | Functional |
+| `GET` | `/api/warehouses/scene` | 3D warehouse racks, docks, trucks, risks & values | None | SQLite + Risk + LightGBM + Demand | `supplyStore.ts` (`WarehousePage`) | Functional (`147ms`, `56.9 KB` payload) |
+| `GET` | `/api/warehouses/{id}/racks/{aisle}/{rack}` | Single rack detail lookup | Path params | SQLite + Risk + Demand | **None (unused)** | Functional; duplicate of `/scene` subset |
+| `GET` | `/api/inventory` | Filtered inventory list | `?warehouse_id&category&status_color&search` | SQLite + `evaluate_inventory_risks` | `InventoryPage`, `QuickActionModals` | Functional (`82ms`) |
+| `GET` | `/api/inventory/suppliers` | List suppliers | None | SQLite `Supplier` | `InventoryPage` | Functional |
+| `POST` | `/api/inventory/products` | Create product + initial rack slot | JSON `ProductCreate` | SQLite write | `InventoryPage` | Functional (`23.7ms`) |
+| `PATCH` | `/api/inventory/products/{id}` | Partial update product | Path `product_id`, JSON `ProductUpdate` | SQLite write | `InventoryPage` | Functional API; **frontend Edit bug resets cost/price/MOQ** |
+| `DELETE` | `/api/inventory/products/{id}` | Delete product & cascades | Path `product_id` | SQLite delete | `InventoryPage` | **FK failure hazard** if SKU exists in `OrderItem` or `PurchaseOrderDraft` |
+| `POST` | `/api/inventory/products/{id}/adjust` | Add/remove stock delta | Path `product_id`, JSON `StockAdjustmentRequest` | SQLite write + `StockMovement` | `QuickActionModals` | Functional |
+| `POST` | `/api/inventory/products/{id}/assign-location` | Reassign SKU rack coordinates | Path `product_id`, JSON `LocationAssignRequest` | SQLite write | **None (unused in UI)** | Functional API; no UI button |
+| `GET` | `/api/inventory/movements` | Stock movement audit ledger | `?warehouse_id&product_id&limit` | SQLite `StockMovement` | `InventoryPage` | Functional |
+| `GET` | `/api/inventory/export.csv` | Export inventory CSV | None | SQLite read | `InventoryPage` | Functional |
+| `POST` | `/api/inventory/import.csv` | Bulk upsert products/inventory CSV | `UploadFile` | SQLite write | `InventoryPage`, `OnboardingModal` | Functional |
+| `GET` | `/api/orders` | List orders & shipments | `?warehouse_id&direction&status` | SQLite `Order`, `Shipment` | `InventoryPage` | Functional (`34ms`) |
+| `POST` | `/api/orders` | Create inbound/outbound order & reserve/commit | JSON `OrderCreate` | SQLite write + `FinancialTransaction` | `QuickActionModals` | Functional; does not enforce budget ceiling on inbound |
+| `PATCH` | `/api/orders/{id}/status` | Transition status (`delivered` updates stock & finance) | Path `order_id`, JSON `OrderStatusUpdate` | SQLite atomic write | `OverviewPage`, `InventoryPage` | Functional |
+| `GET` | `/api/orders/report` | Aggregate cargo qty, weight & counts | `?warehouse_id` | SQLite read | **None (unused in UI)** | Functional |
+| `GET` | `/api/finance/overview` | Budget, P&L, valuation & predictive spend | `?warehouse_id` | SQLite + Risk Engine | `FinancePage` | **Broken (`500` on OverflowError)** (`~52ms` when valid) |
+| `POST` | `/api/finance/budget` | Create new active `BudgetPeriod` | JSON `BudgetInput` | SQLite write + `AuditLog` | `FinancePage` | Functional; **lacks upper-bound validation** (`gt=0` only) |
+| `GET` | `/api/finance/transactions` | Financial transaction history | `?tx_type&limit` | SQLite read | `FinancePage` | Functional |
+| `POST` | `/api/finance/transactions` | Record manual expense/revenue | JSON `TransactionInput` | SQLite write | `FinancePage` | Functional |
+| `GET` | `/api/finance/profitability` | Per-SKU margins & retail values | None | SQLite read | `FinancePage` | Functional |
+| `GET` | `/api/finance/po-drafts` | List SupplyFlow staged PO drafts | `?status` | SQLite `PurchaseOrderDraft` | `InventoryPage` | Functional |
+| `GET` | `/api/finance/export.csv` | Export financial ledger CSV | None | SQLite read | `FinancePage` | Functional |
+| `POST` | `/api/finance/import.csv` | Import financial transactions CSV | `UploadFile` | SQLite write | `FinancePage` | Functional |
+| `GET` | `/api/ml/overview` | Dataset stats + per-SKU Prophet/GPU summary + jobs | None | SQLite + HW probe | `IntelligencePage` | Functional (`20ms`) |
+| `POST` | `/api/ml/train` | Queue async Prophet or PyTorch GPU training job | JSON `TrainRequest`, `BackgroundTasks` | SQLite + `.joblib`/`.pt` + `BackgroundTasks` | `IntelligencePage` | Functional (Prophet); GPU requires global PyTorch |
+| `GET` | `/api/ml/jobs/{job_id}` | Poll background training progress | Path `job_id` | SQLite `TrainingJob` | `IntelligencePage` | Functional |
+| `GET` | `/api/ml/products/{id}/forecast` | Cached forecast points & metrics | Path `product_id` | SQLite `ForecastModelRun`, `ForecastPoint` | `IntelligencePage` | Functional |
+| `GET` | `/api/ml/products/{id}/history` | Last 15 training runs for SKU | Path `product_id` | SQLite `ForecastModelRun` | **None (unused in UI)** | Functional |
+| `GET` | `/api/ml/risks` | Inventory risks + LightGBM probabilities | `?warehouse_id` | SQLite + LightGBM | **None (unused in UI)** | Functional |
+| `GET` | `/api/ml/forecast-winners` | Count SKUs where Prophet beats Baseline | None | SQLite read | `IntelligencePage` | Functional |
+| `POST` | `/api/ml/risk/train` | Train LightGBM stockout classifier synchronously | None | SQLite + LightGBM `.joblib` | `IntelligencePage` | Functional |
+| `GET` | `/api/ml/risk/summary` | Latest LightGBM run metrics & feature weights | None | SQLite `RiskModelRun` | `IntelligencePage` | Functional |
+| `POST` | `/api/ml/anomalies/scan` | Run Isolation Forest scan & synthetic benchmark | None | SQLite + IsolationForest | `IntelligencePage` | Functional (`benchmark` is synthetic) |
+| `GET` | `/api/ml/anomalies` | List alerts + latest benchmark run | `?status` | SQLite `AnomalyAlert` | `IntelligencePage` | Functional |
+| `POST` | `/api/ml/anomalies/{id}/resolve` | Set alert status (`reviewed`/`dismissed`) | Path `alert_id`, `?status` | SQLite write | `IntelligencePage` | Functional |
+| `GET` | `/api/ml/optimize` | SciPy MILP budget purchasing optimization | `?budget_limit&warehouse_id` | Finance + LightGBM + SciPy MILP | `FinancePage`, `IntelligencePage` | **Broken (`500` via `get_financial_overview` OverflowError)** (`~58ms` when valid) |
+| `POST` | `/api/ml/demand/import.csv` | Upload custom daily demand CSV | `UploadFile`, `?replace_existing` | SQLite `DemandHistory` | `IntelligencePage` | Functional |
+| `GET` / `PUT` `/api/copilot/config` | Read/save masked LLM endpoint, model, API key | JSON config | `copilot_config.json` | `IntelligencePage` | Functional (**plaintext storage**) |
+| `POST` | `/api/copilot/query` | Ask SupplyOS Copilot / controlled tools | JSON `{question, warehouse_id}` | Context JSON + Tools + Optional `httpx` | `CopilotDrawer` | Calls `get_financial_overview` (inherits `500` on OverflowError) |
+| `GET` | `/api/workflows/node-catalog` | Return 28 safe node schemas | None | Constant dict | `AutomationsPage` | Functional |
+| `GET` / `POST` | `/api/workflows` | List / create validated workflow DAG | JSON `WorkflowSaveIn` | SQLite `Workflow` | `AutomationsPage` | Functional (`19ms`) |
+| `PUT` | `/api/workflows/{id}` | Validate & update workflow DAG | Path `workflow_id`, `WorkflowSaveIn` | SQLite write | `AutomationsPage` | Functional |
+| `POST` | `/api/workflows/{id}/duplicate` | Clone workflow | Path `workflow_id` | SQLite write | `AutomationsPage` | Functional |
+| `POST` | `/api/workflows/{id}/toggle` | Toggle `is_active` boolean | Path `workflow_id` | SQLite write | **None (unused in UI)** | Functional |
+| `POST` | `/api/workflows/{id}/execute` | Run workflow DAG & stage approvals | Path `workflow_id`, `WorkflowExecuteIn` | All engines + SQLite | `AutomationsPage`, `FinancePage`, `Copilot` | Functional (blocking synchronous request) |
+| `GET` | `/api/workflows/executions` | List execution histories + node logs | `?workflow_id&limit` | SQLite `WorkflowExecution` | `AutomationsPage` | Functional |
+| `POST` | `/api/workflows/executions/{id}/cancel` | Cancel running/waiting execution | Path `execution_id` | SQLite write | **None (unused in UI)** | Functional |
+| `GET` | `/api/workflows/approvals` | List manager approval requests | `?status` | SQLite `ApprovalRequest` | `AutomationsPage` | Functional |
+| `POST` | `/api/workflows/approvals/{id}/decide` | Approve or reject staged plan | Path `approval_id`, JSON `{approve}` | Orders + Finance + Transfers + Workflow | `OverviewPage`, `AutomationsPage` | Functional atomic execution |
+| `GET` | `/api/system/status` | Init status, demo flag, trained count, HW | None | SQLite + `@lru_cache` probe | `supplyStore.ts` | Functional |
+| `GET` | `/api/system/diagnostics` | DB table counts, sizes, model artifacts | None | SQLite + OS `stat()` | `IntelligencePage` | Functional (`19ms`) |
+| `POST` | `/api/system/onboarding/warehouse` | Create custom warehouse during onboarding | JSON `WarehouseCreateSimple` | SQLite write | `OnboardingModal` | Functional |
+| `POST` | `/api/system/demo/load` | Reset/seed demo data & train background ML | `?reset` | SQLite + `BackgroundTasks` | `OnboardingModal` | **Partial reset bug** (`seed.py:92-106`) |
+| `POST` | `/api/system/fresh-start` | Delete all rows across 20 tables | None | SQLite delete | `OnboardingModal` | **FK deletion order hazard** (deletes `WorkflowExecution` before `WorkflowNodeLog`, `Order` before `OrderItem`) |
+| `POST` | `/api/system/simulate` | Non-mutating 5-scenario disruption preview | JSON `ScenarioInput` | Finance + Risk + MILP | `IntelligencePage` | Functional (inherits `500` on `get_financial_overview`) |
+| `POST` | `/api/system/demo/e2e-scenario` | Execute live 11-step E2E scenario Steps 1–8 | None | Demand + Prophet + LGBM + IsoForest + Flow + Finance | `IntelligencePage` | Functional (`~2.5s`) |
+
+**Cross-Cutting API Observations:**
+- **Authentication / Authorization:** Zero authentication, session middleware, RBAC, or CSRF tokens across all 52 endpoints. CORS restricts origins (`localhost:5173`, `127.0.0.1:5173`, `4173`) in dev, while static `/` serves single-origin without origin checks. Exposing via Cloudflare Quick Tunnel exposes unauthenticated write/delete/API-config endpoints publicly.
+- **Background Tasks & Concurrency:** Prophet training (`/ml/train`, `/system/demo/load`, `/dashboard/overview`) uses FastAPI `BackgroundTasks` (in-process threadpool); however, **workflow execution** (`POST /workflows/{id}/execute`) and **LightGBM training** (`POST /ml/risk/train`) execute synchronously inside request threads. Unhandled Python exceptions (like `OverflowError`) leak generic `500 Internal Server Error` without a global exception handler.
+
+---
+
