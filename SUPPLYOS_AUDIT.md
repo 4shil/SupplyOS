@@ -498,3 +498,36 @@ erDiagram
 
 ---
 
+## 14. Decision-Making Architecture
+
+| Operational Decision | True Engine Mechanism | Classification | Source File & Line |
+|---|---|---|---|
+| **3D Rack Health Color (`current_inventory`)** | `coverage_days <= lead_time` + `min_stock_threshold` + `85%` capacity | Statistical forecast + Business rules + Thresholds | `risk_engine.py:18-51` |
+| **3D Rack Shortages Mode** | `max(stockout_probability >= 65% / >= 30%)` | **Trained LightGBM** (hybridized with `rack_color`) | `geometry.ts:37-42` |
+| **Predicted 7d / 30d Demand** | `sum(ForecastPoint.yhat[:7/:30])` (or 30d hist avg if untrained) | **Trained ML (Prophet)** + Fallback heuristic | `risk_engine.py:140-150` |
+| **Stockout Risk Probability** | `LGBMClassifier.predict_proba` (or `1 - cov/(2*lead_time)` fallback) | **Trained ML (on synthetic stock labels)** | `supply_brain.py:214-233` |
+| **Replenishment Quantity (`recommended_qty`)** | `round(avg_daily*21) + safety_stock + avg_daily*lead_time - (available + incoming)` | Forecast-driven heuristic rule | `risk_engine.py:179-182` |
+| **Budget-Constrained Purchase Plan** | Maximize `sum(margin * (1 + 4*prob) * q_i)` s.t. budget, MOQ, capacity | **SciPy HiGHS MILP (ML-weighted OR)** | `optimizer_engine.py:46-140` |
+| **Supplier Selection** | Fixed 1:1 `product.supplier_id` foreign key | Manual DB assignment | `models.py:56` |
+| **Warehouse Transfer Plan** | First `"blue"` SKU -> first `"red"/"yellow"` SKU if warehouses differ (`qty=10..30`) | **Simple Rule Heuristic** (does NOT check matching SKU!) | `workflow_engine.py:366-382` |
+| **Anomaly Alerts** | `IsolationForest(contamination=0.10)` OR hard z-score/ratio rules (`z>=2.6`, `mv>=2.2`, `pr>=1.45`) | **Hybrid Unsupervised ML + Rules** | `supply_brain.py:302-310` |
+
+*(Important Finding at row 8 above: Look at `opt_recommend_transfers` in `workflow_engine.py:370-380`: it picks `blue_items[0]` from warehouse A and `red_items[0]` from warehouse B and proposes transferring **`src["product_id"]` (the overstocked SKU!) to warehouse B**, even though warehouse B has a shortage of a DIFFERENT SKU `dst["product_id"]`!)*
+
+```mermaid
+flowchart TD
+    DATA["SQLite Operational State\n(Inventory, Orders, Demand, Budget)"] --> PROPHET["Prophet Forecaster\n(30d Forecast + Trend)"]
+    DATA --> LGBM["LightGBM Classifier\n(Stockout Probabilities)"]
+    DATA --> ISO["Isolation Forest\n(Operational Anomalies)"]
+    PROPHET --> RISK["Risk Engine\n(Coverage, Thresholds, Desired Qty)"]
+    LGBM & RISK & DATA --> MILP["SciPy MILP Optimizer\n(Budget & Margin Allocation)"]
+    MILP & ISO & DATA --> FLOW["SupplyFlow DAG Engine\n(Rules, Branching, PO Drafts)"]
+    FLOW --> GATE["Human Approval Gate\n(Approve / Reject)"]
+    GATE -- Approve --> EXEC["Atomic SQLite Writes\n(Inbound Orders, Committed Budget, Stock, Audit)"]
+```
+
+**System Classification Verdict:** SupplyOS genuinely **observes, predicts, mathematically decides, stages proposals, and executes upon explicit human approval** — going substantially beyond passive CRUD dashboards, despite localized heuristic spots (transfers, order-level COGS, LightGBM synthetic training stock).
+
+
+---
+
