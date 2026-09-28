@@ -144,3 +144,28 @@ flowchart LR
 
 ---
 
+## 3. Complete Feature Inventory
+
+| Feature | Classification | Data Origin | Depends on ML? | Primary Source Files | Notes / Evidence |
+|---|---|---|---|---|---|
+| **Product, SKU & Category CRUD** | **Fully functional** (1 edit bug) | Real / Seed SQLite | No | `InventoryPage.tsx`, `inventory_service.py` | Verified CRUD & SQLite persistence; `Edit` modal bug omits cost/price/MOQ defaults (`InventoryPage.tsx:242-254`). |
+| **Stock Adjustments & Audit Trail** | **Fully functional** | Real / Seed SQLite | No | `QuickActionModals.tsx`, `inventory_service.py:180-232` | Verified transactional `InventoryRecord` + `StockMovement` creation. |
+| **Rack & Warehouse Location Assignment** | **Partially functional** | Real / Seed SQLite | No | `inventory_service.py:234-264`, `routers/inventory.py:94-104` | Backend endpoint works; no dedicated UI control to move an existing SKU to a new rack (`assign-location` unused in frontend). |
+| **CSV Import/Export (Inventory, Demand, Finance)** | **Fully functional** | User CSV / SQLite | Optional | `inventory_service.py`, `finance_service.py`, `routers/ml.py:326-379` | Verified working endpoints and test assertions (`test_csv_export_and_import`). |
+| **Inbound/Outbound Orders & Cargo Tracking** | **Fully functional** | Real / Seed SQLite | No | `order_service.py`, `InventoryPage.tsx` | Atomic outbound stock reservation, cargo weight tracking, delivery ledger & stock updates verified. |
+| **6-Mode 3D Warehouse Twin & 2D List** | **Fully functional** | Live SQLite + ML | **Yes** | `WarehousePage.tsx`, `WarehouseScene.tsx`, `geometry.ts`, `routers/warehouses.py` | Instanced R3F rendering; 5-color health & ML risk/value/demand modes; verified in Chromium WebGL. |
+| **Prophet Time-Series Forecasting + Baseline** | **Fully functional** | Synthetic 12m + CSV | **Yes (Core ML)** | `forecaster.py`, `routers/ml.py` | Chronological holdout split (`335/30`), MAE/RMSE/WAPE, `.joblib` artifacts, background training jobs. |
+| **PyTorch Neural Forecaster (GPU)** | **Partially functional** | Synthetic 12m + CSV | **Yes (Core ML)** | `gpu_forecaster.py`, `gpu_worker.py` | Clean architectural implementation, but `torch` is **not** in `backend/.venv`; fails over unless global CUDA `python` exists on PATH. |
+| **LightGBM Stockout Risk Classifier** | **Partially functional** | Real demand + **Synthetic stock** | **Yes (Core ML)** | `supply_brain.py:43-235` | Trains real `LGBMClassifier` with chronological split (`F1=0.927`), but stock states/labels during training are synthesized in-memory (`cycle_coverage_days`) rather than historical stock snapshots. |
+| **Isolation Forest Anomaly Scanner** | **Partially functional** | Live ops + **Synthetic bench** | **Yes (Core ML)** | `supply_brain.py:237-385` | Fits live `IsolationForest` on operational z-scores/ratios, **but** reported Precision/Recall/F1 (`0.923`) measure a hardcoded synthetic Gaussian testbed, not real labelled alerts. |
+| **SciPy MILP Budget Optimizer** | **Fully functional** | Live forecasts + Budget | **Yes (ML + OR)** | `optimizer_engine.py`, `FinancePage.tsx` | Genuine `scipy.optimize.milp` (HiGHS) maximizing risk-weighted margin subject to budget, MOQ, and rack capacity. |
+| **SupplyFinance Ledger & Overview** | **Broken under extreme budget** (otherwise functional) | Seed / Live SQLite | **Yes (predictive)** | `finance_service.py`, `FinancePage.tsx` | Works normally for typical budgets, **crashes with HTTP `500 OverflowError`** at `finance_service.py:158` when large budgets overflow Python `date.max`. |
+| **SupplyFlow Graph Editor & Execution Engine** | **Partially functional** | Live SQLite | **Yes** | `AutomationsPage.tsx`, `workflow_engine.py` | Real `@xyflow/react` UI, Kahn DAG validation, conditional branching, retries, node logs, and manager approval checkpoints; however `schedule_cron` has **no runtime scheduler**. |
+| **Human Approval Queue (`ApprovalRequest`)** | **Fully functional** | Live SQLite | Consumes MILP/Flow | `workflow_engine.py:652-775`, `OverviewPage.tsx`, `AutomationsPage.tsx` | Prevents unauthorized PO spend/transfers; atomically creates orders and budget commits on `Approve`. |
+| **AI Copilot Drawer** | **Fully functional** | Grounded JSON context | Calls MILP/Brain | `CopilotDrawer.tsx`, `copilot_service.py` | Offline controlled tools + grounded local fallback + optional external OpenAI endpoint; requires confirmation before mutations. |
+| **Isolated Scenario Simulator & 11-Step E2E Demo** | **Fully functional** | Live DB / In-Memory | **Yes** | `routers/system.py:206-355`, `IntelligencePage.tsx` | `/simulate` verified non-mutating; `/demo/e2e-scenario` runs live Prophet/LightGBM/IsolationForest/MILP/SupplyFlow Steps 1–8. |
+| **Warehouse Stock Transfers** | **Partially functional** | SupplyFlow generated | Rule/MILP heuristic | `workflow_engine.py:365-435, 716-745` | Schema & workflow execution exist; zero UI/API support for manual transfers outside `Overstock Prevention` automation (`stock_transfer_requests` rows = `0`). |
+| **Workflow Cancellation & Toggle UI** | **Partially functional** (Backend only) | Live SQLite | No | `routers/workflows.py:165-190` | `/cancel` and `/toggle` endpoints exist cleanly in FastAPI; neither is wired into `AutomationsPage.tsx`. |
+
+---
+
