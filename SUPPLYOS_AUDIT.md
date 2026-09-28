@@ -300,3 +300,22 @@ SupplyOS 2.0 implements a **tab-switched Single Page Application** on `/` (`App.
 
 ---
 
+## 8. Inventory & Logistics Audit
+
+- **Entities & Propagation (`inventory_service.py`, `order_service.py`):**
+  - `Product` (SKU unique index, category, `unit_weight_kg`, `unit_cost`, `selling_price`, `min_order_qty`, `min_stock_threshold`, `safety_stock`, FK `supplier_id`) <-> `InventoryRecord` (unique constraint per `(warehouse_id, aisle, rack, level, bin)`, `quantity_on_hand`, `quantity_reserved`, `max_capacity`, `is_active`).
+  - Manual stock changes (`adjust_stock`) check `next_qty >= 0`, update `InventoryRecord`, and insert `StockMovement` in one SQLite commit. Deleting a product (`delete_product`) cascades to remove `InventoryRecord`, `StockMovement`, `DemandHistory`, `ForecastModelRun`, and `ForecastPoint`.
+- **Order, Cargo & Financial Transaction Traces (`order_service.py`):**
+  - **Trace A — Inbound Purchase Order:**
+    1. `create_order_with_shipment` inserts `Order(direction="inbound", status="pending")`, `OrderItem` rows (`unit_weight_kg`), `Shipment` (`total_cargo_qty`, `total_weight_kg`, `dock_number`, `truck_code`), and—if `total_purchase_cost > 0`—a `FinancialTransaction(tx_type="committed_po", status="committed")` plus an `AuditLog` in **one atomic commit**.
+    2. `update_order_status(status="delivered")` atomically transitions the `committed_po` transaction to `purchase_expense` (`status="completed"`), increments `InventoryRecord.quantity_on_hand` (or creates a default slot `D4-L1B1`), sets `Shipment.status="delivered"`, logs `StockMovement(movement_type="inbound")`, and logs `AuditLog`.
+  - **Trace B — Outbound Customer Order:**
+    1. Creation validates `(quantity_on_hand - quantity_reserved) >= requested`, increments `InventoryRecord.quantity_reserved`, creates `Order` + `Shipment`, and commits atomically (reserving stock immediately across Dashboard/3D Warehouse).
+    2. Cancellation releases `quantity_reserved`; marking `delivered` decrements both `quantity_on_hand` and `quantity_reserved`, writes `StockMovement(outbound)`, and inserts `FinancialTransaction(tx_type="sales_revenue", status="completed")` per line item using `qty * product.selling_price`.
+- **Audit Gaps Identified:**
+  - *Duplicate Product Cost Update Bug (`InventoryPage.tsx:242-254`):* Product editing resets cost/price/MOQ to component defaults if unopened.
+  - *Delete Product Foreign Key Hazard (`models.py`):* `Product` cascades `inventory_records`, `stock_movements`, `demand_history`, `forecast_runs`, **but** `OrderItem.product_id` (`nullable=False`, no cascade), `PurchaseOrderDraft.product_id`, `StockTransferRequest.product_id`, `FinancialTransaction.product_id`, and `AnomalyAlert.product_id` lack `ON DELETE CASCADE`/`SET NULL` -> deleting a seeded product that appears in an `OrderItem` or `PurchaseOrderDraft` will fail with SQLite `FOREIGN KEY constraint failed`!
+  - *Concurrency / Race Condition (`order_service.py:40-52`):* Two simultaneous outbound requests in SQLite can read the same `available` balance before commit unless serialized by SQLite write locks (SQLite `BEGIN IMMEDIATE` is not explicitly invoked prior to the initial `SELECT`).
+
+---
+
