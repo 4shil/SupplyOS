@@ -274,3 +274,29 @@ SupplyOS 2.0 implements a **tab-switched Single Page Application** on `/` (`App.
   - **Constraints:** Total spend `<= available_budget`, semi-continuous MOQ gating (`moq_i * z_i <= q_i <= min(recommended_qty_i, free_capacity_i) * z_i`).
 - **Strength:** Genuinely consumes both Prophet-driven reorder targets and LightGBM `stockout_probability` weights to outperform naive sequential threshold buying under tight budgets (e.g., `₹49,995` spent across `3` high-risk SKUs on a `₹50,000` budget).
 
+### 6.2 End-to-End ML Operational Trace & AI Removal Test
+
+- **Operational Loop:** `DemandHistory` -> `forecaster.train_product_model` (Prophet `.joblib` + cached `ForecastPoint`) + `supply_brain.train_lightgbm_risk_model` (`LGBMClassifier`) -> `risk_engine.evaluate_inventory_risks` (coverage, `rack_color`, reorder qty) + `supply_brain.predict_stockout_probabilities` -> consumed by **3D Warehouse** (`/scene` rack colors + risk % badges), **Overview** (`Recommended Actions`), **SupplyFinance** (`expected_30d_purchase_cost`, `stockout_margin_at_risk`), **Optimizer Engine** (MILP weights), **SupplyFlow** (`Intelligent Replenishment`, `Budget Guardian`), and **Copilot** (`build_grounded_context`).
+- **AI Removal Test (Disabling Prophet, LightGBM & Isolation Forest):**
+  - *Stops Working / Degrades:* All forecasted charts & uncertainty bands disappear (`ForecastLineChart` shows empty/untrained banner); **LightGBM & Isolation Forest UI alerts** go empty; SupplyFlow `intel_detect_anomalies` produces zero alerts; **MILP risk urgency differentiation** collapses to deterministic coverage heuristics (`forecast_coverage_fallback`); **Core Value Proposition** ("AI-driven predictive warehouse OS") is severely diminished, reverting to a deterministic rule-based reorder calculator.
+  - *Continues Unchanged:* Product CRUD, stock adjustments, CSV I/O, inbound/outbound order tracking, financial ledger, 3D scene rendering (falling back cleanly to 30-day average demand heuristics marked explicitly `heuristic_historical_average (model not trained)`), and manual workflows.
+- **External LLM API Removal Test:** Zero operational impact (`100%` of forecasting, risk classification, anomaly scanning, MILP budgeting, workflow execution, 3D warehouse updates, and Copilot's 4 controlled tools + local grounded explainer continue working offline with no API key).
+
+---
+
+## 7. AI Assistant Audit (`CopilotDrawer.tsx`, `copilot_service.py`, `routers/copilot.py`)
+
+- **Provider & Credential Storage (`copilot_service.py:17-67`):** Stores `api_endpoint` (default `https://api.openai.com/v1/chat/completions`), `model` (`gpt-4o-mini`), and `api_key` in **plaintext JSON** (`backend/data/copilot_config.json`, currently `api_key: ""`). Returns masked preview (`sk-1...abcd`) on `GET /api/copilot/config`. No secrets are exposed to frontend or logged in this audit.
+- **Context Retrieval (`build_grounded_context`, lines 70–157):** Pulls live evaluated risks, LightGBM probabilities, financial overview, top 10 critical/approaching shortages, top 10 restock recommendations, increasing-trend Prophet outputs, excess items, and open anomaly alerts into a JSON payload injected into the OpenAI `system_prompt` (`temperature=0.2, max_tokens=600`) with strict grounding instructions (`"ONLY cite SKUs, numbers, and metrics present in the JSON context"`).
+- **Controlled Tools (`_run_controlled_tool_if_matched`, lines 160–260):** Intercepts 4 specific user intents *before* calling any external LLM:
+  1. *Budget MILP Optimization* (`"optimize ... budget / ₹..."`): Regex-extracts budget number (`50,000`) -> runs `optimize_purchasing_plan` -> returns formatted Markdown + `proposed_action` (`type: "run_replenishment_workflow"`).
+  2. *Draft Workflow* (`"create/draft automation/workflow"`): Builds 6-node `"Morning Shortage & Budget Check"` DAG JSON -> returns preview + `proposed_action` (`type: "save_workflow_draft"`).
+  3. *Anomaly Activity* (`"unusual/anomaly/spike"`): Reads or runs `run_anomaly_detection`.
+  4. *Expense Reduction* (`"reduce expense/cost/spend"`): Reads `overstock_capital_exposure` and overstocked SKUs.
+- **Permissions, Failures & Conversation State:**
+  - Consequential actions never auto-execute in `ask_copilot`; UI displays a confirmation button (`Stage PO Drafts...` / `Confirm & Save Workflow`).
+  - If external HTTP call fails (`httpx` timeout `25s` or HTTP error), catches exception and silently returns `_local_grounded_answer(question, ctx)` with notice.
+  - **Weaknesses:** Tool matching relies on brittle English substring keywords (`"optimize"` + `"budget"`), external LLM mode bypasses controlled tools (no OpenAI function-calling schema), and chat turns are single-shot stateless (`conversation history` is neither stored in DB nor forwarded in `messages[]`).
+
+---
+
