@@ -531,3 +531,21 @@ flowchart TD
 
 ---
 
+## 15. Performance and Hardware Requirements
+
+All measurements taken natively on Windows 11 (`python 3.12.14` CPU-only `.venv`, Vite 6 production build served by Uvicorn `0.56.0`):
+
+| Metric | Observed Measurement / Value | Source / Condition |
+|---|---|---|
+| **Frontend Bundle Size (`frontend/dist`)** | Total `~1,587 KB` uncompressed JS/CSS (`three-vendor` `1,096.71 KB` / `312.49 KB` gzip, `AutomationsPage` `266.45 KB` + `14.85 KB` CSS, core entry `index` `50.81 KB` + `10.08 KB` CSS) | Observed Vite `dist` directory (`pnpm run build`: `6.68s`) |
+| **Storage Footprint** | SQLite `supplyos.db` `4,428 KB` (`+6.4 MB` WAL); `53` persisted `.joblib`/model artifacts = `1,110.9 KB` (`~1.1 MB`) | Measured via PowerShell `Get-ChildItem` |
+| **Backend Process RAM** | Uvicorn parent `6.4 MB` WS; worker Python process `107.4 MB` WorkingSet (`935.2 MB` PrivateMemory virtual peak during ML imports/runs) | Measured via `Get-Process` on live Uvicorn |
+| **Prophet CPU Training Speed** | Full 50 SKUs (`18,250` rows, holdout + refit): **`18.4s`** (`~0.37s/SKU` batch); single SKU `ELEC-101` in isolated audit: **`1,259.7 ms`** | Measured live in `init_demo.py` & audit script |
+| **LightGBM Risk Classifier Training** | **`395.4 ms`** (`100+` sliding windows, 80/20 split + full refit) | Measured in isolated audit script |
+| **SQLite + API Response Latency** | `/api/health`: `44ms`; `/api/ml/overview`: `20ms`; `/api/workflows`: `19ms`; `/api/system/diagnostics`: `19ms`; `/api/orders`: `34ms`; `/api/finance/overview` (normal): `52ms`; `/api/ml/optimize`: `58ms`; `/api/inventory`: `82ms`; `/api/warehouses/scene`: `147ms` (`56.9 KB`) | Measured sequentially against `http://127.0.0.1:8000` (prior to/around OverflowError check) |
+| **3D Scene Efficiency** | Batched `<instancedMesh>` (`InstancedParts.tsx`), `<Canvas frameloop="demand" dpr={[1, 1.5]}>`, static shadow map caching (`gl.shadowMap.autoUpdate = false`), plus optional lightweight **2D List** fallback | Source-verified in `WarehouseScene.tsx` |
+| **4 GB / 8 GB Laptop Suitability** | **Well-suited on 8 GB** (~`107 MB` backend RSS + cached `frameloop="demand"` 3D UI). **Acceptable on 4 GB** if avoiding simultaneous Prophet retraining (`~300–500 MB` brief Stan peak) alongside heavy Chrome tabs; lazy chunk splitting prevents loading Three.js or React Flow unless those tabs open. | Estimated from measured process footprint & Vite chunk split |
+| **GPU Dependencies** | **None required.** Prophet, LightGBM, Isolation Forest, and SciPy HiGHS run 100% on CPU. Optional CUDA acceleration activates only if external PyTorch runtime is discovered on PATH (`gpu_forecaster.py`). | Observed (`torch=NOT_INSTALLED` in `.venv`) |
+
+---
+
