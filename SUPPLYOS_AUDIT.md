@@ -549,3 +549,21 @@ All measurements taken natively on Windows 11 (`python 3.12.14` CPU-only `.venv`
 
 ---
 
+## 16. Code Quality and Reliability
+
+- **Architecture & Modularity:** Clean separation between FastAPI routers (`backend/app/routers/*`), domain services (`backend/app/services/*`), ORM models (`models.py`), and React Zustand store + lazy-loaded route pages (`frontend/src/*`).
+- **Observed Code Quality Strengths:**
+  - Consistent use of SQLAlchemy context-managed sessions (`get_db`), parameterized ORM queries (no raw SQL string interpolation anywhere), and Pydantic v2 payload validation on request bodies.
+  - Explicit separation of local deterministic inference from external LLM formatting.
+- **High-Priority Issues & Technical Debt (Exact References):**
+  1. **Unhandled Date Overflow (`backend/app/services/finance_service.py:158`):** `date.today() + timedelta(days=int(round(days_until_exhaustion)))` crashes the entire process endpoint response with `500 OverflowError` when budget is large (`BudgetInput.total_budget` has `gt=0` with no upper cap in `routers/finance.py:24`).
+  2. **Broken Edit Hydration (`frontend/src/pages/InventoryPage.tsx:242-254`):** Clicking `Edit` does not copy `unit_cost`, `selling_price`, or `min_order_qty` (nor are they included in `/api/inventory` `InventoryItem` response cleanly without looking up profitability), silently resetting product prices when edited!
+  3. **FK Delete Failure on Products (`backend/app/models.py` + `inventory_service.py:172-177`) & `fresh-start` (`routers/system.py:178-203`):** `PRAGMA foreign_keys=ON` blocks deleting any product referenced in `order_items` or `purchase_order_drafts`, and `fresh-start` calls bulk `db.query(Order).delete()` before removing `OrderItem` (omitted from tuple!).
+  4. **Warehouse Transfer Logic Bug (`backend/app/services/workflow_engine.py:365-382`):** `opt_recommend_transfers` pairs the first `"blue"` SKU with the first `"red"` SKU across warehouses and schedules moving the `"blue"` SKU even when the shortages are for a different product ID.
+  5. **UI Component Monoliths & Tight Coupling:** `AutomationsPage.tsx` (`686` lines), `FinancePage.tsx` (`497` lines), `IntelligencePage.tsx` (`491` lines), and `workflow_engine.py` (`719` lines) mix state/modals/forms in single files.
+  6. **Duplication & Serialization Consistency:** `evaluate_inventory_risks(db)` runs redundantly inside multiple endpoints per page load (e.g., `/dashboard/overview` calls `predict_stockout_probabilities` AND `get_financial_overview`, which calls `evaluate_inventory_risks` a second time; `/api/warehouses/scene` runs a `func.sum(DemandHistory)` + risks every poll). `frontend/src/pages/IntelligencePage.tsx:88-90` omits `dataVersion` from its initial `useEffect`, leaving stale ML counts if returning from Inventory/Overview.
+  7. **Configuration & Security:** Zero authentication across all write endpoints; OpenAI API key stored unencrypted in `backend/data/copilot_config.json`; FastAPI dev CORS list omits tunnel domains unless served single-origin on port `8000`.
+  8. **Dead / Unused Assets & Code:** `api/orders/report`, `api/inventory/products/{id}/assign-location`, `api/ml/risks`, `api/ml/products/{id}/history`, `api/workflows/{id}/toggle`, `api/workflows/executions/{id}/cancel`, and `api/warehouses/{id}/racks/{aisle}/{rack}` have no frontend callers. Also `stock_transfer_requests` is effectively unreachable manually.
+
+---
+
