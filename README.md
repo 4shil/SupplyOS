@@ -75,3 +75,16 @@ pnpm run build
 
 ---
 
+## Verification & Measured Checks (SupplyOS 3.0)
+
+```powershell
+# Backend automated test suite (25 tests across Phases 1–4, ML, Finance, Orders, Workflows, Autopilot)
+cd backend; .venv\Scripts\pytest.exe -v
+# Latest result: 25 passed in 50.58s
+
+# Frontend strict typecheck & production build
+cd frontend; pnpm run build
+# Latest result: tsc --noEmit && vite build -> 2,185 modules transformed, built in 5.65s
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ML_EVALUATION.md](docs/ML_EVALUATION.md), [docs/DATASET.md](docs/DATASET.md), [docs/USER_GUIDE.md](docs/USER_GUIDE.md), and [docs/UI_REFERENCE.md](docs/UI_REFERENCE.md) for complete documentation.
