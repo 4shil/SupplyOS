@@ -39,3 +39,39 @@ Designed for **ordinary warehouse teams and shop owners** with plain-language da
 
 ---
 
+## Security & Reliability Guardrails (SupplyOS 3.0)
+
+- **Remote Tunnel Protection:** Loopback access (`127.0.0.1` / `localhost`) stays friction-free for local development while proxied or remote requests (`cf-connecting-ip`, `x-forwarded-host`, non-loopback hosts, or `SUPPLYOS_AUTH_REQUIRED=true`) require passcode authentication backed by HMAC-SHA256 cookies (`/api/auth/status|login|logout`).
+- **Encrypted Copilot Credentials:** External LLM API keys are encrypted on disk (`enc:v1:`) inside `backend/data/copilot_config.json` rather than stored in plaintext.
+
+---
+
+## Quick Start (Windows)
+
+### One-Click Startup
+Double-click `start.bat` or run in PowerShell:
+```powershell
+.\start.ps1
+```
+
+### Manual Setup (Production / Integrated Mode)
+
+#### 1. Backend (Python 3.12 + FastAPI)
+```powershell
+cd backend
+uv venv --python 3.12 .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+.venv\Scripts\python.exe init_demo.py --reset --train-ml --model prophet
+.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000
+```
+
+#### 2. Frontend (React 19 + TypeScript + Three.js + React Flow)
+```powershell
+cd frontend
+pnpm install
+pnpm run build
+# Served automatically at http://127.0.0.1:8000/ alongside /api/* and /docs
+```
+
+---
+
