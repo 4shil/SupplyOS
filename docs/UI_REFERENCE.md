@@ -77,3 +77,23 @@ Full-viewport flex container (`100dvh`, `overflow: hidden`):
 
 ---
 
+### Page 3 — `Inventory` ([InventoryPage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/InventoryPage.tsx))
+**Sub-Tabbed Control Surface inside `.page-scroll`:**
+1. **Top Navigation & CSV Bar (`.panel`):**
+   - Left sub-tabs: **`Products (N)`**, **`Orders & Cargo (N)`**, **`AI PO Drafts (N)`**, **`Suppliers & History`**.
+   - Right tools: **`Export CSV`**, **`Import CSV`** (hidden file input styled as `.btn-sm`), and primary **`+ New Product`** (or **`+ New Order`** on the Orders tab).
+2. **`Products` Sub-tab:**
+   - **Filter Strip:** Full-flex search input + warehouse dropdown + status dropdown (`Running Out`, `Low Soon`, `Healthy`, `Overstocked`).
+   - **Product Table (`.table-wrap`):** Rows showing Product/SKU/category, Warehouse & Aisle/Shelf, Available qty, Supplier & lead time, color badge, and 4 inline actions (**`+ Add`**, **`- Remove`**, **`Edit`**, **`Delete`**).
+3. **`Orders & Cargo` Sub-tab:**
+   - Order table showing `inbound`/`outbound` badge, counterpart/city, cargo qty + kg weight + item summary, warehouse, expected date, delivery badge (`Waiting`, `Confirmed`, `On the Way`, `Delivered`), and **`Mark Received` / `Mark Delivered`** confirmation modal trigger.
+4. **`AI PO Drafts` Sub-tab:**
+   - Panel header with **`Go to Approvals`** button + 7-column table (`Draft #`, `Product`, `Warehouse`, `Qty`, `Total Cost`, `Status`, `Reason`).
+5. **`Suppliers & History` Sub-tab (`.grid-2`):**
+   - Left card: **Suppliers** table (`Supplier`, `Country`, `Lead Time`, `Reliability %`).
+   - Right card: **Recent Stock Movements** table (green `+` / red `-` delta values + reference).
+6. **Product Add/Edit & Confirmation Modals (`.modal-backdrop` -> `.modal-card`):**
+   - `.form-grid` (2-column form inputs) with collapsible **`Optional shelf & threshold settings`** (MOQ, low-stock threshold).
+
+---
+
