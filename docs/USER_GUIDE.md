@@ -104,3 +104,30 @@ Centralized product, logistics, PO draft, and supplier administration across **4
 
 ---
 
+## Page 4: Finance ([FinancePage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/FinancePage.tsx))
+
+**SupplyFinance** connects operational purchasing budgets directly to predictive ML and optimization across **4 sub-tabs**:
+
+1. **Top Controls**
+   - **`Edit Monthly Budget`** — Configure the active purchasing budget name and total INR (`₹`) ceiling.
+   - **`+ Record Expense / Sale`** — Manually add an `Operating Expense`, `Purchase Expense`, or `Sales Revenue` entry to the financial ledger.
+
+2. **`Financial Overview` Sub-tab**
+   - **5 KPI Cards:** Active Budget, Available Funds (% utilized), Committed POs vs Completed Spend, Sales Revenue vs Gross Profit, and Inventory Cost Valuation (+ Retail Value).
+   - **Predictive Financial Intelligence (SupplyBrain):** Forecasts 30-day purchase cost vs available funds, alerts on predicted shortfalls, estimates **Budget Exhaustion Date** (safely clamped `<= 3,650d`), calculates **Overstock Capital Tied Up**, and quantifies **Margin at Risk from Stockouts**.
+   - **Actual vs Committed vs Predicted Spend Bars + Cashflow Chart:** Visual progress bars plus an interactive SVG **`Settled Spend, Committed POs & Sales Revenue Over Time`** chart distinguishing completed outlays, committed POs, and realized sales revenue.
+
+3. **`Budget Optimizer & What-If` Sub-tab**
+   - Interactive slider + number input + **`Reset to Live Budget`** button backed live by `scipy.optimize.milp` (HiGHS solver).
+   - **KPIs + Visual Budget Allocation:** Optimized Spend & Remaining Cash, Expected Profit Protected (`₹`), **MILP vs Fixed Threshold Coverage (%)**, Deferred SKUs, and a proportional **Prioritized Budget Allocation Chart**.
+   - **Controlled 60-Day 3-Strategy Purchasing Backtest:** Compares *Conventional Fixed-Threshold*, *Forecast-Based (No Budget MILP)*, and *ML-Informed MILP Optimization* over identical budgets (`stockout_events`, `unmet_demand_units`, `inventory_availability_pct`, `total_purchasing_spend`, `simulated_realized_profit`).
+   - **Side-by-Side Tables & Staging:** *Prioritized Purchases* vs *Deferred Purchases*, plus **`Prepare Approved Drafts via SupplyFlow`** button.
+
+4. **`Ledger` Sub-tab**
+   - Chronological transaction history (`tx_date`, type, committed/completed status, `+`/`-` INR amount, reference, description) plus **`Export CSV`** and **`Import CSV`**.
+
+5. **`Product Margins` Sub-tab**
+   - Per-SKU unit purchase cost, selling price, unit profit margin (`₹` and `%`), stock units on hand, cost valuation, and retail valuation.
+
+---
+
