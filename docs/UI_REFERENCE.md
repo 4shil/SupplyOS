@@ -97,3 +97,30 @@ Full-viewport flex container (`100dvh`, `overflow: hidden`):
 
 ---
 
+### Page 4 — `Finance` ([FinancePage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/FinancePage.tsx))
+**Operational Finance & Interactive MILP Simulator inside `.page-scroll`:**
+1. **Top Sub-Tab & Budget Bar (`.panel`):**
+   - Sub-tabs: **`Financial Overview`**, **`Budget Optimizer & What-If`**, **`Ledger (N)`**, **`Product Margins`**.
+   - Right CTAs: **`Edit Monthly Budget`** modal trigger and **`+ Record Expense / Sale`** primary modal trigger.
+2. **`Financial Overview` Sub-tab:**
+   - **5-KPI Strip (`.kpi-row`)** + **2-Column Analytics (`.grid-2`)** + interactive full-width **`FinanceCashflowChart`** (`Settled Expenditure`, `Committed Orders`, `Sales Revenue` over time with hover tooltip).
+3. **`Budget Optimizer & What-If` Sub-tab:**
+   - Interactive slider/numeric cap + **`BudgetAllocationChart`** + **Controlled 3-Strategy Backtest Table** + side-by-side *Prioritized Purchases* / *Deferred Purchases* tables.
+4. **`Ledger` Sub-tab:** Toolbar with CSV Export/Import + 6-column transaction table (`Date`, `Type`, `Status`, green `+` / white `-` amount, `Reference`, `Description`).
+5. **`Product Margins` Sub-tab:** 7-column valuation table (`SKU / Product`, `Cost Price`, `Selling Price`, green `Unit Margin`, `Stock Units`, `Cost Value`, `Retail Value`).
+
+---
+
+## 5. Page 5 — `Automations` ([AutomationsPage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/AutomationsPage.tsx))
+
+**Autopilot & SupplyFlow `@xyflow/react` Visual Automation Center inside `.page-scroll`:**
+1. **Top Sub-Tab Bar (`.panel`):** **`Autopilot Control`**, **`Workflows (N)`**, **`Approvals (N)`**, **`Visual Flow Editor`**, plus **`+ New Workflow`**.
+2. **`Autopilot Control` Sub-tab:** `.switch-pill` ON/OFF toggle, 3 plain-language goal cards, Cycle Budget & Interval inputs, provenance/confidence/fallback strip, and `.task-card` decision feed with **`Approve` / `Reject` / `Dismiss`**.
+3. **`Workflows` & `Approvals` Sub-tabs:** Toggle switches, execution history with **`Pause` / `Resume` / `Cancel` / `Inspect`**, and human approval cards.
+4. **`Visual Flow Editor` Sub-tab:**
+   - **Toolbar:** Palette/Inspector collapse buttons, Zoom **`Fit` & `Focus`**, **`Arrange`**, **`Save`**, **`Duplicate`**, **`Execute`**, and **Fullscreen Canvas** (`.supplyflow-editor-fullscreen`).
+   - **3-Pane Editor Grid (`.supplyflow-editor-grid`):** Collapsible left Node Palette, center `@xyflow/react` canvas with icon-based `SupplyFlowNode` cards (`244px`) & condition-colored edges, and right **Contextual Inspector** (structured form inputs for nodes and edge branch conditions; no raw JSON editor).
+   - **Interactive Execution Timeline:** Displays beneath the canvas with live **`Pause` / `Resume` / `Cancel`** actions.
+
+---
+
