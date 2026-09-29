@@ -131,3 +131,26 @@ Centralized product, logistics, PO draft, and supplier administration across **4
 
 ---
 
+## Page 5: Automations ([AutomationsPage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/AutomationsPage.tsx))
+
+**SupplyOS Autopilot & SupplyFlow Visual Automation Center** across **4 sub-tabs**:
+
+1. **`Autopilot Control` Sub-tab**
+   - **1-Click Policy Switch + Plain-Language Objectives:** Enable/disable continuous monitoring, pick between *Prevent Stockouts First*, *Balance Stock & Cash*, or *Protect Cash & Cut Overstock*, set `Max Budget per Cycle (₹)` and `Check Interval (minutes)`, **`Save Policy`**, or **`Run Autopilot Now`**.
+   - Shows live **Model Provenance**, **Confidence %**, and **ML + MILP Active vs Formula Fallback** indicator, plus the **Autopilot Decision Feed** with inline **`Approve` / `Reject` / `Dismiss`** controls.
+
+2. **`Workflows` Sub-tab**
+   - Shows all persistent workflows with active switches (`api.toggleWorkflow`), cron schedule badges, last run status summaries, **`Run Now`**, and **`Open in Visual Editor`**.
+   - **Recent Execution History:** Live audit table with **`Pause`**, **`Resume`**, **`Cancel`**, and **`Inspect`** controls.
+
+3. **`Approvals` Sub-tab**
+   - Central queue of paused approval checkpoints showing financial commitment estimates (`₹`) and **`Approve & Execute` / `Reject`** controls (approving automatically resumes downstream workflow nodes).
+
+4. **`Visual Flow Editor` Sub-tab (`@xyflow/react`)**
+   - **Toolbar:** Collapsible Palette & Inspector buttons, Workflow switcher, name editor, Zoom **`Fit`** & **`Focus`**, **`Arrange`**, **`Save`**, **`Duplicate`**, **`Execute`**, and **Fullscreen Canvas (`Maximize2`)**.
+   - **Icon-Based Graph Nodes & Conditional Edges:** Color-coded status badges (`completed`, `waiting_approval`, `paused`, `cancelled`, `failed`) with condition-colored animated edges (`Yes` green / `No` red / default amber).
+   - **Contextual Graphical Inspector (No Raw JSON):** Visual dropdowns and numeric controls for schedule presets, risk probability thresholds, `if/else` metric comparisons, product color filters, budget overrides, and edge branch conditions.
+   - **Execution Timeline:** Step-by-step table beneath the canvas with **`Pause` / `Resume` / `Cancel`** buttons and click-to-highlight node inspection.
+
+---
+
