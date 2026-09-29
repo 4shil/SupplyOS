@@ -632,3 +632,21 @@ All 12 core audit scenarios executed against a fresh disposable temp SQLite data
 
 ## 20. Final Assessment
 
+### 20.1 Evidence-Based Rubric Scores (`0–10`)
+
+| Dimension | Score | Evidence-Based Justification |
+|---|---:|---|
+| **UI Visual Quality** | **8.5 / 10** | Cohesive dark industrial slate + amber design system (`index.css`), crisp 3D isometric warehouse (`02_warehouse_3d_scene.png`), clean 2-row SupplyFlow React Flow canvas (`09_automations_supplyflow_editor.png`), and clean Markdown Copilot bubbles (`14_ai_copilot_drawer.png`). |
+| **UX Simplicity** | **7.5 / 10** | Strong plain-language Overview & Rack inspector translations (`"This product may run out in..."`) and 2-click templates; loses points for hidden `Edit` pricing bug, missing mobile footer `<=760px`, and lack of URL routing/undo for deletes. |
+| **Functional Completeness** | **7.5 / 10** | Almost every workflow works end to end across SQLite, 3D scene, MILP, SupplyFlow, and Copilot, penalized heavily by the live `OverflowError` 500 crash (`finance_service.py:158`), absent cron daemon, and broken `fresh-start`/reset table ordering. |
+| **ML Depth** | **6.5 / 10** | Genuine Prophet chronological split + tuned yearly harmonics + baseline comparison (`41/50` wins), optional PyTorch residual net (`gpu_worker.py`), LightGBM, and Isolation Forest—penalized because LightGBM trains on synthetic stock states and Isolation Forest F1 evaluates a synthetic Gaussian dataset. |
+| **ML Integration** | **8.5 / 10** | ML outputs actively flow into 3D rack risk/color modes, financial shortfall forecasts, SciPy MILP optimization weights, workflow branching conditions, PO drafts, and Copilot tools rather than sitting isolated in static charts. |
+| **Automation Capability** | **7.5 / 10** | Real `@xyflow/react` visual graph editor with Kahn DAG validation, conditional branching, retries, logs, and mandatory human approval checkpoints cleanly committing POs; loses points for unimplemented background `schedule_cron` execution and cross-SKU transfer bug. |
+| **Financial Intelligence** | **7.0 / 10** | Clear separation of committed POs vs completed spend, valuation, predictive exhaustion & stockout margin at risk, CSV ledger I/O, and HiGHS MILP budget optimizer—penalized by live `OverflowError` bug, unvalidated direct-order overspending, and current-ratio COGS heuristic. |
+| **Originality** | **8.5 / 10** | Rare and compelling synthesis of an instanced 3D warehouse digital twin, mathematical MILP budgeting, ML forecasting, and an n8n-style visual DAG engine with approval gates built locally on SQLite. |
+| **Real-World Usefulness** | **7.0 / 10** | Immediately usable conceptually for small warehouses once P0 bugs (`OverflowError`, edit hydration, FK deletes, optional auth lock) are resolved and live stock history accumulates cleanly. |
+| **Code Quality** | **7.0 / 10** | Clean service/router split, parameterized ORM, good Pydantic validation on endpoints; dragged down by `680–720` line frontend/workflow monoliths, duplicate `evaluate_inventory_risks` passes, incomplete `force_reset`, and unauthenticated routes. |
+| **Performance** | **8.5 / 10** | Lightweight (`107 MB` backend WS, `19–147 ms` healthy REST endpoints, `18.4s` 50-SKU Prophet retrain, `395 ms` LightGBM, instanced 3D rendering on demand, code-split frontend chunks). |
+| **Academic Relevance** | **8.5 / 10** | Ideal BCA final-year Data Science showcase featuring proper chronological train-test splitting, multiple model families + Operations Research comparison (`MILP vs Fixed Threshold`), and explicit missing-data guards. |
+| **Presentation Readiness** | **8.0 / 10** | Dedicated 11-step E2E demo button, isolated simulator, clean screenshots, architecture/ML docs—needs the P0 live `OverflowError` bug cleared before live defense/demo. |
+
