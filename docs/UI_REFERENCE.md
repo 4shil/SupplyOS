@@ -47,3 +47,33 @@ Full-viewport flex container (`100dvh`, `overflow: hidden`):
 
 ---
 
+## 3. Page-by-Page UI Breakdown
+
+### Page 1 — `Overview` ([OverviewPage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/OverviewPage.tsx))
+**Human-First Daily Task Inbox inside `.page-scroll`:**
+1. **Header Action Strip (`.panel`):** Daily summary sentence + **`Receive Stock`**, **`Remove Stock`**, **`New Order`**, and **`3D Warehouse`**.
+2. **Autopilot Control Strip (`.panel`):** `.switch-pill` 1-click toggle, active objective badge, ML vs Rule Fallback badge, provenance subtitle, **`Configure Goal`**, and **`Scan Now`**.
+3. **4-Column Operational Health Strip (`.kpi-row-4`):** Available Cash Budget, Immediate Attention, Prepared Replenishments, Warehouse Utilization %.
+4. **Main 2-Column Inbox Grid (`.task-inbox-grid`):**
+   - **Left Column:** **Prepared Decisions Awaiting Your Approval** (consequence preview, confidence badge, **`Approve`/`Reject`**, staged PO preview bar) + **What Needs Attention Now** (budget shortfalls, anomalies, urgent shortage `.task-card-*` alerts with **`Why?`** toggle & quick action).
+   - **Right Column:** **Upcoming Deliveries** (`Receive`/`Deliver` confirmation modal) + **Recent Automated & Team Activity** live feed (`autopilot`, `supplyflow`, `supplybrain`, `user`).
+
+---
+
+### Page 2 — `Warehouse` ([WarehousePage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/WarehousePage.tsx), [WarehouseScene.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/scene/WarehouseScene.tsx))
+**Full-Height Viewport (`.scene-stage`, zero page scroll in 3D mode):**
+1. **Floating Top-Left HUD (`.hud-top-left` in 3D; static top strip in 2D):**
+   - **Row 1 (`.hud-bar`):** **`Locate SKU or product...`** search box (`.search-results-dropdown` across all sites; clicking pans camera onto target rack), Warehouse dropdown, Visualization Mode dropdown, **`3D View` / `2D List`** toggle, and **`Sync`**.
+   - **Row 2 (`.hud-bar`):** Interactive filter pills (`.legend-chip`) with colored circular dots matching the currently selected visualization mode.
+2. **Primary Canvas (`renderMode === '3d'`):**
+   - Orthographic Three.js `<Canvas frameloop="demand" dpr={[1, 1.5]} shadows={PCFSoftShadowMap} />` on dark `#11191e` background.
+   - Instanced low-poly warehouse structures (`InstancedWarehouseParts`), directional `CampusLight` tracking camera target with static shadow-map caching, multi-site spacing (`idx * 180`), floor `<Grid>`, and smooth `StrategyCamera`.
+   - **Bottom-Left Hint Pill (`.hud-bottom-left`):** Non-blocking control hint (`pointer-events: none`).
+3. **Fallback 2D View (`renderMode === '2d'`):**
+   - Full-height side-by-side layout: scrollable rack table on the left (`Shelf`, `Products`, `Total Units`, `Mode Status`, `Top Notice`, `Inspect`) + docked inspector on the right.
+4. **Right Slide-Over / Docked Inspector (`.inspector-drawer` in 3D / `.inspector-docked` in 2D, `360px` width, amber top accent):**
+   - **Rack Mode:** Header (`Aisle X · Shelf Y` + status badge), stacked `.rack-item-card` items showing available qty, INR value, `% risk` badge, **Autopilot Draft Preview** (`+qty` stock projection), plain headline/explanation banner, `.kv-grid`, action bar (**`Order N`**, **`+ Add`**, **`- Remove`**), and collapsible **`Show supplier & historical stats`** containing supplier metrics + compact `ForecastLineChart` (`height={145}`).
+   - **Dock / Truck / Site Modes:** Displays bay status (`Loading Active` / `Available`), shipment weight & destination, or site utilization KPIs. Closing via `X` or `Esc`.
+
+---
+
