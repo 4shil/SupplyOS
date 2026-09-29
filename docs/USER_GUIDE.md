@@ -154,3 +154,34 @@ Centralized product, logistics, PO draft, and supplier administration across **4
 
 ---
 
+## Page 6: Intelligence ([IntelligencePage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/IntelligencePage.tsx))
+
+**SupplyBrain** diagnostics, isolated what-if simulations, model evaluation, and configuration across **4 sub-tabs**:
+
+1. **Top Action Buttons (Shared)**
+   - **`Scan Anomalies`** — Runs `IsolationForest` across movements, demand spikes, and supplier pricing.
+   - **`Train Risk Classifier`** — Trains `LGBMClassifier` on chronological historical windows and updates feature importances.
+
+2. **`SupplyBrain Alerts` Sub-tab**
+   - **Left Panel (Isolation Forest):** Lists open `AnomalyAlert`s with severity badge (`high`/`medium`) and **`Mark Reviewed`** / **`Dismiss`** buttons.
+   - **Right Panel (LightGBM):** Displays `Precision`, `Recall`, `F1 Score`, `PR-AUC`, and ranked feature contributions (e.g., stock turnover, demand velocity, lead time).
+
+3. **`Scenario Simulator & E2E Demo` Sub-tab**
+   - **Isolated Scenario Simulator:** Choose a disruption (`Sudden Demand Increase`, `Supplier Price Increase`, `Delayed Inbound Shipment`, `Purchasing Budget Reduction`, `Unexpected Inventory Discrepancy`) and impact magnitude `%`. Previews alerts, 3D rack color transitions, SupplyFlow reactions, and MILP re-optimization **without modifying real database records**.
+   - **Mandatory 11-Step End-to-End Intelligence Demo:** Executes Steps 1–8 live (`ELEC-101` demand surge -> Prophet forecast -> LightGBM risk -> Red/Yellow 3D racks -> SupplyFlow *Intelligent Replenishment* -> tight ₹25k budget crunch -> SciPy MILP plan -> staged PO drafts awaiting approval), then links directly to **Overview** or **3D Warehouse** to complete Manager Approval (Steps 9–11).
+
+4. **`Model Training & Evaluation` Sub-tab**
+   - **5 Evaluation KPI Cards:** Prophet vs Moving-Avg wins, Avg Forecast MAE/RMSE/WAPE vs Baseline WAPE, LightGBM F1/PR-AUC, **Isolation Forest (Synthetic Calibration)** P/R/F1 separated from live alerts, and MILP vs Fixed-Threshold shortage coverage (%).
+   - **Dataset Provenance Banner & 60-Day Strategy Comparison Table:** Explicitly reports `demand_sources` / `snapshot_sources` and compares the 3 purchasing strategies under identical historical budgets.
+   - **Interactive Retraining Controls:** Choose SKU + Engine (`Prophet Time-Series (CPU)` or `PyTorch Neural Net (CUDA GPU)` when hardware supports it) and click **`Retrain SKU`** or **`Train All SKUs`**.
+   - **Chronological Forecast Chart:** Plots historical Actuals, Model `yhat`, 80% uncertainty band, and Moving-Average Baseline, or shows clear `insufficient_data` warnings when `< 30` days exist.
+
+5. **`Advanced Settings & Diagnostics` Sub-tab**
+   - **External LLM Configuration (Optional):** Configure API endpoint, model name, and API key (stored backend-side; never required for core operations or Copilot local tools).
+   - **Datasets & Diagnostics:** Import custom historical demand CSVs (`date, sku, quantity_demanded`), inspect active compute hardware (`GPU` vs `CPU`), SQLite file size, total demand rows, workflows, and financial transaction counts.
+
+---
+
+## Global AI Copilot ([CopilotDrawer.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/components/CopilotDrawer.tsx))
+- Context-aware slide-over chat panel passing active page context (`pageContext`) and recent message history (`history`) to controlled backend tools.
+- Renders clickable **summary recommendation cards** (`navigate_tab`), **navigation jump buttons**, and confirmation buttons (e.g., **`Stage PO Drafts...`** or **`Save Workflow Draft`**) before modifying any persistent records. Operates 100% offline via deterministic backend fallback when no external LLM key is configured.
