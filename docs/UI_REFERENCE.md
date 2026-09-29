@@ -124,3 +124,30 @@ Full-viewport flex container (`100dvh`, `overflow: hidden`):
 
 ---
 
+## 6. Page 6 — `Intelligence` ([IntelligencePage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/IntelligencePage.tsx), [Charts.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/components/Charts.tsx))
+
+**SupplyBrain Monitoring, Simulation & Academic Center inside `.page-scroll`:**
+1. **Top Action Strip (`.panel`):**
+   - Left sub-tabs: **`SupplyBrain Alerts (N)`**, **`Scenario Simulator & E2E Demo`**, **`Model Training & Evaluation`**, **`Advanced Settings & Diagnostics`**.
+   - Right model triggers: **`Scan Anomalies`** and **`Train Risk Classifier`**.
+2. **`SupplyBrain Alerts` Sub-tab (`.grid-2`):**
+   - **Left:** Open Isolation Forest `.rack-item-card` alerts with severity badge (`red`/`yellow`), explanation, and **`Mark Reviewed`** / **`Dismiss`** buttons.
+   - **Right:** LightGBM 4-KPI mini-strip (`Precision`, `Recall`, `F1 Score` green, `PR-AUC` amber) + top 6 weighted feature importance rows.
+3. **`Scenario Simulator & E2E Demo` Sub-tab (`.grid-2`):**
+   - **Left — Isolated Scenario Simulator:** Disruption dropdown + magnitude `%` input + **`Run Isolated Simulation`** button -> renders preview card showing impact banners, 3D rack color transitions, SupplyFlow response, and MILP summary (zero DB mutation).
+   - **Right — Mandatory 11-Step E2E Demo:** Overview checklist + **`Run 11-Step E2E Scenario (Steps 1–8)`** button -> renders green completion summary card with **`Approve on Overview (Steps 9–11)`** and **`Inspect 3D Warehouse`** navigation buttons.
+4. **`Model Training & Evaluation` Sub-tab:**
+   - **5-KPI Benchmark Row (`.kpi-row`):** Prophet wins, Avg MAE/RMSE/WAPE vs Baseline, LightGBM F1/PR-AUC, Isolation Forest P/R/F1, and MILP vs Fixed-Threshold coverage %.
+   - **Training Controls Card:** SKU selector, **`Retrain SKU`**, compute engine selector (`Prophet CPU` vs `PyTorch CUDA GPU`), and **`Train All SKUs`** (polls job progress banner every `1.2s`).
+   - **SVG Forecast Chart (`ForecastLineChart`):** Responsive `760×250` SVG plotting green `actual` line, amber `yhat` forecast line, translucent `#ffb43c22` 80% prediction band, dashed blue Moving-Average `baseline`, and interactive hover crosshair/tooltip.
+5. **`Advanced Settings & Diagnostics` Sub-tab (`.grid-2`):**
+   - **Left:** External LLM API Endpoint, Model name, and masked API Key form.
+   - **Right:** **`Import Historical Demand CSV`** uploader + 4-cell `.kv-grid` showing active Hardware (`GPU` / `CPU`), SQLite DB size (`KB`), demand row count, and workflow/transaction totals.
+
+---
+
+## 7. Overlay Drawers & Modals
+
+- **AI Copilot Drawer ([CopilotDrawer.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/components/CopilotDrawer.tsx)):** Right-docked (`460px` wide, `100dvh`, amber left border) over `.modal-backdrop`. Sends active page context and conversation history, rendering clickable summary cards (`navigate_tab`), navigation shortcuts, and confirmation-gated action buttons.
+- **Quick Stock & Quick Order Modals ([QuickActionModals.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/components/QuickActionModals.tsx)):** Two-step stock adjustment modal (select SKU + quantity + optional note -> amber preview diff confirmation) and full inbound/outbound order modal.
+- **Onboarding Modal ([OnboardingModal.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/components/OnboardingModal.tsx)):** Guided 3-step modal switching cleanly between Demo Environment loading, Warehouse creation, and CSV/First-Product onboarding.
