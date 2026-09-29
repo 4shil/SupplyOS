@@ -79,3 +79,28 @@ An interactive **Three.js / React Three Fiber 3D Digital Twin** synchronized dir
 
 ---
 
+## Page 3: Inventory ([InventoryPage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/InventoryPage.tsx))
+
+Centralized product, logistics, PO draft, and supplier administration across **4 sub-tabs**:
+
+1. **Top Action Bar (Shared)**
+   - **`Export CSV`** (`/api/inventory/export.csv`) and **`Import CSV`** (`/api/inventory/import.csv`) for spreadsheet compatibility.
+   - **`+ New Product`** (opens Create Product modal with SKU, category, supplier, cost price, selling price, starting stock, and collapsible MOQ/threshold options) or **`+ New Order`** when viewing Orders.
+
+2. **`Products` Sub-tab**
+   - Search bar (name/SKU) + Warehouse filter + Stock Level filter (`All`, `Running Out`, `Low Soon`, `Healthy`, `Overstocked`).
+   - Clean product table with location/shelf, stock count, supplier lead time, status badge, and row actions: **`+ Add`**, **`- Remove`**, **`Edit`**, and **`Delete`** (with confirmation).
+
+3. **`Orders & Cargo` Sub-tab**
+   - Shows inbound and outbound orders, partner/destination city, cargo unit count & weight (kg), line items, expected date, status badge (`Waiting`, `Confirmed`, `On the Way`, `Delivered`), and **`Mark Received` / `Mark Delivered`** confirmation action.
+
+4. **`AI PO Drafts` Sub-tab**
+   - Lists `PurchaseOrderDraft` proposals staged by `SupplyBrain` MILP optimization and `SupplyFlow` automations (`Draft #`, SKU, target warehouse, quantity, total cost, approval status, and AI reasoning), with **`Go to Approvals`** shortcut.
+
+5. **`Suppliers & History` Sub-tab**
+   - Two side-by-side tables:
+     - **Suppliers:** Contact email, country, lead time (days), reliability score (%).
+     - **Recent Stock Movements:** Latest 20 inventory deltas (`+`/`-`) with reference tags (`MANUAL_ADD`, `ORDER_DELIVERED`, etc.).
+
+---
+
