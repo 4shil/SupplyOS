@@ -56,3 +56,26 @@ Designed as a human-first **Daily Operational Task Inbox** prioritizing approval
 
 ---
 
+## Page 2: Warehouse ([WarehousePage.tsx](file:///c:/Users/ashil/AI-Projects/SupplyOS/frontend/src/pages/WarehousePage.tsx))
+
+An interactive **Three.js / React Three Fiber 3D Digital Twin** synchronized directly with SQLite and ML models:
+
+1. **Top HUD Controls, Search & Legends**
+   - **SKU / Product Search (`Locate SKU or product...`):** Searches stocked items across all warehouses; selecting a hit switches to that warehouse, selects the exact rack, and smoothly glides the 3D camera directly to that shelf.
+   - **Warehouse Selector:** Switch camera focus seamlessly between warehouses with current space utilization %.
+   - **6 AI Visualization Modes:**
+     1. *Current Inventory* — Green (Healthy), Yellow (Low Soon), Red (Running Out), Blue (Overstocked), Grey (Empty).
+     2. *Predicted Stock Shortages* — Driven by LightGBM probabilities (`>=65%` High Red, `30–64%` Medium Yellow, `<30%` Low Green).
+     3. *Overstock Risk* — Highlights shelves with excess slow-moving capital (Blue) vs balanced (Green).
+     4. *Demand Intensity* — Visualizes high-velocity SKUs (Red) vs moderate (Yellow) vs slow-moving (Blue).
+     5. *Inventory Value* — Colors racks by total INR stock valuation (`>=₹75k` Blue, `₹25k–75k` Green, `<₹25k` Yellow).
+     6. *Recommended Stock Movements* — Shows Urgent Restock (Red), Restock Suggested (Yellow), Transfer Candidate (Blue), or No Movement (Green).
+   - **`3D View` / `2D List` Toggle:** Switches between the Three.js orthographic canvas (with instanced racks, docks, and trucks) and a lightweight low-power **2D Shelf Table** for older laptops.
+   - **`Sync` button + Interactive Legend Chips:** Refresh live scene geometry or filter racks by status color.
+
+2. **Click-to-Inspect Drawer (`inspectorNode`)**
+   - **Clicking a Rack (`Aisle X · Shelf Y`):** Shows product quantities, INR inventory value, LightGBM `% risk` badge, **Autopilot Draft Preview** (`+qty` stock impact projection with **`Review Approval`** link when staged PO drafts target that rack), plain-language headline/explanation, Predicted 30d Demand, Est. Shortage Date, Financial Impact (`₹`), Suggested Reorder Qty, quick `Order N` / `+ Add` / `- Remove` buttons, and an expandable **`Show supplier & historical stats`** panel containing both KPIs and a compact **Demand Trajectory & 30-Day Forecast SVG chart**.
+   - **Clicking a Loading Bay / Truck / Warehouse Floor:** Inspects bay availability, active shipment weight/units, destination, or site-wide truck and rack counts.
+
+---
+
