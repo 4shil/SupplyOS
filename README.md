@@ -24,7 +24,7 @@ Designed for **ordinary warehouse teams and shop owners** with plain-language da
 | :---: | :---: |
 | ![Automations & Autopilot](audit/screenshots/ui/automations.png) | ![AI Copilot Drawer](audit/screenshots/ui/copilot.png) |
 
-> **Note:** These reference captures come from `audit/screenshots/` (full set of 14 views available there, including Finance Overview, Automations Templates, Intelligence Simulator, E2E Demo, and Model Evaluation).
+> **Note:** Fresh UI captures live in `audit/screenshots/ui/`.
 
 ---
 
