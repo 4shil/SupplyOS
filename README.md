@@ -6,6 +6,28 @@ Designed for **ordinary warehouse teams and shop owners** with plain-language da
 
 ---
 
+## Screenshots & UI Reference
+
+| Overview & Daily Briefing | 3D Warehouse Digital Twin |
+| :---: | :---: |
+| ![Overview Briefing](audit/screenshots/01_overview_briefing.png) | ![3D Warehouse Scene](audit/screenshots/02_warehouse_3d_scene.png) |
+
+| 3D Rack Inspector | 2D List Fallback |
+| :---: | :---: |
+| ![3D Rack Inspector](audit/screenshots/03_warehouse_3d_inspector.png) | ![2D Fallback](audit/screenshots/04_warehouse_2d_fallback.png) |
+
+| Inventory Management | Finance & MILP Optimizer |
+| :---: | :---: |
+| ![Inventory Products](audit/screenshots/05_inventory_products.png) | ![Finance MILP Optimizer](audit/screenshots/07_finance_milp_optimizer.png) |
+
+| SupplyFlow Visual Editor | AI Copilot Drawer |
+| :---: | :---: |
+| ![SupplyFlow Editor](audit/screenshots/09_automations_supplyflow_editor.png) | ![AI Copilot Drawer](audit/screenshots/14_ai_copilot_drawer.png) |
+
+> **Note:** These reference captures come from `audit/screenshots/` (full set of 14 views available there, including Finance Overview, Automations Templates, Intelligence Simulator, E2E Demo, and Model Evaluation).
+
+---
+
 ## Primary Navigation (6 Sections + Context-Aware AI Copilot)
 
 1. **Overview — Hero Landing & Daily Operational Task Inbox**
