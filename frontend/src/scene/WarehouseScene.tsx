@@ -35,8 +35,8 @@ function CampusLight() {
         ref={light}
         target={target}
         position={[-25, 55, 20]}
-        intensity={2.9}
-        color="#ffe8c2"
+        intensity={2.2}
+        color="#fffaf0"
         castShadow
         shadow-mapSize={[1536, 1536]}
         shadow-camera-left={-65}
@@ -85,10 +85,10 @@ const WarehouseMesh = memo(function WarehouseMesh({
         args={[144, 144]}
         cellSize={2}
         cellThickness={0.5}
-        cellColor="#3e4b52"
+        cellColor="#cbd4c5"
         sectionSize={10}
-        sectionThickness={0.8}
-        sectionColor="#57666e"
+        sectionThickness={0.85}
+        sectionColor="#a8b6a0"
         fadeDistance={180}
         fadeStrength={1}
         infiniteGrid={false}
@@ -121,7 +121,7 @@ function Apron({
       }}
     >
       <boxGeometry args={[Math.max(1, sitesCount - 1) * 180 + MAP_HALF_SIZE * 2, 0.5, 144]} />
-      <meshStandardMaterial color="#243036" roughness={0.8} metalness={0.1} />
+      <meshStandardMaterial color="#dce3d8" roughness={0.9} metalness={0.04} />
     </mesh>
   );
 }
@@ -168,8 +168,8 @@ export const WarehouseScene = memo(function WarehouseScene({
       gl={{ antialias: true, powerPreference: 'default' }}
       fallback={<div className="empty-state">WebGL is required to render the 3D warehouse scene.</div>}
     >
-      <color attach="background" args={['#11191e']} />
-      <hemisphereLight args={['#d8e6ec', '#424743', 2.0]} />
+      <color attach="background" args={['#ebf0e8']} />
+      <hemisphereLight args={['#ffffff', '#c4cebe', 2.2]} />
       <CampusLight />
       <Apron
         sitesCount={sites.length}

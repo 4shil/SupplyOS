@@ -222,9 +222,9 @@ export function InventoryPage() {
                     <tr key={item.id}>
                       <td>
                         <strong>{item.product_name}</strong>
-                        <div style={{ fontSize: 11, color: '#8fa2ad' }}>{item.sku} · {item.category}</div>
+                        <div style={{ fontSize: 11, color: '#4b5e42' }}>{item.sku} · {item.category}</div>
                       </td>
-                      <td>{item.warehouse_name}<div style={{ fontSize: 11, color: '#8fa2ad' }}>Aisle {item.aisle}, Shelf {item.rack}</div></td>
+                      <td>{item.warehouse_name}<div style={{ fontSize: 11, color: '#4b5e42' }}>Aisle {item.aisle}, Shelf {item.rack}</div></td>
                       <td><strong>{item.available_quantity}</strong> {item.unit}s</td>
                       <td>{item.supplier_name ?? 'Default'} ({item.supplier_lead_time_days ?? 7}d)</td>
                       <td><span className={`badge badge-${item.status_color}`}>{PLAIN_STATUS[item.status_color]}</span></td>
@@ -285,11 +285,11 @@ export function InventoryPage() {
                     <td>
                       <span className={`badge ${o.direction === 'inbound' ? 'badge-blue' : 'badge-yellow'}`}>{o.direction}</span>{' '}
                       <strong>{o.counterpart_name}</strong>
-                      <div style={{ fontSize: 11, color: '#8fa2ad' }}>{o.order_number} · {o.destination_city}</div>
+                      <div style={{ fontSize: 11, color: '#4b5e42' }}>{o.order_number} · {o.destination_city}</div>
                     </td>
                     <td>
                       <strong>{o.shipment?.total_cargo_qty ?? 0} units</strong> ({o.shipment?.total_weight_kg ?? 0} kg)
-                      <div style={{ fontSize: 11, color: '#8fa2ad' }}>{o.items.map(i => `${i.product_name} ×${i.quantity}`).join(', ')}</div>
+                      <div style={{ fontSize: 11, color: '#4b5e42' }}>{o.items.map(i => `${i.product_name} ×${i.quantity}`).join(', ')}</div>
                     </td>
                     <td>{o.warehouse_name}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>{o.expected_date}</td>
@@ -300,7 +300,7 @@ export function InventoryPage() {
                           {o.direction === 'inbound' ? 'Mark Received' : 'Mark Delivered'}
                         </button>
                       ) : (
-                        <span style={{ fontSize: 11, color: '#8fa2ad' }}>Completed</span>
+                        <span style={{ fontSize: 11, color: '#4b5e42' }}>Completed</span>
                       )}
                     </td>
                   </tr>
@@ -339,7 +339,7 @@ export function InventoryPage() {
                       <td>{d.quantity}</td>
                       <td>₹{d.total_cost.toLocaleString()}</td>
                       <td><span className={`badge ${d.status === 'pending_approval' ? 'badge-yellow' : d.status === 'approved' ? 'badge-green' : 'badge-grey'}`}>{d.status.replace('_', ' ')}</span></td>
-                      <td style={{ fontSize: 11, color: '#8fa2ad' }}>{d.reason}</td>
+                      <td style={{ fontSize: 11, color: '#4b5e42' }}>{d.reason}</td>
                     </tr>
                   ))
                 )}
@@ -358,7 +358,7 @@ export function InventoryPage() {
               <tbody>
                 {suppliers.map(s => (
                   <tr key={s.id}>
-                    <td><strong>{s.name}</strong><div style={{ fontSize: 11, color: '#8fa2ad' }}>{s.contact_email}</div></td>
+                    <td><strong>{s.name}</strong><div style={{ fontSize: 11, color: '#4b5e42' }}>{s.contact_email}</div></td>
                     <td>{s.country}</td>
                     <td>{s.lead_time_days} days</td>
                     <td>{s.reliability_score}%</td>
@@ -376,10 +376,10 @@ export function InventoryPage() {
                   <tr key={m.id}>
                     <td><strong>{m.product_name}</strong></td>
                     <td>{m.warehouse_name}</td>
-                    <td style={{ color: m.quantity_delta >= 0 ? '#4ade80' : '#f87171', fontWeight: 650 }}>
+                    <td style={{ color: m.quantity_delta >= 0 ? '#1d6f1d' : '#c62828', fontWeight: 650 }}>
                       {m.quantity_delta >= 0 ? `+${m.quantity_delta}` : m.quantity_delta}
                     </td>
-                    <td style={{ fontSize: 11, color: '#8fa2ad' }}>{m.reference}</td>
+                    <td style={{ fontSize: 11, color: '#4b5e42' }}>{m.reference}</td>
                   </tr>
                 ))}
               </tbody>
@@ -408,7 +408,7 @@ export function InventoryPage() {
                 </>
               )}
             </div>
-            <button type="button" style={{ background: 'transparent', border: 0, padding: 0, color: '#ffb43c', fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content' }} onClick={() => setShowExtra(v => !v)}>
+            <button type="button" style={{ background: 'transparent', border: 0, padding: 0, color: '#2e6f00', fontSize: 12, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content' }} onClick={() => setShowExtra(v => !v)}>
               {showExtra ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               {showExtra ? 'Hide shelf & threshold options' : 'Optional shelf & threshold settings'}
             </button>

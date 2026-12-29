@@ -277,7 +277,7 @@ export function WarehousePage() {
   const inspectorNode = selected && inspectedSite && (
     <aside className={renderMode === '3d' ? 'inspector-drawer' : 'inspector-docked'} aria-label="Shelf details">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 11, color: '#8fa2ad' }}>{inspectedSite.name}</span>
+        <span style={{ fontSize: 11, color: '#4b5e42' }}>{inspectedSite.name}</span>
         <button type="button" className="btn btn-sm" aria-label="Close panel" onClick={() => setSelected(null)}>
           <X size={14} />
         </button>
@@ -316,9 +316,9 @@ export function WarehousePage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <div>
                       <strong style={{ fontSize: 14 }}>{item.name}</strong>
-                      <div style={{ fontSize: 11, color: '#8fa2ad' }}>
-                        {item.sku} · Available: <strong style={{ color: '#e2e8ec' }}>{item.available_quantity}</strong> units · Value:{' '}
-                        <strong style={{ color: '#e2e8ec' }}>₹{item.inventory_value.toLocaleString()}</strong>
+                      <div style={{ fontSize: 11, color: '#4b5e42' }}>
+                        {item.sku} · Available: <strong style={{ color: '#163300' }}>{item.available_quantity}</strong> units · Value:{' '}
+                        <strong style={{ color: '#163300' }}>₹{item.inventory_value.toLocaleString()}</strong>
                       </div>
                     </div>
                     <span className={`badge badge-${item.rack_color}`}>{item.stockout_probability}% risk</span>
@@ -341,7 +341,7 @@ export function WarehousePage() {
 
                   <div className="notice-banner" style={{ fontSize: 12 }}>
                     <strong>{item.plain_headline ?? item.status_label}</strong>
-                    <div style={{ marginTop: 3, fontSize: 11, color: '#a8b7c0' }}>
+                    <div style={{ marginTop: 3, fontSize: 11, color: '#4b5e42' }}>
                       {item.plain_explanation ?? item.recommended_action}
                     </div>
                   </div>
@@ -357,7 +357,7 @@ export function WarehousePage() {
                     </div>
                     <div className="kv-cell">
                       <span>Financial Impact</span>
-                      <strong style={{ color: '#ffb43c' }}>₹{item.financial_impact.toLocaleString()}</strong>
+                      <strong style={{ color: '#2e6f00' }}>₹{item.financial_impact.toLocaleString()}</strong>
                     </div>
                     <div className="kv-cell">
                       <span>Suggested Reorder</span>
@@ -394,7 +394,7 @@ export function WarehousePage() {
 
                   <button
                     type="button"
-                    style={{ background: 'transparent', border: 0, padding: 0, color: '#ffb43c', fontSize: 11, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content' }}
+                    style={{ background: 'transparent', border: 0, padding: 0, color: '#2e6f00', fontSize: 11, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, width: 'fit-content' }}
                     onClick={() => setShowDetails(p => ({ ...p, [item.inventory_record_id]: !open }))}
                   >
                     {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
@@ -411,7 +411,7 @@ export function WarehousePage() {
                       </div>
                       {fcSeries.length > 0 && (
                         <div style={{ paddingTop: 4 }}>
-                          <div style={{ fontSize: 11, color: '#8fa2ad', marginBottom: 4 }}>
+                          <div style={{ fontSize: 11, color: '#4b5e42', marginBottom: 4 }}>
                             Demand Trajectory &amp; 30-Day Forecast ({itemFc?.model_type === 'pytorch_gpu' ? 'PyTorch GPU' : 'Prophet'})
                           </div>
                           <ForecastLineChart
@@ -443,7 +443,7 @@ export function WarehousePage() {
               <div style={{ fontSize: 12, color: '#a8b7c0' }}>
                 {inspectedDock.shipment.direction} · {inspectedDock.shipment.cargo_qty} units ({inspectedDock.shipment.weight_kg} kg)
               </div>
-              <div style={{ fontSize: 11, color: '#8fa2ad' }}>Destination: {inspectedDock.shipment.destination}</div>
+              <div style={{ fontSize: 11, color: '#4b5e42' }}>Destination: {inspectedDock.shipment.destination}</div>
             </div>
           ) : (
             <div className="notice-banner">This bay is free.</div>
@@ -456,7 +456,7 @@ export function WarehousePage() {
           <h2 style={{ margin: 0, fontSize: 18 }}>Truck {inspectedTruck.truck_code}</h2>
           <div className="rack-item-card">
             <div style={{ fontSize: 12 }}>Cargo: <strong>{inspectedTruck.cargo_qty} units</strong> ({inspectedTruck.weight_kg} kg)</div>
-            <div style={{ fontSize: 11, color: '#8fa2ad' }}>Order: {inspectedTruck.order_number} · Bay {inspectedTruck.dock_number}</div>
+            <div style={{ fontSize: 11, color: '#4b5e42' }}>Order: {inspectedTruck.order_number} · Bay {inspectedTruck.dock_number}</div>
           </div>
         </>
       )}
@@ -476,12 +476,13 @@ export function WarehousePage() {
   );
 
   return (
-    <div className="scene-stage" style={{ display: 'flex', flexDirection: 'column' }}>
-      <div className="hud-top-left" style={renderMode === '2d' ? { position: 'static', padding: '16px 22px 0', maxWidth: '100%' } : undefined}>
-        <div className="hud-bar">
-          <div style={{ position: 'relative', minWidth: 210 }}>
+    <div className="warehouse-layout">
+      <aside className="warehouse-sidebar" aria-label="Warehouse controls">
+        <div className="warehouse-sidebar-section">
+          <div className="warehouse-sidebar-label">Search</div>
+          <div style={{ position: 'relative' }}>
             <div style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
-              <Search size={13} style={{ position: 'absolute', left: 9, color: '#8fa2ad', pointerEvents: 'none' }} />
+              <Search size={14} style={{ position: 'absolute', left: 11, color: '#4b5e42', pointerEvents: 'none' }} />
               <input
                 type="search"
                 aria-label="Find product or SKU in 3D warehouse"
@@ -493,7 +494,7 @@ export function WarehousePage() {
                   setSearchText(e.target.value);
                   setSearchFocused(true);
                 }}
-                style={{ paddingLeft: 28, width: '100%', fontSize: 12 }}
+                style={{ paddingLeft: 32, width: '100%', fontSize: 12.5, borderRadius: 9999 }}
               />
             </div>
             {searchFocused && searchHits.length > 0 && (
@@ -518,7 +519,7 @@ export function WarehousePage() {
                   >
                     <div>
                       <strong>{hit.sku}</strong> — {hit.productName}
-                      <div style={{ fontSize: 10.5, color: '#8fa2ad' }}>
+                      <div style={{ fontSize: 10.5, color: '#4b5e42' }}>
                         {hit.siteName} · Aisle {hit.aisle}-{hit.rack}
                       </div>
                     </div>
@@ -528,13 +529,24 @@ export function WarehousePage() {
               </div>
             )}
           </div>
+        </div>
 
-          <select aria-label="Select warehouse" value={activeSite?.id ?? ''} onChange={e => setActiveWarehouseId(Number(e.target.value))}>
+        <div className="warehouse-sidebar-section">
+          <div className="warehouse-sidebar-label">Location</div>
+          <select
+            aria-label="Select warehouse"
+            value={activeSite?.id ?? ''}
+            onChange={e => setActiveWarehouseId(Number(e.target.value))}
+            style={{ width: '100%' }}
+          >
             {sites.map(s => (
               <option key={s.id} value={s.id}>{s.name} ({s.utilization_pct}% full)</option>
             ))}
           </select>
+        </div>
 
+        <div className="warehouse-sidebar-section">
+          <div className="warehouse-sidebar-label">Visualization Mode</div>
           <select
             aria-label="Visualization mode"
             value={warehouseViewMode}
@@ -542,97 +554,115 @@ export function WarehousePage() {
               setWarehouseViewMode(e.target.value as WarehouseViewMode);
               setRackColorFilter('all');
             }}
+            style={{ width: '100%' }}
           >
             {VIEW_MODES.map(m => (
-              <option key={m.id} value={m.id}>Mode: {m.label}</option>
+              <option key={m.id} value={m.id}>{m.label}</option>
             ))}
           </select>
+        </div>
 
-          <div style={{ display: 'flex', gap: 4 }}>
+        <div className="warehouse-sidebar-section">
+          <div className="warehouse-sidebar-label">View</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
             <button type="button" className={`btn btn-sm ${renderMode === '3d' ? 'btn-primary' : ''}`} onClick={() => setRenderMode('3d')}>
-              <Box size={13} /> 3D View
+              <Box size={13} /> 3D
             </button>
             <button type="button" className={`btn btn-sm ${renderMode === '2d' ? 'btn-primary' : ''}`} onClick={() => setRenderMode('2d')}>
               <List size={13} /> 2D List
             </button>
           </div>
-
-          <button type="button" className="btn btn-sm" onClick={() => void fetchScene()} disabled={loadingScene}>
-            <RefreshCw size={12} /> {loadingScene ? 'Syncing...' : 'Sync'}
+          <button
+            type="button"
+            className="btn btn-sm"
+            style={{ width: '100%', marginTop: 6 }}
+            onClick={() => void fetchScene()}
+            disabled={loadingScene}
+          >
+            <RefreshCw size={12} /> {loadingScene ? 'Syncing...' : 'Sync Scene'}
           </button>
         </div>
 
-        <div className="hud-bar">
-          <button type="button" className={`legend-chip ${rackColorFilter === 'all' ? 'active' : ''}`} onClick={() => setRackColorFilter('all')}>
-            All Shelves
-          </button>
-          {activeLegend.map(item => (
+        <div className="warehouse-sidebar-section">
+          <div className="warehouse-sidebar-label">Shelf Status Filter</div>
+          <div className="warehouse-filter-list">
             <button
-              key={`${item.color}-${item.text}`}
               type="button"
-              className={`legend-chip ${rackColorFilter === item.color ? 'active' : ''}`}
-              onClick={() => setRackColorFilter(rackColorFilter === item.color ? 'all' : item.color)}
+              className={`legend-chip warehouse-filter-item ${rackColorFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setRackColorFilter('all')}
             >
-              <span className="dot" style={{ background: item.hex }} />
-              {item.text}
+              All Shelves
             </button>
-          ))}
+            {activeLegend.map(item => (
+              <button
+                key={`${item.color}-${item.text}`}
+                type="button"
+                className={`legend-chip warehouse-filter-item ${rackColorFilter === item.color ? 'active' : ''}`}
+                onClick={() => setRackColorFilter(rackColorFilter === item.color ? 'all' : item.color)}
+              >
+                <span className="dot" style={{ background: item.hex }} />
+                {item.text}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </aside>
 
-      {renderMode === '3d' ? (
-        <>
-          <div style={{ flex: 1, minHeight: 0 }}>
-            {sites.length > 0 ? (
-              <WarehouseScene
-                sites={sites}
-                activeSiteId={activeSite?.id ?? null}
-                selectedKey={selectedKey}
-                colorFilter={rackColorFilter}
-                viewMode={warehouseViewMode}
-                onSelectKey={onSelectKey}
-              />
-            ) : (
-              <div className="empty-state">{sceneError ? `Scene error: ${sceneError}` : 'Loading 3D warehouse...'}</div>
-            )}
+      <div className="scene-stage" style={{ display: 'flex', flexDirection: 'column' }}>
+        {renderMode === '3d' ? (
+          <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
+            <div style={{ flex: 1, minHeight: 0 }}>
+              {sites.length > 0 ? (
+                <WarehouseScene
+                  sites={sites}
+                  activeSiteId={activeSite?.id ?? null}
+                  selectedKey={selectedKey}
+                  colorFilter={rackColorFilter}
+                  viewMode={warehouseViewMode}
+                  onSelectKey={onSelectKey}
+                />
+              ) : (
+                <div className="empty-state">{sceneError ? `Scene error: ${sceneError}` : 'Loading 3D warehouse...'}</div>
+              )}
+            </div>
+            <div className="hud-bottom-left">
+              Drag to pan · Scroll to zoom · Click any rack to inspect
+            </div>
+            {inspectorNode}
           </div>
-          <div className="hud-bottom-left">
-            Drag to move · Scroll to zoom · Switch between 6 AI visualization modes above · Click any rack to inspect financial &amp; ML risk
+        ) : (
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 16, padding: '16px 20px 20px', overflow: 'hidden', background: 'var(--bg-subtle)' }}>
+            <div className="panel table-wrap" style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
+              <table>
+                <thead>
+                  <tr><th>Shelf</th><th>Products</th><th>Total Units</th><th>Mode Status</th><th>Top Notice</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                  {filtered2DRacks.map(r => (
+                    <tr
+                      key={r.rack_key}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => {
+                        if (activeSite) {
+                          setSelected({ kind: 'rack', siteId: activeSite.id, aisle: r.aisle, rack: r.rack, rackKey: r.rack_key });
+                        }
+                      }}
+                    >
+                      <td style={{ whiteSpace: 'nowrap' }}><strong>Aisle {r.aisle} · Shelf {r.rack}</strong></td>
+                      <td>{r.items.length === 0 ? <span style={{ color: '#4b5e42' }}>Empty</span> : r.items.map(i => `${i.name} (${i.available_quantity})`).join(', ')}</td>
+                      <td>{r.total_units}</td>
+                      <td><span className={`badge badge-${r.effectiveColor}`}>{PLAIN_STATUS[r.effectiveColor]}</span></td>
+                      <td style={{ fontSize: 11.5, color: '#4b5e42' }}>{r.items[0]?.plain_headline ?? 'Empty shelf'}</td>
+                      <td><button type="button" className="btn btn-sm">Inspect</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {inspectorNode}
           </div>
-          {inspectorNode}
-        </>
-      ) : (
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 16, padding: '14px 22px 22px', overflow: 'hidden' }}>
-          <div className="panel table-wrap" style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
-            <table>
-              <thead>
-                <tr><th>Shelf</th><th>Products</th><th>Total Units</th><th>Mode Status</th><th>Top Notice</th><th>Action</th></tr>
-              </thead>
-              <tbody>
-                {filtered2DRacks.map(r => (
-                  <tr
-                    key={r.rack_key}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => {
-                      if (activeSite) {
-                        setSelected({ kind: 'rack', siteId: activeSite.id, aisle: r.aisle, rack: r.rack, rackKey: r.rack_key });
-                      }
-                    }}
-                  >
-                    <td style={{ whiteSpace: 'nowrap' }}><strong>Aisle {r.aisle} · Shelf {r.rack}</strong></td>
-                    <td>{r.items.length === 0 ? <span style={{ color: '#8fa2ad' }}>Empty</span> : r.items.map(i => `${i.name} (${i.available_quantity})`).join(', ')}</td>
-                    <td>{r.total_units}</td>
-                    <td><span className={`badge badge-${r.effectiveColor}`}>{PLAIN_STATUS[r.effectiveColor]}</span></td>
-                    <td style={{ fontSize: 11, color: '#a8b7c0' }}>{r.items[0]?.plain_headline ?? 'Empty shelf'}</td>
-                    <td><button type="button" className="btn btn-sm">Inspect</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {inspectorNode}
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

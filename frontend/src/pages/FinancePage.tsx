@@ -162,7 +162,7 @@ export function FinancePage() {
             </div>
             <div className={`kpi-box ${fin.predictive.is_budget_insufficient ? 'warn' : ''}`}>
               <span className="kpi-label">Available Funds</span>
-              <span className="kpi-value" style={{ color: '#4ade80' }}>₹{fin.budget.available_budget.toLocaleString()}</span>
+              <span className="kpi-value" style={{ color: '#1d6f1d' }}>₹{fin.budget.available_budget.toLocaleString()}</span>
               <span className="kpi-sub">{fin.budget.utilization_pct}% used or committed</span>
             </div>
             <div className="kpi-box">
@@ -225,11 +225,11 @@ export function FinancePage() {
                 </div>
                 <div className="kv-cell">
                   <span>Overstock Capital Tied Up</span>
-                  <strong style={{ color: '#60a5fa' }}>₹{fin.predictive.overstock_capital_exposure.toLocaleString()}</strong>
+                  <strong style={{ color: '#1565c0' }}>₹{fin.predictive.overstock_capital_exposure.toLocaleString()}</strong>
                 </div>
                 <div className="kv-cell">
                   <span>Margin at Risk from Stockouts</span>
-                  <strong style={{ color: '#f87171' }}>₹{fin.predictive.stockout_margin_at_risk.toLocaleString()}</strong>
+                  <strong style={{ color: '#c62828' }}>₹{fin.predictive.stockout_margin_at_risk.toLocaleString()}</strong>
                 </div>
               </div>
 
@@ -250,7 +250,7 @@ export function FinancePage() {
 
               {[
                 { label: 'Completed Expenditure (Actual)', val: fin.budget.completed_expenditure, color: '#22c55e' },
-                { label: 'Committed Open POs', val: fin.budget.committed_expenditure, color: '#ffb43c' },
+                { label: 'Committed Open POs', val: fin.budget.committed_expenditure, color: '#2e6f00' },
                 { label: 'Predicted 30d Replenishment Cost', val: fin.predictive.expected_30d_purchase_cost, color: '#3b82f6' },
               ].map(bar => {
                 const pct = Math.min(100, Math.round((bar.val / Math.max(1, fin.budget.total_budget)) * 100));
@@ -295,7 +295,7 @@ export function FinancePage() {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 12, color: '#8fa2ad' }}>Simulated Budget:</span>
+              <span style={{ fontSize: 12, color: '#4b5e42' }}>Simulated Budget:</span>
               <input
                 type="range"
                 min={5000}
@@ -322,12 +322,12 @@ export function FinancePage() {
             <div className="kpi-row-4">
               <div className="kpi-box">
                 <span className="kpi-label">Optimized Spend</span>
-                <span className="kpi-value" style={{ color: '#ffb43c' }}>₹{plan.total_recommended_cost.toLocaleString()}</span>
+                <span className="kpi-value" style={{ color: '#2e6f00' }}>₹{plan.total_recommended_cost.toLocaleString()}</span>
                 <span className="kpi-sub">Remaining: ₹{plan.remaining_budget.toLocaleString()}</span>
               </div>
               <div className="kpi-box">
                 <span className="kpi-label">Margin Protected</span>
-                <span className="kpi-value" style={{ color: '#4ade80' }}>₹{plan.expected_profit_protected.toLocaleString()}</span>
+                <span className="kpi-value" style={{ color: '#1d6f1d' }}>₹{plan.expected_profit_protected.toLocaleString()}</span>
                 <span className="kpi-sub">{plan.recommended_items.length} SKU(s) funded</span>
               </div>
               <div className="kpi-box">
@@ -388,7 +388,7 @@ export function FinancePage() {
                       <td><strong>{s.strategy_label}</strong></td>
                       <td className="num">{s.stockout_events} ({s.stockout_frequency_pct}%)</td>
                       <td className="num">{s.unmet_demand_units} units</td>
-                      <td className="num" style={{ color: '#4ade80' }}>{s.inventory_availability_pct}%</td>
+                      <td className="num" style={{ color: '#1d6f1d' }}>{s.inventory_availability_pct}%</td>
                       <td className="num">₹{s.total_purchasing_spend.toLocaleString()}</td>
                       <td className="num">{s.avg_excess_inventory_units}</td>
                       <td className="num">₹{s.simulated_realized_profit.toLocaleString()}</td>
@@ -412,8 +412,8 @@ export function FinancePage() {
                 <tbody>
                   {plan.recommended_items.map(it => (
                     <tr key={`${it.warehouse_id}-${it.product_id}`}>
-                      <td><strong>{it.sku}</strong><div style={{ fontSize: 11, color: '#8fa2ad' }}>{it.product_name}</div></td>
-                      <td><strong>{it.optimized_qty}</strong> <span style={{ color: '#8fa2ad' }}>/ {it.desired_qty}</span></td>
+                      <td><strong>{it.sku}</strong><div style={{ fontSize: 11, color: '#4b5e42' }}>{it.product_name}</div></td>
+                      <td><strong>{it.optimized_qty}</strong> <span style={{ color: '#4b5e42' }}>/ {it.desired_qty}</span></td>
                       <td>₹{it.estimated_cost.toLocaleString()}</td>
                       <td><span className="badge badge-red">{it.stockout_probability}%</span></td>
                       <td style={{ fontSize: 11, color: '#a8b7c0' }}>{it.priority_reason}</td>
@@ -438,10 +438,10 @@ export function FinancePage() {
                   ) : (
                     plan.deferred_items.map(it => (
                       <tr key={it.product_id}>
-                        <td><strong>{it.sku}</strong><div style={{ fontSize: 11, color: '#8fa2ad' }}>{it.product_name}</div></td>
+                        <td><strong>{it.sku}</strong><div style={{ fontSize: 11, color: '#4b5e42' }}>{it.product_name}</div></td>
                         <td>{it.desired_qty}</td>
                         <td>₹{it.estimated_cost.toLocaleString()}</td>
-                        <td style={{ fontSize: 11, color: '#8fa2ad' }}>{it.defer_reason}</td>
+                        <td style={{ fontSize: 11, color: '#4b5e42' }}>{it.defer_reason}</td>
                       </tr>
                     ))
                   )}
@@ -486,11 +486,11 @@ export function FinancePage() {
                     <td>{t.tx_date}</td>
                     <td style={{ textTransform: 'capitalize' }}>{t.tx_type.replace('_', ' ')}</td>
                     <td><span className={`badge ${t.status === 'completed' ? 'badge-green' : t.status === 'committed' ? 'badge-yellow' : 'badge-grey'}`}>{t.status}</span></td>
-                    <td style={{ fontWeight: 650, color: t.tx_type === 'sales_revenue' ? '#4ade80' : '#e2e8ec' }}>
+                    <td style={{ fontWeight: 650, color: t.tx_type === 'sales_revenue' ? '#1d6f1d' : '#163300' }}>
                       {t.tx_type === 'sales_revenue' ? '+' : '-'}₹{t.amount.toLocaleString()}
                     </td>
                     <td>{t.reference}</td>
-                    <td style={{ color: '#8fa2ad' }}>{t.description}</td>
+                    <td style={{ color: '#4b5e42' }}>{t.description}</td>
                   </tr>
                 ))}
               </tbody>
@@ -515,7 +515,7 @@ export function FinancePage() {
                   <td><strong>{r.sku}</strong> · {r.name}</td>
                   <td>₹{r.unit_cost}</td>
                   <td>₹{r.selling_price}</td>
-                  <td style={{ color: '#4ade80' }}>₹{r.unit_margin} ({r.margin_pct}%)</td>
+                  <td style={{ color: '#1d6f1d' }}>₹{r.unit_margin} ({r.margin_pct}%)</td>
                   <td>{r.stock_units}</td>
                   <td>₹{r.stock_cost_value.toLocaleString()}</td>
                   <td>₹{r.stock_retail_value.toLocaleString()}</td>

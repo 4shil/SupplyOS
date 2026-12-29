@@ -100,18 +100,18 @@ export function ForecastLineChart({
               stroke="#24323b"
               strokeDasharray="3 3"
             />
-            <text x={pad.left - 8} y={yAt(t) + 3} textAnchor="end" fill="#8fa2ad" fontSize="10">
+            <text x={pad.left - 8} y={yAt(t) + 3} textAnchor="end" fill="#4b5e42" fontSize="10">
               {t}
             </text>
           </g>
         ))}
 
-        {bandPoints && <polygon points={bandPoints} fill="#ffb43c22" />}
+        {bandPoints && <polygon points={bandPoints} fill="#2e6f0022" />}
         {baselinePath && (
-          <path d={baselinePath} fill="none" stroke="#60a5fa" strokeWidth="1.6" strokeDasharray="4 4" />
+          <path d={baselinePath} fill="none" stroke="#1565c0" strokeWidth="1.6" strokeDasharray="4 4" />
         )}
-        {actualPath && <path d={actualPath} fill="none" stroke="#4ade80" strokeWidth="2" />}
-        {yhatPath && <path d={yhatPath} fill="none" stroke="#ffb43c" strokeWidth="2.2" />}
+        {actualPath && <path d={actualPath} fill="none" stroke="#1d6f1d" strokeWidth="2" />}
+        {yhatPath && <path d={yhatPath} fill="none" stroke="#2e6f00" strokeWidth="2.2" />}
 
         {/* X-axis sparse labels */}
         {data.map((pt, i) => {
@@ -123,7 +123,7 @@ export function ForecastLineChart({
               x={xAt(i)}
               y={height - 10}
               textAnchor="middle"
-              fill="#8fa2ad"
+              fill="#4b5e42"
               fontSize="10"
             >
               {pt.label.slice(5)}
@@ -137,7 +137,7 @@ export function ForecastLineChart({
             x2={xAt(hoverIdx)}
             y1={pad.top}
             y2={pad.top + innerH}
-            stroke="#ffb43c88"
+            stroke="#2e6f0088"
             strokeWidth="1"
           />
         )}
@@ -157,15 +157,15 @@ export function ForecastLineChart({
         ))}
       </svg>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#8fa2ad', marginTop: 4, flexWrap: 'wrap', gap: 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#4b5e42', marginTop: 4, flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-          <span style={{ color: '#4ade80' }}>● Actual</span>
-          <span style={{ color: '#ffb43c' }}>● {modelLabel}</span>
+          <span style={{ color: '#1d6f1d' }}>● Actual</span>
+          <span style={{ color: '#2e6f00' }}>● {modelLabel}</span>
           {showInterval && <span style={{ color: '#d4a353' }}>■ 80% Uncertainty Band</span>}
-          {showBaseline && <span style={{ color: '#60a5fa' }}>-- Moving-Avg Baseline</span>}
+          {showBaseline && <span style={{ color: '#1565c0' }}>-- Moving-Avg Baseline</span>}
         </div>
         {hovered && (
-          <span style={{ color: '#e2e8ec', fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ color: '#163300', fontVariantNumeric: 'tabular-nums' }}>
             {hovered.label}
             {hovered.actual != null ? ` · Actual: ${hovered.actual}` : ''}
             {hovered.yhat != null ? ` · Forecast: ${hovered.yhat}` : ''}
@@ -265,7 +265,7 @@ export function FinanceCashflowChart({
                   width={barW}
                   height={actualH}
                   rx="2"
-                  fill={isHover ? '#fbbf24' : '#f59e0b'}
+                  fill={isHover ? '#9a6700' : '#f59e0b'}
                 />
               )}
               {d.committed > 0 && (
@@ -275,7 +275,7 @@ export function FinanceCashflowChart({
                   width={barW}
                   height={committedH}
                   rx="2"
-                  fill={isHover ? '#60a5fa' : '#3b82f6'}
+                  fill={isHover ? '#1565c0' : '#3b82f6'}
                   opacity="0.88"
                 />
               )}
@@ -288,14 +288,14 @@ export function FinanceCashflowChart({
           );
         })}
 
-        <path d={revPath} fill="none" stroke="#4ade80" strokeWidth="2" />
+        <path d={revPath} fill="none" stroke="#1d6f1d" strokeWidth="2" />
         {series.map((d, i) => (
           <circle
             key={`rev-${d.date}`}
             cx={xAt(i)}
             cy={yAt(d.revenue)}
             r={hoverIdx === i ? 4 : 2.3}
-            fill="#4ade80"
+            fill="#1d6f1d"
           />
         ))}
 
@@ -313,14 +313,14 @@ export function FinanceCashflowChart({
         ))}
       </svg>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#8fa2ad', marginTop: 6, flexWrap: 'wrap', gap: 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#4b5e42', marginTop: 6, flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
           <span style={{ color: '#f59e0b' }}>■ Settled Expenditure</span>
-          <span style={{ color: '#60a5fa' }}>■ Committed Orders</span>
-          <span style={{ color: '#4ade80' }}>● Sales Revenue</span>
+          <span style={{ color: '#1565c0' }}>■ Committed Orders</span>
+          <span style={{ color: '#1d6f1d' }}>● Sales Revenue</span>
         </div>
         {hovered && (
-          <span style={{ color: '#e2e8ec', fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ color: '#163300', fontVariantNumeric: 'tabular-nums' }}>
             {hovered.date} · Settled: {fmtMoney(hovered.actual_spend)} · Committed: {fmtMoney(hovered.committed)} · Revenue: {fmtMoney(hovered.revenue)}
           </span>
         )}
@@ -364,12 +364,12 @@ export function BudgetAllocationChart({
           </span>
         </div>
         <div style={{ height: 10, background: '#111a20', borderRadius: 999, overflow: 'hidden', border: '1px solid #22303a', display: 'flex' }}>
-          <div style={{ width: `${spentPct}%`, background: 'linear-gradient(90deg, #ffb43c, #4ade80)' }} />
+          <div style={{ width: `${spentPct}%`, background: 'linear-gradient(90deg, #2e6f00, #1d6f1d)' }} />
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#8fa2ad', marginTop: 4 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#4b5e42', marginTop: 4 }}>
           <span>Unspent reserve: {currency}{Math.round(remainingBudget).toLocaleString()}</span>
           {deferredCost > 0 && (
-            <span style={{ color: '#fbbf24' }}>Deferred excess demand: {currency}{Math.round(deferredCost).toLocaleString()}</span>
+            <span style={{ color: '#9a6700' }}>Deferred excess demand: {currency}{Math.round(deferredCost).toLocaleString()}</span>
           )}
         </div>
       </div>
@@ -383,12 +383,12 @@ export function BudgetAllocationChart({
           {top.map((item) => {
             const share = Math.min(100, (item.estimated_cost / safeLimit) * 100);
             const probPct = item.stockout_probability > 1 ? item.stockout_probability : item.stockout_probability * 100;
-            const barColor = probPct >= 70 ? '#f87171' : probPct >= 40 ? '#fbbf24' : '#4ade80';
+            const barColor = probPct >= 70 ? '#c62828' : probPct >= 40 ? '#9a6700' : '#1d6f1d';
             return (
               <div key={item.sku} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
                   <span>
-                    <strong style={{ color: '#e2e8ec' }}>{item.sku}</strong>{' '}
+                    <strong style={{ color: '#163300' }}>{item.sku}</strong>{' '}
                     <span className="muted">{item.product_name}</span>
                   </span>
                   <span className="num">

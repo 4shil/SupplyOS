@@ -127,12 +127,12 @@ export function OnboardingModal() {
 
         {step === 'choose' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div className="rack-item-card" style={{ borderColor: '#ffb43c66' }}>
+            <div className="rack-item-card" style={{ borderColor: '#2e6f0066' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong>Try Demo Mode (Recommended for Exploring)</strong>
                 <span className="badge badge-yellow">Demo Data</span>
               </div>
-              <p style={{ margin: 0, fontSize: 12, color: '#9ab0bc', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: 12, color: '#4b5e42', lineHeight: 1.5 }}>
                 Instantly load 3 realistic warehouses, 50 products, 12 months of demand history, active shipments, and AI stock recommendations. Clearly labeled as demonstration data.
               </p>
               <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void handleLoadDemo()}>
@@ -142,7 +142,7 @@ export function OnboardingModal() {
 
             <div className="rack-item-card">
               <strong>Set Up Your Own Store or Warehouse</strong>
-              <p style={{ margin: 0, fontSize: 12, color: '#9ab0bc', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: 12, color: '#4b5e42', lineHeight: 1.5 }}>
                 Start clean by naming your warehouse, importing a CSV spreadsheet or adding your first product, and tracking stock right away.
               </p>
               <button type="button" className="btn" onClick={() => setStep('warehouse')}>
@@ -154,7 +154,7 @@ export function OnboardingModal() {
 
         {step === 'warehouse' && (
           <form onSubmit={handleStartFreshWarehouse} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ fontSize: 12, color: '#ffb43c', fontWeight: 600 }}>Step 1 of 3 — Name your warehouse</div>
+            <div style={{ fontSize: 12, color: '#2e6f00', fontWeight: 600 }}>Step 1 of 3 — Name your warehouse</div>
             <div className="form-grid">
               <label className="field field-full">
                 Warehouse / Shop Name
@@ -184,7 +184,7 @@ export function OnboardingModal() {
 
         {step === 'inventory' && (
           <form onSubmit={handleAddFirstItem} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ fontSize: 12, color: '#ffb43c', fontWeight: 600 }}>Step 2 of 3 — Add or import your inventory</div>
+            <div style={{ fontSize: 12, color: '#2e6f00', fontWeight: 600 }}>Step 2 of 3 — Add or import your inventory</div>
             <div className="form-grid">
               <label className="field">
                 First Product Name
@@ -235,11 +235,11 @@ export function OnboardingModal() {
 
         {step === 'done' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#4ade80', fontWeight: 650 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#1d6f1d', fontWeight: 650 }}>
               <CheckCircle2 size={18} />
               Step 3 of 3 — Your warehouse is ready!
             </div>
-            <p style={{ margin: 0, fontSize: 13, color: '#9ab0bc', lineHeight: 1.5 }}>
+            <p style={{ margin: 0, fontSize: 13, color: '#4b5e42', lineHeight: 1.5 }}>
               You can add products, record stock additions or removals, track orders, and explore your 3D warehouse anytime. AI recommendations automatically activate once products have 30+ days of demand history.
             </p>
             <button

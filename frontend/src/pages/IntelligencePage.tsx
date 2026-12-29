@@ -199,7 +199,7 @@ export function IntelligencePage() {
                     <strong style={{ fontSize: 13 }}>{a.title}</strong>
                     <span className={`badge ${a.severity === 'high' ? 'badge-red' : 'badge-yellow'}`}>{a.severity}</span>
                   </div>
-                  <div style={{ fontSize: 11, color: '#8fa2ad' }}>{a.explanation}</div>
+                  <div style={{ fontSize: 11, color: '#4b5e42' }}>{a.explanation}</div>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button
                       type="button"
@@ -239,10 +239,10 @@ export function IntelligencePage() {
                 <div className="kpi-row-4">
                   <div className="kpi-box"><span className="kpi-label">Precision</span><span className="kpi-value" style={{ fontSize: 18 }}>{riskSummary.precision ?? '—'}</span></div>
                   <div className="kpi-box"><span className="kpi-label">Recall</span><span className="kpi-value" style={{ fontSize: 18 }}>{riskSummary.recall ?? '—'}</span></div>
-                  <div className="kpi-box"><span className="kpi-label">F1 Score</span><span className="kpi-value" style={{ fontSize: 18, color: '#4ade80' }}>{riskSummary.f1 ?? '—'}</span></div>
-                  <div className="kpi-box"><span className="kpi-label">PR-AUC</span><span className="kpi-value" style={{ fontSize: 18, color: '#ffb43c' }}>{riskSummary.pr_auc ?? '—'}</span></div>
+                  <div className="kpi-box"><span className="kpi-label">F1 Score</span><span className="kpi-value" style={{ fontSize: 18, color: '#1d6f1d' }}>{riskSummary.f1 ?? '—'}</span></div>
+                  <div className="kpi-box"><span className="kpi-label">PR-AUC</span><span className="kpi-value" style={{ fontSize: 18, color: '#2e6f00' }}>{riskSummary.pr_auc ?? '—'}</span></div>
                 </div>
-                <div style={{ fontSize: 11, color: '#8fa2ad' }}>Top Feature Contributions:</div>
+                <div style={{ fontSize: 11, color: '#4b5e42' }}>Top Feature Contributions:</div>
                 {Object.entries(riskSummary.feature_importances)
                   .sort((a, b) => b[1] - a[1])
                   .slice(0, 6)
@@ -300,13 +300,13 @@ export function IntelligencePage() {
 
             {simResult && (
               <div className="rack-item-card" style={{ gap: 8 }}>
-                <strong style={{ color: '#ffb43c' }}>Simulation Impact Preview (Isolated — No DB Changes)</strong>
+                <strong style={{ color: '#2e6f00' }}>Simulation Impact Preview (Isolated — No DB Changes)</strong>
                 {simResult.alerts.map((al, i) => (
                   <div key={i} className="notice-banner notice-warn" style={{ fontSize: 12 }}>{al}</div>
                 ))}
                 <div style={{ fontSize: 12 }}><strong>SupplyFlow Reaction:</strong> {simResult.workflow_reaction}</div>
                 {simResult.affected_racks.length > 0 && (
-                  <div style={{ fontSize: 11, color: '#8fa2ad' }}>
+                  <div style={{ fontSize: 11, color: '#4b5e42' }}>
                     3D Rack Impact: {simResult.affected_racks.map(r => `${r.warehouse} ${r.rack} (${r.from} → ${r.to})`).join(', ')}
                   </div>
                 )}
@@ -325,7 +325,7 @@ export function IntelligencePage() {
                 <small>Runs the complete live loop from demand spike → Prophet → LightGBM → 3D racks → SupplyFlow → MILP → Manager Approval</small>
               </div>
             </div>
-            <div style={{ fontSize: 12, color: '#9ab0bc', lineHeight: 1.55 }}>
+            <div style={{ fontSize: 12, color: '#4b5e42', lineHeight: 1.55 }}>
               1. Demand surges on <code>ELEC-101</code> → 2. Prophet updates 30d forecast → 3. SupplyBrain flags stockout risk → 4. 3D racks turn Red/Yellow → 5. SupplyFlow triggers <em>Intelligent Replenishment</em> → 6. SupplyFinance detects tight budget → 7. SciPy MILP optimizes purchases → 8. PO drafts await approval → 9-11. Approve on Overview or Automations!
             </div>
             <button
@@ -343,8 +343,8 @@ export function IntelligencePage() {
             </button>
 
             {e2eResult && (
-              <div className="rack-item-card" style={{ borderColor: '#4ade8055' }}>
-                <strong style={{ color: '#4ade80' }}>Steps 1–8 Executed Successfully!</strong>
+              <div className="rack-item-card" style={{ borderColor: '#1d6f1d55' }}>
+                <strong style={{ color: '#1d6f1d' }}>Steps 1–8 Executed Successfully!</strong>
                 <div style={{ fontSize: 12 }}>
                   SKU: <strong>{e2eResult.product_sku}</strong> · Available Budget: <strong>₹{e2eResult.available_budget.toLocaleString()}</strong> vs Unconstrained Need: <strong>₹{e2eResult.unconstrained_needed.toLocaleString()}</strong>
                 </div>
@@ -406,7 +406,7 @@ export function IntelligencePage() {
             </div>
             <div className="kpi-box">
               <span className="kpi-label">MILP vs Fixed Threshold</span>
-              <span className="kpi-value" style={{ fontSize: 18, color: '#4ade80' }}>
+              <span className="kpi-value" style={{ fontSize: 18, color: '#1d6f1d' }}>
                 {optPlan?.comparison_vs_fixed_threshold.shortage_risk_covered_pct ?? '—'}% vs {optPlan?.comparison_vs_fixed_threshold.fixed_shortage_risk_covered_pct ?? '—'}%
               </span>
               <span className="kpi-sub">Budget-compliant shortage coverage</span>
@@ -449,7 +449,7 @@ export function IntelligencePage() {
                       <td><strong>{s.strategy_label}</strong></td>
                       <td className="num">{s.stockout_events} ({s.stockout_frequency_pct}%)</td>
                       <td className="num">{s.unmet_demand_units} units</td>
-                      <td className="num" style={{ color: '#4ade80' }}>{s.inventory_availability_pct}%</td>
+                      <td className="num" style={{ color: '#1d6f1d' }}>{s.inventory_availability_pct}%</td>
                       <td className="num">₹{s.total_purchasing_spend.toLocaleString()}</td>
                       <td className="num">₹{s.simulated_realized_profit.toLocaleString()}</td>
                     </tr>
