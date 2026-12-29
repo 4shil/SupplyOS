@@ -10,19 +10,19 @@ Designed for **ordinary warehouse teams and shop owners** with plain-language da
 
 | Overview & Daily Briefing | 3D Warehouse Digital Twin |
 | :---: | :---: |
-| ![Overview Briefing](audit/screenshots/01_overview_briefing.png) | ![3D Warehouse Scene](audit/screenshots/02_warehouse_3d_scene.png) |
+| ![Overview Briefing](audit/screenshots/ui/overview.png) | ![3D Warehouse Scene](audit/screenshots/ui/warehouse-3d.png) |
 
 | 3D Rack Inspector | 2D List Fallback |
 | :---: | :---: |
-| ![3D Rack Inspector](audit/screenshots/03_warehouse_3d_inspector.png) | ![2D Fallback](audit/screenshots/04_warehouse_2d_fallback.png) |
+| ![3D Rack Inspector](audit/screenshots/ui/warehouse-inspector.png) | ![2D Fallback](audit/screenshots/ui/warehouse-2d.png) |
 
-| Inventory Management | Finance & MILP Optimizer |
+| Inventory Management | Finance Overview & Predictive Spend |
 | :---: | :---: |
-| ![Inventory Products](audit/screenshots/05_inventory_products.png) | ![Finance MILP Optimizer](audit/screenshots/07_finance_milp_optimizer.png) |
+| ![Inventory Products](audit/screenshots/ui/inventory.png) | ![Finance Overview](audit/screenshots/ui/finance.png) |
 
-| SupplyFlow Visual Editor | AI Copilot Drawer |
+| SupplyOS Autopilot & Automations | AI Copilot Drawer |
 | :---: | :---: |
-| ![SupplyFlow Editor](audit/screenshots/09_automations_supplyflow_editor.png) | ![AI Copilot Drawer](audit/screenshots/14_ai_copilot_drawer.png) |
+| ![Automations & Autopilot](audit/screenshots/ui/automations.png) | ![AI Copilot Drawer](audit/screenshots/ui/copilot.png) |
 
 > **Note:** These reference captures come from `audit/screenshots/` (full set of 14 views available there, including Finance Overview, Automations Templates, Intelligence Simulator, E2E Demo, and Model Evaluation).
 
