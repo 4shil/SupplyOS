@@ -56,7 +56,7 @@ import type {
 import { useSupplyStore } from '../store/supplyStore';
 
 const CAT_COLORS: Record<string, string> = {
-  triggers: '#ffb43c',
+  triggers: '#2e6f00',
   intelligence: '#3b82f6',
   logic: '#a855f7',
   optimization: '#14b8a6',
@@ -65,7 +65,7 @@ const CAT_COLORS: Record<string, string> = {
 };
 
 function CategoryIcon({ category, size = 14 }: { category: string; size?: number }) {
-  const color = CAT_COLORS[category] ?? '#94a3b8';
+  const color = CAT_COLORS[category] ?? '#5a6b54';
   switch (category) {
     case 'triggers':
       return <Clock size={size} color={color} />;
@@ -96,13 +96,13 @@ function SupplyFlowNode({ data, selected }: NodeProps<Node<FlowNodeData>>) {
   const accent = CAT_COLORS[data.category] ?? '#64748b';
   const stColor =
     data.execStatus === 'completed'
-      ? '#4ade80'
+      ? '#1d6f1d'
       : data.execStatus === 'waiting_approval'
-        ? '#fbbf24'
+        ? '#9a6700'
         : data.execStatus === 'paused'
-          ? '#60a5fa'
+          ? '#1565c0'
           : data.execStatus === 'failed' || data.execStatus === 'cancelled'
-            ? '#f87171'
+            ? '#c62828'
             : data.execStatus === 'skipped'
               ? '#64748b'
               : undefined;
@@ -113,13 +113,13 @@ function SupplyFlowNode({ data, selected }: NodeProps<Node<FlowNodeData>>) {
         width: 244,
         minWidth: 244,
         boxSizing: 'border-box',
-        background: '#131d24',
-        border: `1.5px solid ${selected ? '#ffb43c' : stColor ? `${stColor}88` : '#354854'}`,
+        background: '#ffffff',
+        border: `1.5px solid ${selected ? '#2e6f00' : stColor ? `${stColor}88` : '#c2ceba'}`,
         borderTop: `3.5px solid ${accent}`,
-        borderRadius: 8,
+        borderRadius: 12,
         padding: '10px 12px',
-        color: '#e2e8ec',
-        boxShadow: selected ? '0 0 0 2px #ffb43c33' : '0 6px 16px rgba(0, 0, 0, 0.42)',
+        color: '#163300',
+        boxShadow: selected ? '0 0 0 3px #9fe87088' : '0 6px 16px rgba(14, 15, 12, 0.08)',
       }}
     >
       <Handle type="target" position={Position.Left} style={{ background: accent, width: 9, height: 9 }} />
@@ -150,7 +150,7 @@ function SupplyFlowNode({ data, selected }: NodeProps<Node<FlowNodeData>>) {
         <div
           style={{
             fontSize: 10.5,
-            color: '#9ab0bc',
+            color: '#4b5e42',
             marginTop: 6,
             lineHeight: 1.35,
             wordBreak: 'break-word',
@@ -302,11 +302,11 @@ function AutomationsPageInner() {
       const mappedEdges: Edge[] = wf.edges.map((e) => {
         const stroke =
           e.condition === 'true'
-            ? '#4ade80'
+            ? '#1d6f1d'
             : e.condition === 'false'
-              ? '#f87171'
+              ? '#c62828'
               : isActiveRun
-                ? '#ffb43c'
+                ? '#2e6f00'
                 : '#4a5f6d';
         return {
           id: e.id,
@@ -317,8 +317,8 @@ function AutomationsPageInner() {
           animated: Boolean(isActiveRun),
           markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
           style: { stroke, strokeWidth: 2 },
-          labelStyle: { fill: '#e2e8ec', fontSize: 10, fontWeight: 700 },
-          labelBgStyle: { fill: '#121b21', fillOpacity: 0.9 },
+          labelStyle: { fill: '#163300', fontSize: 10, fontWeight: 700 },
+          labelBgStyle: { fill: '#ffffff', fillOpacity: 0.9 },
           data: { condition: e.condition },
         };
       });
@@ -373,8 +373,8 @@ function AutomationsPageInner() {
             ...conn,
             type: 'smoothstep',
             animated: true,
-            markerEnd: { type: MarkerType.ArrowClosed, color: '#ffb43c' },
-            style: { stroke: '#ffb43c', strokeWidth: 2 },
+            markerEnd: { type: MarkerType.ArrowClosed, color: '#2e6f00' },
+            style: { stroke: '#2e6f00', strokeWidth: 2 },
           },
           eds,
         ),
@@ -587,7 +587,7 @@ function AutomationsPageInner() {
 
   const updateSelectedEdgeCondition = (condition: string) => {
     if (!selectedEdgeId) return;
-    const stroke = condition === 'true' ? '#4ade80' : condition === 'false' ? '#f87171' : '#ffb43c';
+    const stroke = condition === 'true' ? '#1d6f1d' : condition === 'false' ? '#c62828' : '#2e6f00';
     const label = condition === 'true' ? 'Yes' : condition === 'false' ? 'No' : undefined;
     setEdges((eds) =>
       eds.map((e) =>
@@ -654,7 +654,7 @@ function AutomationsPageInner() {
               { id: 'n1', type: 'supplyNode', position: { x: 80, y: 140 }, data: { label: 'Manual Trigger', nodeType: 'trigger_manual', category: 'triggers', config: {} } },
               { id: 'n2', type: 'supplyNode', position: { x: 380, y: 140 }, data: { label: 'Calculate Stockout Risk', nodeType: 'intel_stockout_risk', category: 'intelligence', config: { min_prob: 30 } } },
             ]);
-            setEdges([{ id: 'e1-2', source: 'n1', target: 'n2', type: 'smoothstep', animated: true, markerEnd: { type: MarkerType.ArrowClosed, color: '#ffb43c' }, style: { stroke: '#ffb43c', strokeWidth: 2 } }]);
+            setEdges([{ id: 'e1-2', source: 'n1', target: 'n2', type: 'smoothstep', animated: true, markerEnd: { type: MarkerType.ArrowClosed, color: '#2e6f00' }, style: { stroke: '#2e6f00', strokeWidth: 2 } }]);
             setTab('editor');
           }}
         >
@@ -683,7 +683,7 @@ function AutomationsPageInner() {
                       {policyDraft.enabled ? 'Active Monitoring' : 'Paused'}
                     </span>
                   </div>
-                  <div style={{ fontSize: 12, color: '#8fa2ad', marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: '#4b5e42', marginTop: 2 }}>
                     Monitors demand, stockout risk, cash limits, and transfers — preparing PO drafts for your approval.
                   </div>
                 </div>
@@ -706,11 +706,11 @@ function AutomationsPageInner() {
                 </span>
                 <span style={{ display: 'flex', gap: 12 }}>
                   <span>
-                    Confidence: <strong style={{ color: '#4ade80' }}>{autopilot.confidence_pct}%</strong>
+                    Confidence: <strong style={{ color: '#1d6f1d' }}>{autopilot.confidence_pct}%</strong>
                   </span>
                   <span>
                     Mode:{' '}
-                    <strong style={{ color: autopilot.fallback_active ? '#fbbf24' : '#4ade80' }}>
+                    <strong style={{ color: autopilot.fallback_active ? '#9a6700' : '#1d6f1d' }}>
                       {autopilot.fallback_active ? 'Formula Fallback Active' : 'ML + MILP Active'}
                     </strong>
                   </span>
@@ -733,7 +733,7 @@ function AutomationsPageInner() {
                     style={{
                       textAlign: 'left',
                       cursor: 'pointer',
-                      border: `1.5px solid ${selected ? '#ffb43c' : '#2a3942'}`,
+                      border: `1.5px solid ${selected ? '#2e6f00' : '#2a3942'}`,
                       background: selected ? 'rgba(255, 180, 60, 0.08)' : undefined,
                     }}
                   >
@@ -741,7 +741,7 @@ function AutomationsPageInner() {
                       <strong style={{ fontSize: 13 }}>{opt.title}</strong>
                       {selected && <span className="badge badge-yellow">Selected</span>}
                     </div>
-                    <div style={{ fontSize: 11.5, color: '#9ab0bc', lineHeight: 1.4 }}>{opt.desc}</div>
+                    <div style={{ fontSize: 11.5, color: '#4b5e42', lineHeight: 1.4 }}>{opt.desc}</div>
                   </button>
                 );
               })}
@@ -800,11 +800,11 @@ function AutomationsPageInner() {
                             <span className="badge badge-yellow">Est. ₹{dec.estimated_cost.toLocaleString()}</span>
                           )}
                         </div>
-                        <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 5, lineHeight: 1.45 }}>{dec.explanation}</div>
-                        <div style={{ fontSize: 11.5, color: '#9ab0bc', marginTop: 4 }}>
+                        <div style={{ fontSize: 12, color: '#2d3f24', marginTop: 5, lineHeight: 1.45 }}>{dec.explanation}</div>
+                        <div style={{ fontSize: 11.5, color: '#4b5e42', marginTop: 4 }}>
                           <strong>Expected consequence:</strong> {dec.expected_consequence}
                         </div>
-                        <div style={{ fontSize: 10.5, color: '#6f8594', marginTop: 3 }}>
+                        <div style={{ fontSize: 10.5, color: '#5c6f53', marginTop: 3 }}>
                           Source: {dec.model_provenance} · {new Date(dec.created_at).toLocaleString()}
                         </div>
                       </div>
@@ -859,7 +859,7 @@ function AutomationsPageInner() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
                     <strong style={{ fontSize: 14 }}>{wf.name}</strong>
-                    <div style={{ fontSize: 12, color: '#8fa2ad', marginTop: 3 }}>{wf.description}</div>
+                    <div style={{ fontSize: 12, color: '#4b5e42', marginTop: 3 }}>{wf.description}</div>
                     <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                       <span className="badge badge-grey">{wf.trigger_type}</span>
                       {wf.schedule_cron && <span className="badge badge-yellow">Cron: {wf.schedule_cron}</span>}
@@ -946,7 +946,7 @@ function AutomationsPageInner() {
                         </span>
                       </td>
                       <td style={{ fontSize: 11, color: '#a8b7c0' }}>{ex.summary}</td>
-                      <td style={{ color: '#8fa2ad', fontSize: 11 }}>{new Date(ex.started_at).toLocaleString()}</td>
+                      <td style={{ color: '#4b5e42', fontSize: 11 }}>{new Date(ex.started_at).toLocaleString()}</td>
                       <td>
                         <div style={{ display: 'flex', gap: 4 }}>
                           {canPause && (
@@ -1011,9 +1011,9 @@ function AutomationsPageInner() {
                         {app.status}
                       </span>
                     </div>
-                    <div style={{ fontSize: 12, color: '#8fa2ad', marginTop: 4 }}>{app.description}</div>
+                    <div style={{ fontSize: 12, color: '#4b5e42', marginTop: 4 }}>{app.description}</div>
                     {app.estimated_cost > 0 && (
-                      <div style={{ fontSize: 12, color: '#ffb43c', marginTop: 3 }}>
+                      <div style={{ fontSize: 12, color: '#2e6f00', marginTop: 3 }}>
                         Estimated financial commitment: <strong>₹{app.estimated_cost.toLocaleString()}</strong>
                       </div>
                     )}
@@ -1107,7 +1107,7 @@ function AutomationsPageInner() {
                   value={paletteSearch}
                   onChange={(e) => setPaletteSearch(e.target.value)}
                 />
-                <div style={{ fontSize: 10, color: '#8fa2ad' }}>Click or drag onto canvas</div>
+                <div style={{ fontSize: 10, color: '#4b5e42' }}>Click or drag onto canvas</div>
                 {filteredCatalog.map((item) => (
                   <button
                     key={item.type}
@@ -1123,11 +1123,11 @@ function AutomationsPageInner() {
                       padding: '7px 9px',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 650, color: '#e2e8ec' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 650, color: '#163300' }}>
                       <CategoryIcon category={item.category} size={12} />
                       {item.label}
                     </div>
-                    <div style={{ fontSize: 10, color: '#8fa2ad', marginTop: 2 }}>{item.category}</div>
+                    <div style={{ fontSize: 10, color: '#4b5e42', marginTop: 2 }}>{item.category}</div>
                   </button>
                 ))}
               </div>
@@ -1171,10 +1171,10 @@ function AutomationsPageInner() {
                 minZoom={0.25}
                 maxZoom={1.6}
               >
-                <Background color="#26353f" gap={18} />
+                <Background color="#dfe5da" gap={18} />
                 <Controls showInteractive={false} />
                 <MiniMap
-                  style={{ background: '#0f171c', width: 132, height: 84 }}
+                  style={{ background: '#f4f7f2', width: 132, height: 84 }}
                   nodeColor={(n) => CAT_COLORS[(n.data as FlowNodeData).category] ?? '#64748b'}
                 />
               </ReactFlow>
@@ -1187,7 +1187,7 @@ function AutomationsPageInner() {
                 {selectedEdge ? (
                   <>
                     <span className="badge badge-yellow">Connection Branch</span>
-                    <div style={{ fontSize: 11.5, color: '#9ab0bc' }}>
+                    <div style={{ fontSize: 11.5, color: '#4b5e42' }}>
                       Configure whether this path runs always or only on conditional branch evaluation.
                     </div>
                     <label className="field">
@@ -1214,7 +1214,7 @@ function AutomationsPageInner() {
                   </>
                 ) : !selectedNode ? (
                   <>
-                    <div style={{ fontSize: 11.5, color: '#8fa2ad' }}>
+                    <div style={{ fontSize: 11.5, color: '#4b5e42' }}>
                       Select any node or edge on the canvas to configure options visually or inspect live outputs.
                     </div>
                     <label className="field">

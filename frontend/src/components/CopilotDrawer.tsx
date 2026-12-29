@@ -16,10 +16,10 @@ interface ChatMsg {
 function renderInlineTokens(text: string) {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
-      return <strong key={i} style={{ color: '#edf3f7' }}>{part.slice(2, -2)}</strong>;
+      return <strong key={i} style={{ color: '#163300' }}>{part.slice(2, -2)}</strong>;
     }
     if (part.startsWith('`') && part.endsWith('`')) {
-      return <code key={i} style={{ background: '#0e171d', padding: '1px 5px', borderRadius: 4, fontSize: '0.9em' }}>{part.slice(1, -1)}</code>;
+      return <code key={i} style={{ background: '#f2f5f0', border: '1px solid #dfe5da', padding: '1px 5px', borderRadius: 4, fontSize: '0.9em', color: '#163300' }}>{part.slice(1, -1)}</code>;
     }
     return <span key={i}>{part}</span>;
   });
@@ -30,7 +30,7 @@ function renderFormattedLine(line: string, key: number) {
   if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
     return (
       <div key={key} style={{ display: 'flex', gap: 6, paddingLeft: 6, marginTop: 3 }}>
-        <span style={{ color: '#ffb43c' }}>•</span>
+        <span style={{ color: '#2e6f00' }}>•</span>
         <span>{renderInlineTokens(trimmed.slice(2))}</span>
       </div>
     );
@@ -144,7 +144,7 @@ export function CopilotDrawer() {
           maxWidth: '100%',
           height: '100dvh',
           borderRadius: 0,
-          borderLeft: '2px solid #ffb43c',
+          borderLeft: '2px solid #2e6f00',
           display: 'flex',
           flexDirection: 'column',
           gap: 12,
@@ -189,7 +189,7 @@ export function CopilotDrawer() {
                         <strong style={{ fontSize: 12 }}>{card.title}</strong>
                         <span className={`badge badge-${card.badge_color || 'yellow'}`}>{card.badge}</span>
                       </div>
-                      <div style={{ fontSize: 11, color: '#8fa2ad', marginTop: 2 }}>{card.subtitle}</div>
+                      <div style={{ fontSize: 11, color: '#4b5e42', marginTop: 2 }}>{card.subtitle}</div>
                     </button>
                   ))}
                 </div>

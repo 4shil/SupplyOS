@@ -12,21 +12,207 @@ import {
   Matrix4,
   MeshStandardMaterial,
   PlaneGeometry,
+  RepeatWrapping,
   ShaderMaterial,
   SRGBColorSpace,
   type BufferGeometry,
   type Material,
 } from 'three';
-import { groupParts, partMatrices, type GeometryLayout, type ScenePart } from './geometry';
+import { groupParts, partMatrices, type GeometryLayout, type ScenePart, type SurfaceKind } from './geometry';
 
 const GLOW_COLORS = ['#ffb43c', '#3c9f71', '#ffd077', '#22c55e', '#f59e0b', '#ef4444', '#3b82f6'];
+
+// Lightweight deterministic procedural textures (zero network requests, tiny memory footprint)
+function seededRand(seed: number) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+function makeProceduralTexture(
+  draw: (ctx: CanvasRenderingContext2D, size: number) => void,
+  size = 256,
+  repeat = 1,
+) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  draw(c.getContext('2d')!, size);
+  const tex = new CanvasTexture(c);
+  tex.wrapS = RepeatWrapping;
+  tex.wrapT = RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildSurfaceMaterials() {
+  const textures: CanvasTexture[] = [];
+  const register = (t: CanvasTexture, isColor = true) => {
+    if (isColor) t.colorSpace = SRGBColorSpace;
+    textures.push(t);
+    return t;
+  };
+
+  // 1. Brushed architectural concrete (floor slab & walls)
+  const concreteMap = register(
+    makeProceduralTexture((ctx, s) => {
+      const rand = seededRand(101);
+      ctx.fillStyle = '#f5f6f4';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 4200; i++) {
+        const v = 228 + Math.floor(rand() * 24);
+        ctx.fillStyle = `rgba(${v},${v},${v - 2},0.32)`;
+        ctx.fillRect(rand() * s, rand() * s, 2 + rand() * 3, 2 + rand() * 3);
+      }
+      // Subtle concrete expansion joint lines
+      ctx.strokeStyle = 'rgba(150,162,145,0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, s - 2, s - 2);
+      ctx.beginPath();
+      ctx.moveTo(s / 2, 0);
+      ctx.lineTo(s / 2, s);
+      ctx.moveTo(0, s / 2);
+      ctx.lineTo(s, s / 2);
+      ctx.stroke();
+    }, 256, 4),
+  );
+
+  // 2. Ribbed / brushed architectural metal (racks, canopy, trailers, pilasters)
+  const metalMap = register(
+    makeProceduralTexture((ctx, s) => {
+      const rand = seededRand(202);
+      ctx.fillStyle = '#eef0ee';
+      ctx.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 16) {
+        const grad = ctx.createLinearGradient(x, 0, x + 16, 0);
+        grad.addColorStop(0, 'rgba(255,255,255,0.26)');
+        grad.addColorStop(0.5, 'rgba(120,130,122,0.16)');
+        grad.addColorStop(1, 'rgba(255,255,255,0.12)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, 0, 16, s);
+      }
+      for (let i = 0; i < 900; i++) {
+        const a = 0.04 + rand() * 0.06;
+        ctx.fillStyle = `rgba(255,255,255,${a})`;
+        ctx.fillRect(rand() * s, rand() * s, 1, 12 + rand() * 20);
+      }
+    }, 256, 1),
+  );
+
+  // 3. Corrugated kraft cardboard (cartons & wrapped pallets)
+  const cardboardMap = register(
+    makeProceduralTexture((ctx, s) => {
+      const rand = seededRand(303);
+      ctx.fillStyle = '#f2eee7';
+      ctx.fillRect(0, 0, s, s);
+      // Horizontal paper fibers
+      for (let y = 0; y < s; y += 3) {
+        const shade = 215 + Math.floor(rand() * 32);
+        ctx.fillStyle = `rgba(${shade},${shade - 6},${shade - 16},0.28)`;
+        ctx.fillRect(0, y, s, 2);
+      }
+      // Subtle box tape seam across center
+      ctx.fillStyle = 'rgba(255,250,238,0.48)';
+      ctx.fillRect(0, s * 0.44, s, s * 0.12);
+      ctx.strokeStyle = 'rgba(120,102,78,0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, s - 2, s - 2);
+    }, 128, 1),
+  );
+
+  // 4. Wood pallet planks
+  const woodMap = register(
+    makeProceduralTexture((ctx, s) => {
+      const rand = seededRand(404);
+      ctx.fillStyle = '#ede6d9';
+      ctx.fillRect(0, 0, s, s);
+      const planks = 5;
+      const ph = s / planks;
+      for (let p = 0; p < planks; p++) {
+        const y0 = p * ph;
+        for (let i = 0; i < 180; i++) {
+          const v = 185 + Math.floor(rand() * 55);
+          ctx.fillStyle = `rgba(${v},${v - 14},${v - 34},0.22)`;
+          ctx.fillRect(0, y0 + rand() * ph, s, 1 + rand() * 2);
+        }
+        ctx.fillStyle = 'rgba(65,48,30,0.28)';
+        ctx.fillRect(0, y0, s, 3);
+      }
+    }, 128, 1),
+  );
+
+  // 5. Fine aggregate asphalt (exterior loading yard)
+  const asphaltMap = register(
+    makeProceduralTexture((ctx, s) => {
+      const rand = seededRand(505);
+      ctx.fillStyle = '#e7eae5';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 9000; i++) {
+        const v = 175 + Math.floor(rand() * 75);
+        ctx.fillStyle = `rgba(${v},${v},${v - 2},0.4)`;
+        ctx.fillRect(rand() * s, rand() * s, 2, 2);
+      }
+    }, 256, 3),
+  );
+
+  const surfaces: Record<SurfaceKind, MeshStandardMaterial> = {
+    default: new MeshStandardMaterial({ color: '#ffffff', roughness: 0.74, metalness: 0.12 }),
+    concrete: new MeshStandardMaterial({
+      color: '#ffffff',
+      map: concreteMap,
+      bumpMap: concreteMap,
+      bumpScale: 0.04,
+      roughness: 0.88,
+      metalness: 0.04,
+    }),
+    metal: new MeshStandardMaterial({
+      color: '#ffffff',
+      map: metalMap,
+      bumpMap: metalMap,
+      bumpScale: 0.03,
+      roughness: 0.42,
+      metalness: 0.38,
+    }),
+    cardboard: new MeshStandardMaterial({
+      color: '#ffffff',
+      map: cardboardMap,
+      bumpMap: cardboardMap,
+      bumpScale: 0.035,
+      roughness: 0.9,
+      metalness: 0.02,
+    }),
+    wood: new MeshStandardMaterial({
+      color: '#ffffff',
+      map: woodMap,
+      bumpMap: woodMap,
+      bumpScale: 0.05,
+      roughness: 0.92,
+      metalness: 0.0,
+    }),
+    asphalt: new MeshStandardMaterial({
+      color: '#ffffff',
+      map: asphaltMap,
+      bumpMap: asphaltMap,
+      bumpScale: 0.06,
+      roughness: 0.95,
+      metalness: 0.02,
+    }),
+  };
+
+  return { surfaces, textures };
+}
 
 function makeResources() {
   const box = new BoxGeometry(1, 1, 1);
   const wheel = new CylinderGeometry(0.5, 0.5, 1, 10);
   const label = new PlaneGeometry(1.1, 0.55);
-  const lit = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.76, metalness: 0.14 });
-  const wheelMaterial = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
+  const { surfaces, textures } = buildSurfaceMaterials();
+  const lit = surfaces.default;
+  const wheelMaterial = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, metalness: 0.05 });
   const glow = new Map(
     GLOW_COLORS.map(color => [
       color,
@@ -81,7 +267,7 @@ function makeResources() {
     depthWrite: false,
   });
 
-  return { box, wheel, label, lit, wheelMaterial, glow, texture, labelMaterial, boxEdges, wheelEdges, outline };
+  return { box, wheel, label, lit, surfaces, textures, wheelMaterial, glow, texture, labelMaterial, boxEdges, wheelEdges, outline };
 }
 
 const Resources = createContext<ReturnType<typeof makeResources> | null>(null);
@@ -95,7 +281,8 @@ export function GeometryResources({ children }: { children: ReactNode }) {
     resources.wheelMaterial.dispose();
     resources.boxEdges.dispose();
     resources.wheelEdges.dispose();
-    resources.lit.dispose();
+    Object.values(resources.surfaces).forEach(m => m.dispose());
+    resources.textures.forEach(t => t.dispose());
     resources.glow.forEach(m => m.dispose());
     resources.texture.dispose();
     resources.labelMaterial.dispose();
@@ -125,7 +312,7 @@ const PartBatch = memo(function PartBatch({ parts, onSelect }: { parts: ScenePar
     ? (resources.glow.get(first.emissive) ?? resources.lit)
     : first.kind === 'wheel'
       ? resources.wheelMaterial
-      : resources.lit;
+      : resources.surfaces[first.surface ?? 'default'];
 
   useLayoutEffect(() => {
     const object = mesh.current!;

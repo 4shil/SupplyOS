@@ -29,7 +29,7 @@ export function StrategyCamera({ focus }: { focus: [number, number, number] }) {
     if (!c || !(camera instanceof OrthographicCamera)) return;
     const destination = new Vector3(x, y, z);
     const { size } = get();
-    const zoom = Math.max(12, cameraLimits(size.width, size.height, 12).minimumZoom);
+    const zoom = Math.max(9.5, cameraLimits(size.width, size.height, 9.5).minimumZoom);
     if (!initialized.current) {
       initialized.current = true;
       c.target.copy(destination);
