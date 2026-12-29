@@ -8,14 +8,18 @@ Designed for **ordinary warehouse teams and shop owners** with plain-language da
 
 ## Primary Navigation (6 Sections + Context-Aware AI Copilot)
 
-1. **Overview — Daily Operational Task Inbox**
+1. **Overview — Hero Landing & Daily Operational Task Inbox**
+   - Clean, high-contrast **Wise-inspired light theme** (crisp white, soft sage bands, deep forest green `#163300`, and electric lime `#9FE870` accents) with `Archivo Black` display headings and `Inter` UI typography, accessed via a horizontal pill **`TopNav`** bar.
+   - Opens with a centered **Hero Section** displaying live warehouse metrics and quick pill CTAs (*Receive stock*, *Open 3D warehouse*), followed by a 4-card snapshot band, forest-green **Autopilot Control Band**, daily task inbox, and a 3-card capability bento grid.
    - Prioritizes **What needs attention now**, **Decisions prepared by Autopilot & Workflows**, **Expected consequences**, **Upcoming deliveries**, and **Recent automated team activity**.
-   - Includes a **1-click Autopilot Control Strip** showing active business objective, model provenance, confidence %, and transparent rule-fallback status.
 
 2. **Warehouse — Intelligent 3D Digital Twin**
    - Isometric orthographic Three.js / React Three Fiber scene connected live to SQLite inventory, ML predictions, staged PO drafts, and financial valuations.
+   - **Left-Side Vertical Control Panel:** Docked sidebar (*Search*, *Location*, *Visualization Mode*, *3D / 2D List*, *Sync Scene*, *Shelf Status Filter*) giving the 3D canvas 100% vertical viewport height with wide default camera framing.
    - **6 Selectable Visualization Modes:** Current Inventory Health, Predicted Stock Shortages, Overstock Risk, Demand Intensity, Inventory Value (`₹`), and Recommended Stock Movements.
-   - **SupplyOS 3.0 Upgrades:** Top-left **SKU / Product Search** with smooth automatic camera glide onto the matching rack, inline **Autopilot PO Draft Previews** (`+qty` stock impact before approving), **Demand Trajectory Forecast Chart** inside the rack inspector, plus a lightweight **2D List Fallback**.
+   - **Procedural PBR Textures (Zero External Assets):** Lightweight Canvas-generated `concrete`, `metal`, `cardboard`, `wood`, and `asphalt` materials batched through instanced rendering for crisp surface detail on low-RAM laptops.
+   - **Purposeful Dynamic 3D Zones:** Auto-hiding **Operations Control Office**, **Packing & QC Station** with gravity roller conveyor, **Outbound Staging & Forklift Charging Bay**, live dock staging pallets (`inbound` green / `outbound` blue), active electric forklift aligned to urgent racks, critical red floor halos, dock overhang canopy, and steel pilasters.
+   - Includes **SKU / Product Search** with smooth automatic camera glide onto the matching rack, inline **Autopilot PO Draft Previews** (`+qty` stock impact before approving), **Demand Trajectory Forecast Chart** inside the rack inspector, plus a lightweight **2D List Fallback**.
 
 3. **Inventory — Products, Orders, Cargo & Suppliers**
    - Product CRUD with full `unit_cost`, `selling_price`, and `min_order_qty` hydration, **FK-safe Product Archival** (`is_archived`) preserving order/finance history, atomic stock reservations (`BEGIN IMMEDIATE`), and **budget-enforced inbound orders**.
@@ -84,7 +88,7 @@ cd backend; .venv\Scripts\pytest.exe -v
 
 # Frontend strict typecheck & production build
 cd frontend; pnpm run build
-# Latest result: tsc --noEmit && vite build -> 2,185 modules transformed, built in 5.65s
+# Latest result: tsc --noEmit && vite build -> 2,185 modules transformed, built in 7.39s
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ML_EVALUATION.md](docs/ML_EVALUATION.md), [docs/DATASET.md](docs/DATASET.md), [docs/USER_GUIDE.md](docs/USER_GUIDE.md), and [docs/UI_REFERENCE.md](docs/UI_REFERENCE.md) for complete documentation.
